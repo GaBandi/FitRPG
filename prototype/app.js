@@ -2,9 +2,10 @@ import { RepTracker } from './core/tracker.js';
 import { EXERCISES } from './core/exercises.js';
 import { HoldTracker, HOLD_MS, SIDES, breath } from './core/hold.js';
 import { STRETCHES } from './core/stretches.js';
+import { Pacer } from './core/pacer.js';
 import { createPose } from './pose.js';
 import { Recorder } from './recorder.js';
-import { figure, skeleton, track, gauge, holdRing, TIER_COLOR } from './draw.js';
+import { figure, skeleton, track, holdRing, TIER_COLOR } from './draw.js';
 import { imageTurn, drawUpright, missingTurn, correctedTurn } from './view.js';
 import * as sound from './sound.js';
 
@@ -123,7 +124,7 @@ async function begin({ camera, file }) {
 // ---------- Training ----------
 function startRun({ stream, live }) {
   const mirror = live && isFront(stream);
-  run = { stream, live, mirror, hold: isStretch(exercise), tracker: isStretch(exercise) ? new HoldTracker(exercise) : new RepTracker(exercise), rec: new Recorder(), trace: [], hits: [], repStart: null, times: [], last: -1, searchingSince: null, best: 0, ui: 0, autoTurn: exercise === 'pushup', wrong: null };
+  run = { stream, live, mirror, hold: isStretch(exercise), tracker: isStretch(exercise) ? new HoldTracker(exercise) : new RepTracker(exercise), pacer: new Pacer(), rec: new Recorder(), trace: [], hits: [], repStart: null, times: [], last: -1, searchingSince: null, best: 0, ui: 0, autoTurn: exercise === 'pushup', wrong: null };
   $('stage').classList.toggle('mirror', mirror);
   $('stage').classList.toggle('hold', run.hold);
   $('count').lastElementChild.textContent = run.hold ? `von ${SIDES} Seiten` : EXERCISES[exercise].plural;
@@ -202,7 +203,9 @@ function step() {
   if (state === 'searching') run.repStart = null;
 
   skeleton($('overlay'), size, pose?.lm, { exercise, p, mirror: run.mirror });
-  ($('stage').classList.contains('wide') ? gauge : track)($('track'), { now: t, trace: run.trace, repStart: run.repStart, hits: run.hits, minDepth: EXERCISES[exercise].minDepth });
+  const cue = run.pacer.update(t, { running: state !== 'searching', repStart: run.repStart, depth: p });
+  if (cue) sound.play[cue]();
+  track($('track'), { now: t, trace: run.trace, pacer: run.pacer, hits: run.hits, minDepth: EXERCISES[exercise].minDepth, large: $('stage').classList.contains('wide') });
   sound.follow(p, state === 'moving' && visible);
   $('hint').textContent = hintFor(state, problem);
 
@@ -251,7 +254,7 @@ function hintFor(state, problem) {
   if (problem === 'nobody') return run.ui ? 'Dreh das Handy quer, bis du das hier lesen kannst.' : ex.setupHint;
   if (problem === 'unclear') return exercise === 'pushup' ? 'Schultern und Hände ins Bild. Geh etwas zurück.' : 'Nicht alles im Bild. Geh etwas zurück.';
   if (state === 'searching') return ex.startHint;
-  if (state === 'ready' && !run.tracker.reps.length && !run.tracker.shallow) return 'Los! Langsam runter, langsam hoch.';
+  if (state === 'ready' && !run.tracker.reps.length && !run.tracker.shallow) return 'Runter, sobald Blau die Linie erreicht.';
   return '';
 }
 function react(e, t) {

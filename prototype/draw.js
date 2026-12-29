@@ -2,10 +2,11 @@
 import { J } from './core/geometry.js';
 import { bodyAt, stretchBody } from './core/demo.js';
 import { breath } from './core/hold.js';
+import { REP_MS, targetDepth } from './core/pacer.js';
 
 export const TIER_COLOR = { Perfekt: '#ffc145', Stark: '#ff8a4c', Gut: '#f3d9c0', Treffer: '#c98f86' };
 const INK = '#ffeed6';
-export const GUIDE = 5000; // Millisekunden je Wiederholung in der Zielkurve
+const NIGHT = '#160308', DOWN = '#5cc8ff', UP = '#ffc94a';
 
 /** Passt die Auflösung an und liefert den Kontext in CSS-Pixeln. */
 export function fit(canvas) {
@@ -41,76 +42,56 @@ export function skeleton(canvas, size, lm, { exercise, p, mirror }) {
   c.globalAlpha = 1;
 }
 
-export const ideal = (dt, period = GUIDE) => (dt < 0 || dt > period ? 0 : (1 - Math.cos(2 * Math.PI * dt / period)) / 2);
+const PACE = { ready: ['Bereit', '#e5b9a0'], soonDown: ['Gleich runter', DOWN], down: ['Runter', DOWN], soonUp: ['Gleich hoch', UP], up: ['Hoch!', UP] };
 
-/** Laufende Spur: unten ist tief. Die helle Bahn ist das Ziel, die Linie bist du. */
-export function track(canvas, { now, trace, repStart, hits, minDepth, full }) {
-  const { c, w, h } = fit(canvas);
-  const px = w / 8000, nowX = w * 0.55, X = t => nowX + (t - now) * px;
-  const top = 26, bot = h - 22 - (parseFloat(getComputedStyle(canvas).getPropertyValue('--b')) || 0), Y = p => top + Math.max(-0.08, Math.min(1.12, p)) * (bot - top);
-  c.fillStyle = '#ffc1451f'; c.fillRect(0, Y(minDepth), w, Y(1) - Y(minDepth));
-  c.font = '700 14px "Alegreya Sans",sans-serif'; c.fillStyle = '#e5b9a0'; c.textBaseline = 'middle';
-  c.fillText('Treffer ab hier', 12, Y(minDepth) + 11);
-  c.strokeStyle = '#ffc145'; c.lineWidth = 2; c.setLineDash([6, 6]); c.beginPath(); c.moveTo(0, Y(1)); c.lineTo(w, Y(1)); c.stroke(); c.setLineDash([]);
-  c.fillText('Volle Tiefe', 12, Y(1) + 11);
+/** Zielkurve: läuft auf die feste Linie zu, Blau heißt runter, Gold heißt hoch. Der Ball bist du. */
+export function track(canvas, { now, trace, pacer, hits, minDepth, large }) {
+  const { c, w: full, h: all } = fit(canvas), css = getComputedStyle(canvas), safe = k => parseFloat(css.getPropertyValue(k)) || 0;
+  const w = full - (large ? safe('--r') : 0), h = all - safe('--b');
+  const head = large ? h * 0.24 : 40, ball = large ? w * 0.085 : 12, nowX = w * (large ? 0.27 : 0.3), px = (w - nowX) / (large ? 3600 : 5000);
+  const top = head + ball * (large ? 1.3 : 1.8), bot = h - ball * 1.6;
+  const X = t => nowX + (t - now) * px, Y = p => top + Math.max(-0.08, Math.min(1.08, p)) * (bot - top);
+  const last = trace.at(-1), p = last && now - last.t < 500 ? last.p : null;
 
-  // Zielbahn: hängt an deinem Start, wartet sonst direkt rechts von der Jetzt-Linie.
-  const from = repStart ?? now + 250;
-  c.strokeStyle = '#ffeed6'; c.globalAlpha = 0.32; c.lineWidth = 20; c.lineCap = c.lineJoin = 'round'; c.beginPath();
-  for (let dt = 0; dt <= GUIDE; dt += 60) { const x = X(from + dt), y = Y(ideal(dt)); dt ? c.lineTo(x, y) : c.moveTo(x, y); }
-  c.stroke(); c.globalAlpha = 1;
+  c.fillStyle = INK; c.globalAlpha = p >= 1 ? 0.3 : 0.1; c.fillRect(0, Y(minDepth), full, all);
+  c.globalAlpha = 0.6; c.fillRect(0, Y(1) - 1, full, 2); c.globalAlpha = 1;
 
-  c.strokeStyle = '#ff8a4c'; c.lineWidth = 6; c.beginPath();
+  c.lineCap = c.lineJoin = 'round';
+  const way = (start, from, color) => {
+    c.strokeStyle = color; c.lineWidth = ball * 1.7; c.beginPath();
+    for (let i = 0; i <= 32; i++) { const ms = from + REP_MS / 2 * i / 32; c.lineTo(X(start + ms), Y(targetDepth(ms))); }
+    c.stroke();
+  };
+  const arrow = (t, depth, dir) => {
+    const x = X(t), y = Y(depth), r = ball * 0.55;
+    c.fillStyle = NIGHT; c.beginPath(); c.moveTo(x - r, y - r * 0.6 * dir); c.lineTo(x + r, y - r * 0.6 * dir); c.lineTo(x, y + r * 0.8 * dir); c.fill();
+  };
+  if (pacer.running) for (const start of [pacer.start, pacer.next]) {
+    way(start, 0, DOWN); way(start, REP_MS / 2, UP); arrow(start, 0, 1); arrow(start + REP_MS / 2, 1, -1);
+  }
+
+  c.strokeStyle = INK; c.lineWidth = ball * 0.4; c.beginPath();
   let pen = false;
-  for (const q of trace) { if (q.p === null) { pen = false; continue; } const x = X(q.t); if (x < -20) continue; pen ? c.lineTo(x, Y(q.p)) : c.moveTo(x, Y(q.p)); pen = true; }
+  for (const q of trace) { if (q.p === null) { pen = false; continue; } pen ? c.lineTo(X(q.t), Y(q.p)) : c.moveTo(X(q.t), Y(q.p)); pen = true; }
   c.stroke();
-  for (const q of hits) {
-    const x = X(q.t); if (x < -40) continue;
-    c.fillStyle = TIER_COLOR[q.tier] ?? '#c98f86'; c.font = '800 20px "Alegreya Sans",sans-serif'; c.textAlign = 'center'; c.fillText(q.label, x, 14); c.textAlign = 'start';
-  }
-  c.fillStyle = INK; c.fillRect(nowX - 1.5, 0, 3, h);
-  const last = trace.at(-1);
-  if (last && last.p !== null && now - last.t < 500) { c.beginPath(); c.arc(nowX, Y(last.p), 11, 0, 7); c.fill(); }
-}
-
-/** Was gerade zu tun ist: runter, bis die volle Tiefe erreicht ist oder die Zielbewegung umkehrt, dann hoch. */
-export function callout({ now, trace, repStart }) {
-  const last = trace.at(-1);
-  if (!last || last.p === null) return '';
-  if (last.p >= 1) return 'Hoch!';
-  if (repStart === null) return 'Runter';
-  let max = 0;
-  for (const q of trace) if (q.t >= repStart && q.p !== null) max = Math.max(max, q.p);
-  return max >= 1 || last.p < max - 0.15 || now - repStart > GUIDE / 2 ? 'Hoch!' : 'Runter';
-}
-
-/** Große Tiefenanzeige fürs Querformat, lesbar vom Boden aus: Ball bist du, Ring ist das Zieltempo. */
-export function gauge(canvas, { now, trace, repStart, minDepth }) {
-  const { c, w, h } = fit(canvas), css = getComputedStyle(canvas), safe = k => parseFloat(css.getPropertyValue(k)) || 0;
-  const R = Math.max(24, Math.min(32, h * 0.085)), top = safe('--t') + R + 10, bot = h - safe('--b') - R - 10;
-  const x = 16, bw = 2 * R + 22, mid = x + bw / 2, right = x + bw + 14, textW = w - safe('--r') - right - 8;
-  const Y = p => top + Math.max(-0.1, Math.min(1.1, p)) * (bot - top);
-  const last = trace.at(-1), p = last && last.p !== null && now - last.t < 500 ? last.p : null, full = p !== null && p >= 1;
-  if (full) { c.fillStyle = '#ffc145'; c.fillRect(0, 0, w, h); }
-  const ink = full ? '#2b0710' : INK;
-
-  c.save(); c.beginPath(); c.roundRect(x, top - R - 4, bw, bot - top + 2 * R + 8, bw / 2); c.clip();
-  c.fillStyle = full ? '#2b071033' : '#160308'; c.fillRect(x, 0, bw, h);
-  c.fillStyle = full ? '#ffeed6' : '#ffc14599'; c.fillRect(x, Y(minDepth), bw, h);
-  if (p !== null && !full) { c.fillStyle = '#ff8a4c'; c.fillRect(x, 0, bw, Y(p)); }
-  c.restore();
-  c.fillStyle = full ? '#2b0710' : '#ffc145'; c.fillRect(x - 8, Y(1) - 4, w - x, 8); // volle Tiefe
-
-  c.textBaseline = 'middle'; c.fillStyle = ink;
-  const text = (s, y, size, font) => { c.font = `800 ${size}px ${font}`; const k = Math.min(1, textW / c.measureText(s).width); c.font = `800 ${size * k}px ${font}`; c.fillText(s, right, y); };
-  text(callout({ now, trace, repStart }), (Y(0) + Y(minDepth)) / 2, 64, '"Grenze",serif');
-  text('Treffer', (Y(minDepth) + Y(1)) / 2, 26, '"Alegreya Sans",sans-serif');
-
-  // Ring für das Zieltempo, Ball für die eigene Tiefe
+  c.fillStyle = INK; c.fillRect(nowX - 2, head, 4, all - head);
   if (p !== null) {
-    c.strokeStyle = ink; c.lineWidth = 7; c.beginPath(); c.arc(mid, Y(repStart === null ? 0 : ideal(now - repStart)), R + 4, 0, 7); c.stroke();
-    c.fillStyle = INK; c.strokeStyle = '#2b0710'; c.lineWidth = 4; c.beginPath(); c.arc(mid, Y(p), R - 4, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = NIGHT; c.beginPath(); c.arc(nowX, Y(p), ball * 1.25, 0, 7); c.fill();
+    c.fillStyle = INK; c.beginPath(); c.arc(nowX, Y(p), ball, 0, 7); c.fill();
   }
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (const q of hits) { c.fillStyle = TIER_COLOR[q.tier] ?? '#c98f86'; c.font = '800 20px "Alegreya Sans",sans-serif'; c.fillText(q.label, X(q.t), head + 14); }
+
+  // Kopf: die Ansage und ein Balken, der bis zum nächsten Wechsel abläuft
+  if (pacer.pace) {
+    const [word, color] = PACE[pacer.pace], go = pacer.pace === 'down' || pacer.pace === 'up', bar = head * 0.16;
+    c.fillStyle = go ? color : NIGHT; c.fillRect(0, 0, full, head);
+    c.fillStyle = go ? INK : color; c.fillRect(0, head - bar, w * pacer.left, bar);
+    const font = k => `800 ${(head - bar) * 0.86 * k}px "Alegreya Sans",sans-serif`;
+    c.font = font(1); c.font = font(Math.min(1, (w - 20) / c.measureText(word).width));
+    c.fillStyle = go ? NIGHT : color; c.fillText(word, w / 2, (head - bar) / 2 + 2);
+  }
+  c.textAlign = 'start';
 }
 
 /** Haltekreis: füllt sich nur beim ruhigen Halten. Die Fläche innen wächst beim Einatmen. */
