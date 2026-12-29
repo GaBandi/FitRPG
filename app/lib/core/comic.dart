@@ -31,7 +31,7 @@ abstract final class ComicColors {
   /// Getönte Kacheln. [lit] hebt die aktuelle Wahl hervor.
   static const lit = Color(0xFF3E261B);
   static const amber = Color(0xFF332B1C);
-  static const violet = Color(0xFF292636);
+  static const iron = Color(0xFF1B1D22);
   static const moss = Color(0xFF1D2D28);
   static const blood = Color(0xFF371D20);
 

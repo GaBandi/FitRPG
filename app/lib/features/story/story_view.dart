@@ -31,7 +31,7 @@ class StagePanel extends StatelessWidget {
     final stage = journey.stage;
     final done = journey.stagesDone.length, all = content.stages.length;
     return ComicPanel(
-      color: ComicColors.violet,
+      color: ComicColors.lit,
       onTap: () => Navigator.of(context)
           .push(MaterialPageRoute<void>(builder: (_) => const StoryScreen())),
       child: Column(
