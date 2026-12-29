@@ -26,8 +26,11 @@
       "from": "grenzlager",
       "to": "birkenweiler",
       "steps": 1500,
-      "events": [{"atPct": 60, "type": "fight", "enemy": "moosling"}],
-      "repeatEnemies": ["moosling"]
+      "events": [
+        {"atPct": 60, "type": "fight", "enemy": "moosling"},
+        {"atPct": 90, "type": "fight", "enemy": "beinhard"}
+      ],
+      "repeatEnemies": ["moosling", "beinhard", "muskelkater"]
     },
     {
       "id": "birkenweiler__moosbruch",
@@ -36,17 +39,21 @@
       "steps": 3000,
       "events": [
         {"atPct": 35, "type": "fight", "enemy": "moosling"},
-        {"atPct": 80, "type": "fight", "enemy": "moosling"}
+        {"atPct": 80, "type": "fight", "enemy": "moosling"},
+        {"atPct": 60, "type": "fight", "enemy": "muskelkater"}
       ],
-      "repeatEnemies": ["moosling"]
+      "repeatEnemies": ["moosling", "beinhard", "muskelkater"]
     },
     {
       "id": "birkenweiler__alte_muehle",
       "from": "birkenweiler",
       "to": "alte_muehle",
       "steps": 3500,
-      "events": [{"atPct": 50, "type": "fight", "enemy": "dornwolf"}],
-      "repeatEnemies": ["moosling", "dornwolf"]
+      "events": [
+        {"atPct": 50, "type": "fight", "enemy": "dornwolf"},
+        {"atPct": 20, "type": "fight", "enemy": "muskelkater"}
+      ],
+      "repeatEnemies": ["beinhard", "muskelkater", "dornwolf"]
     },
     {
       "id": "moosbruch__wolfsschlucht",
@@ -55,17 +62,21 @@
       "steps": 4500,
       "events": [
         {"atPct": 30, "type": "chest", "chest": "wegtruhe"},
-        {"atPct": 65, "type": "fight", "enemy": "dornwolf"}
+        {"atPct": 65, "type": "fight", "enemy": "dornwolf"},
+        {"atPct": 45, "type": "fight", "enemy": "plankenstein"}
       ],
-      "repeatEnemies": ["moosling", "dornwolf"]
+      "repeatEnemies": ["muskelkater", "plankenstein", "dornwolf"]
     },
     {
       "id": "alte_muehle__wolfsschlucht",
       "from": "alte_muehle",
       "to": "wolfsschlucht",
       "steps": 4000,
-      "events": [{"atPct": 55, "type": "fight", "enemy": "dornwolf"}],
-      "repeatEnemies": ["dornwolf"]
+      "events": [
+        {"atPct": 55, "type": "fight", "enemy": "dornwolf"},
+        {"atPct": 25, "type": "fight", "enemy": "plankenstein"}
+      ],
+      "repeatEnemies": ["muskelkater", "plankenstein", "dornwolf"]
     },
     {
       "id": "wolfsschlucht__brueckenwacht",

@@ -105,7 +105,7 @@ class Hero:
         return list(b.values())
     def partner(s):
         """bester Schadenspartner, sonst mehr Leben, sonst mehr Erfahrung"""
-        for m in ('moosling','steintroll','knochenwaechter'):
+        for m in ('moosling','beinhard','steintroll','knochenwaechter'):
             if s.friend.get(m,0)>=R['friendship']['movesInAt'] and (m!='moosling' or s.only!='squat'): return m
     def buy(s,shop):
         while True:
@@ -136,7 +136,7 @@ def journey(p,rng,only=None):
     todo=[]
     for r,b,done in legs: # (Schritte, Ereignis); Rückwege haben keine festen Ereignisse
         pos=0
-        for ev in ([] if done else r['events']): todo+=[('walk',r['steps']*(ev['atPct']-pos)/100),(ev['type'],ev)];pos=ev['atPct']
+        for ev in ([] if done else sorted(r['events'],key=lambda e:e['atPct'])): todo+=[('walk',r['steps']*(ev['atPct']-pos)/100),(ev['type'],ev)];pos=ev['atPct']
         todo.append(('walk',r['steps']*(100-pos)/100));pl=places[b]
         if not done:
             if 'gate' in pl: todo.append(('fight',{'enemy':pl['gate']}))
@@ -188,7 +188,7 @@ if __name__=='__main__':
     for n,p in PROFILES.items():
         t=[test(p,random.Random(i)) for i in range(200)];print(f"{n:22} Einstufung Kniebeuge {sum(x['squat'] for x in t)/200:.2f}  Liegestütz {sum(x['pushup'] for x in t)/200:.2f}")
     print('-- Heldenmodus, erster Versuch, typische Ausrüstung')
-    G={'moosling':(1,['knueppel']),'dornwolf':(3,['jagdspeer','lederwams']),'knochenwaechter':(5,['klinge_des_schwurs','kettenhemd']),'steintroll':(7,['hammer_der_tiefe','plattenpanzer','metronom']),'hohlkoenig':(8,['hammer_der_tiefe','plattenpanzer','metronom'])}
+    G={'moosling':(1,['knueppel']),'beinhard':(1,['knueppel']),'muskelkater':(2,['jagdspeer','lederwams']),'plankenstein':(3,['jagdspeer','lederwams']),'dornwolf':(3,['jagdspeer','lederwams']),'knochenwaechter':(5,['klinge_des_schwurs','kettenhemd']),'steintroll':(7,['hammer_der_tiefe','plattenpanzer','metronom']),'hohlkoenig':(8,['hammer_der_tiefe','plattenpanzer','metronom'])}
     for n in('Stark','Sehr stark'):
         p=PROFILES[n];o=[]
         for e,(l,g) in G.items():

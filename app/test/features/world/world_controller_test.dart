@@ -117,7 +117,7 @@ void main() {
     final journey = app.read(worldProvider).value!;
     expect(journey.place, 'birkenweiler');
     expect(journey.untested, isEmpty);
-    expect(journey.fights, hasLength(1));
+    expect(journey.fights, hasLength(2));
   });
 
   test('Sicherung stellt das Abenteuer wieder her', () async {
