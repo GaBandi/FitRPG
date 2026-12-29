@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 1,
+  "slots": ["weapon", "armor", "boots", "talisman"],
+  "items": [
+    {
+      "id": "knueppel",
+      "slot": "weapon",
+      "rarity": "common",
+      "minLevel": 1,
+      "price": 0,
+      "effects": [{"type": "damagePct", "exercise": "any", "value": 5}]
+    },
+    {
+      "id": "holzaxt",
+      "slot": "weapon",
+      "rarity": "common",
+      "minLevel": 2,
+      "price": 40,
+      "effects": [{"type": "damagePct", "exercise": "squat", "value": 10}]
+    },
+    {
+      "id": "jagdspeer",
+      "slot": "weapon",
+      "rarity": "common",
+      "minLevel": 2,
+      "price": 40,
+      "effects": [{"type": "damagePct", "exercise": "pushup", "value": 10}]
+    },
+    {
+      "id": "hammer_der_tiefe",
+      "slot": "weapon",
+      "rarity": "rare",
+      "minLevel": 4,
+      "price": 140,
+      "effects": [
+        {"type": "damagePct", "exercise": "squat", "value": 15},
+        {"type": "damagePct", "exercise": "pushup", "value": 5}
+      ]
+    },
+    {
+      "id": "klinge_des_schwurs",
+      "slot": "weapon",
+      "rarity": "rare",
+      "minLevel": 4,
+      "price": 140,
+      "effects": [
+        {"type": "damagePct", "exercise": "pushup", "value": 15},
+        {"type": "damagePct", "exercise": "squat", "value": 5}
+      ]
+    },
+    {
+      "id": "koenigsklinge",
+      "slot": "weapon",
+      "rarity": "epic",
+      "minLevel": 7,
+      "price": 400,
+      "effects": [{"type": "damagePct", "exercise": "any", "value": 20}]
+    },
+    {
+      "id": "lederwams",
+      "slot": "armor",
+      "rarity": "common",
+      "minLevel": 1,
+      "price": 30,
+      "effects": [{"type": "lifeFlat", "value": 10}]
+    },
+    {
+      "id": "moosmantel",
+      "slot": "armor",
+      "rarity": "common",
+      "minLevel": 2,
+      "price": 55,
+      "effects": [{"type": "damageTakenPct", "value": -15}]
+    },
+    {
+      "id": "kettenhemd",
+      "slot": "armor",
+      "rarity": "common",
+      "minLevel": 3,
+      "price": 70,
+      "effects": [{"type": "enemyAttackDelayPct", "value": 10}]
+    },
+    {
+      "id": "plattenpanzer",
+      "slot": "armor",
+      "rarity": "rare",
+      "minLevel": 5,
+      "price": 160,
+      "effects": [{"type": "enemyAttackDelayPct", "value": 25}]
+    },
+    {
+      "id": "trollhaut",
+      "slot": "armor",
+      "rarity": "epic",
+      "minLevel": 7,
+      "price": 380,
+      "effects": [{"type": "enemyAttackDelayPct", "value": 20}, {"type": "lifeFlat", "value": 20}]
+    },
+    {
+      "id": "filzschuhe",
+      "slot": "boots",
+      "rarity": "common",
+      "minLevel": 1,
+      "price": 25,
+      "effects": [{"type": "stepPct", "value": 5}]
+    },
+    {
+      "id": "wanderstiefel",
+      "slot": "boots",
+      "rarity": "rare",
+      "minLevel": 3,
+      "price": 110,
+      "effects": [{"type": "stepPct", "value": 10}]
+    },
+    {
+      "id": "grubenstiefel",
+      "slot": "boots",
+      "rarity": "rare",
+      "minLevel": 5,
+      "price": 130,
+      "effects": [{"type": "stepPct", "value": 7}, {"type": "goldPct", "value": 15}]
+    },
+    {
+      "id": "siebenmeilenstiefel",
+      "slot": "boots",
+      "rarity": "epic",
+      "minLevel": 7,
+      "price": 350,
+      "effects": [{"type": "stepPct", "value": 15}]
+    },
+    {
+      "id": "kraeuteramulett",
+      "slot": "talisman",
+      "rarity": "common",
+      "minLevel": 1,
+      "price": 35,
+      "effects": [{"type": "healBetweenRounds", "value": 10}]
+    },
+    {
+      "id": "gluecksmuenze",
+      "slot": "talisman",
+      "rarity": "common",
+      "minLevel": 2,
+      "price": 50,
+      "effects": [{"type": "goldPct", "value": 20}]
+    },
+    {
+      "id": "kampftrommel",
+      "slot": "talisman",
+      "rarity": "rare",
+      "minLevel": 3,
+      "price": 120,
+      "effects": [{"type": "comboStartSec", "value": 10}]
+    },
+    {
+      "id": "metronom",
+      "slot": "talisman",
+      "rarity": "rare",
+      "minLevel": 4,
+      "price": 140,
+      "effects": [{"type": "comboForgivePerFight", "value": 1}]
+    },
+    {
+      "id": "hohlauge",
+      "slot": "talisman",
+      "rarity": "epic",
+      "minLevel": 7,
+      "price": 360,
+      "effects": [{"type": "damagePctMinGrade", "minGrade": 90, "value": 10}]
+    }
+  ]
+}

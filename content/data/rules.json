@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "steps": {"fullValueUntilPerDay": 12000, "factorAbove": 0.5, "surplusIsBanked": true},
+  "grade": {
+    "weights": {"rangeOfMotion": 0.4, "tempo": 0.35, "posture": 0.25},
+    "tempoZeroAtSec": 1.0,
+    "tempoFullAtSec": 5.0,
+    "tiers": [
+      {"id": "perfect", "min": 90},
+      {"id": "strong", "min": 75},
+      {"id": "good", "min": 60},
+      {"id": "hit", "min": 0}
+    ]
+  },
+  "damage": {"base": 4, "maxCountedSec": 6, "weaknessFactor": 1.2, "equipmentCapPct": 50},
+  "combo": {
+    "minGrade": 60,
+    "pctPerControlledSec": 1.0,
+    "maxPct": 50,
+    "keepOnMistake": 0.5,
+    "carriesOverRounds": true,
+    "pauseBreaksCombo": false
+  },
+  "fitness": {
+    "referenceShare": 0.75,
+    "exponent": 0.8,
+    "minShare": 0.3,
+    "maxShare": 1.0,
+    "defaultShareIfSkipped": 0.5,
+    "afterDefeat": {"shareFactor": 0.93, "onlyIfAvgGradeAtLeast": 60, "floorOfTestedShare": 0.75},
+    "retest": {"offerAfterWinsWithinTwoRounds": 4, "minDaysBetween": 7}
+  },
+  "player": {"baseLife": 100},
+  "block": {"goodRepWithinSec": 8, "damageFactor": 0.3},
+  "defeat": {"woundsPersist": true, "maxStartLifePct": 75, "xpFactor": 0.4, "goldFactor": 0},
+  "fightsPerDay": 4,
+  "heroMode": {"unlockShareAtLeast": 0.9, "extraRoundSec": 10, "enemyLifeFactor": 1.45, "goldFactor": 1.25},
+  "loot": {"skipOwnedItems": true, "guaranteedAfterWinsWithoutItem": 3}
+}

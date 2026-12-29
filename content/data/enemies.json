@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "enemies": [
+    {
+      "id": "moosling",
+      "level": 1,
+      "life": 230,
+      "rounds": [
+        {"sec": 30, "restAfterSec": 45, "weakTo": "squat"},
+        {"sec": 30, "restAfterSec": 45, "weakTo": "pushup"},
+        {"sec": 30, "restAfterSec": 0, "weakTo": "squat"}
+      ],
+      "attack": {"everySec": 15, "damage": 12},
+      "xp": 40,
+      "gold": [8, 14],
+      "itemChancePct": 35,
+      "itemWeights": {"holzaxt": 3, "jagdspeer": 3, "filzschuhe": 3, "kraeuteramulett": 2}
+    },
+    {
+      "id": "dornwolf",
+      "level": 2,
+      "life": 320,
+      "rounds": [
+        {"sec": 35, "restAfterSec": 45, "weakTo": "pushup"},
+        {"sec": 35, "restAfterSec": 45, "weakTo": "squat"},
+        {"sec": 35, "restAfterSec": 0, "weakTo": "pushup"}
+      ],
+      "attack": {"everySec": 10, "damage": 13},
+      "xp": 60,
+      "gold": [12, 20],
+      "itemChancePct": 40,
+      "itemWeights": {"jagdspeer": 3, "kettenhemd": 3, "moosmantel": 2, "kampftrommel": 1}
+    },
+    {
+      "id": "knochenwaechter",
+      "level": 4,
+      "life": 410,
+      "rounds": [
+        {"sec": 40, "restAfterSec": 45, "weakTo": "squat"},
+        {"sec": 40, "restAfterSec": 45, "weakTo": "pushup"},
+        {"sec": 40, "restAfterSec": 0, "weakTo": "squat"}
+      ],
+      "attack": {"everySec": 13, "damage": 19},
+      "xp": 85,
+      "gold": [18, 28],
+      "itemChancePct": 45,
+      "itemWeights": {"kettenhemd": 3, "klinge_des_schwurs": 2, "plattenpanzer": 2, "metronom": 2}
+    },
+    {
+      "id": "steintroll",
+      "level": 6,
+      "life": 450,
+      "rounds": [
+        {"sec": 40, "restAfterSec": 50, "weakTo": "pushup"},
+        {"sec": 40, "restAfterSec": 50, "weakTo": "squat"},
+        {"sec": 40, "restAfterSec": 0, "weakTo": "pushup"}
+      ],
+      "attack": {"everySec": 16, "damage": 28},
+      "xp": 120,
+      "gold": [26, 40],
+      "itemChancePct": 50,
+      "itemWeights": {"hammer_der_tiefe": 3, "plattenpanzer": 3, "grubenstiefel": 3, "trollhaut": 1}
+    },
+    {
+      "id": "hohlkoenig",
+      "level": 8,
+      "life": 590,
+      "rounds": [
+        {"sec": 45, "restAfterSec": 60, "weakTo": "squat"},
+        {"sec": 45, "restAfterSec": 60, "weakTo": "pushup"},
+        {"sec": 45, "restAfterSec": 0, "weakTo": "squat"}
+      ],
+      "attack": {"everySec": 13, "damage": 25},
+      "xp": 250,
+      "gold": [80, 120],
+      "itemChancePct": 60,
+      "itemWeights": {"siebenmeilenstiefel": 2, "hohlauge": 2, "trollhaut": 2},
+      "boss": true,
+      "firstWinItem": "koenigsklinge"
+    }
+  ]
+}

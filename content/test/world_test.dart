@@ -1,0 +1,231 @@
+import 'dart:io';
+import 'dart:math';
+
+import 'package:fitness_world/fitness_world.dart';
+import 'package:test/test.dart';
+
+void main() {
+  late WorldContent c;
+  late WorldRules r;
+  setUpAll(() async {
+    c = await WorldContent.load((f) => File('data/$f').readAsString());
+    r = WorldRules(c);
+  });
+  List<Json> list(String k) => (c.area[k] as List).cast<Json>();
+
+  group('Inhalte', () {
+    test('Umfang wie im Konzept', () {
+      expect(list('places'), hasLength(10));
+      expect(c.enemies, hasLength(5));
+      expect(c.items, hasLength(20));
+    });
+
+    test('alle Verweise zeigen auf vorhandene Einträge', () {
+      final places = list('places').map((p) => p['id']).toSet();
+      final chests = c.area['chests'] as Json;
+      final shops = c.area['shops'] as Json;
+      final slots = (c.texts['slots'] as Json).keys;
+      expect(places, contains(c.area['start']));
+      for (final p in list('places')) {
+        if (p['gate'] != null) expect(c.enemies.keys, contains(p['gate']));
+        if (p['chest'] != null) expect(chests.keys, contains(p['chest']));
+        if (p['shop'] != null) expect(shops.keys, contains(p['shop']));
+      }
+      for (final route in list('routes')) {
+        expect(places, containsAll([route['from'], route['to']]));
+        expect(c.enemies.keys, containsAll(route['repeatEnemies'] as List));
+        for (final e in (route['events'] as List).cast<Json>()) {
+          expect(e['atPct'], inExclusiveRange(0, 100));
+          final pool = switch (e['type']) {
+            'fight' => (c.enemies.keys, e['enemy']),
+            'chest' => (chests.keys, e['chest']),
+            _ => (shops.keys, e['shop']),
+          };
+          expect(pool.$1, contains(pool.$2));
+        }
+      }
+      for (final s in shops.values) {
+        expect(c.items.keys, containsAll(s as List));
+      }
+      for (final ch in chests.values.cast<Json>()) {
+        if (ch['item'] != null) expect(c.items.keys, contains(ch['item']));
+      }
+      for (final e in c.enemies.values) {
+        expect(c.items.keys, containsAll(e.itemWeights.keys));
+        if (e.firstWinItem != null) {
+          expect(c.items.keys, contains(e.firstWinItem));
+        }
+      }
+      for (final i in c.items.values) {
+        expect(slots, contains(i.slot));
+      }
+    });
+
+    test('jeder Ort ist erreichbar und jeder Gegenstand erhältlich', () {
+      final seen = {c.area['start']};
+      for (var i = 0; i < 10; i++) {
+        for (final e in list('routes')) {
+          if (seen.contains(e['from']) || seen.contains(e['to'])) {
+            seen.addAll([e['from'], e['to']]);
+          }
+        }
+      }
+      expect(seen, hasLength(10));
+      final available = {
+        ...c.startItems,
+        for (final s in (c.area['shops'] as Json).values) ...(s as List),
+        for (final ch in (c.area['chests'] as Json).values)
+          (ch as Json)['item'],
+        for (final e in c.enemies.values) ...[
+          ...e.itemWeights.keys,
+          e.firstWinItem,
+        ],
+      };
+      expect(available, containsAll(c.items.keys));
+    });
+
+    test('alles hat einen deutschen Text', () {
+      for (final p in list('places')) {
+        expect(c.name('places', p['id'] as String), isNotEmpty);
+      }
+      for (final e in c.enemies.keys) {
+        expect(c.name('enemies', e), isNotEmpty);
+      }
+      final effects = (c.texts['effects'] as Json).keys;
+      for (final i in c.items.values) {
+        expect(c.name('items', i.id), isNotEmpty);
+        for (final e in i.effects) {
+          final suffix = e['type'] == 'damagePct' ? '.${e['exercise']}' : '';
+          expect(effects, contains('${e['type']}$suffix'));
+        }
+      }
+    });
+
+    test('beste Ausrüstung bleibt unter der Grenze von 50 %', () {
+      for (final ex in ['squat', 'pushup']) {
+        var sum = 0.0;
+        for (final slot in (c.texts['slots'] as Json).keys) {
+          sum += c.items.values
+              .where((i) => i.slot == slot)
+              .map((i) => r.equipmentDamagePct([i], ex, 100))
+              .reduce(max);
+        }
+        expect(sum, lessThanOrEqualTo(50));
+      }
+    });
+  });
+
+  group('Regeln', () {
+    test('Tagesgrenze halbiert Schritte ab 12.000', () {
+      expect(r.effectiveSteps(8000), 8000);
+      expect(r.effectiveSteps(14000), 13000);
+      expect(r.effectiveStepsGained(11000, 13000), 1500);
+      expect(
+        r.distance(1000, [c.items['wanderstiefel']!]),
+        closeTo(1100, 1e-6),
+      );
+    });
+
+    test('Rechenbeispiel aus dem Konzept', () {
+      for (final (sec, rom, posture, grade, damage) in [
+        (6.0, 1.0, .9, 97.5, 23.4),
+        (3.0, .9, .9, 76.0, 9.1),
+        (1.2, .7, .7, 47.25, 2.3),
+      ]) {
+        final g = r.grade(rangeOfMotion: rom, seconds: sec, posture: posture);
+        expect(g, closeTo(grade, .01));
+        expect(r.repDamage(seconds: sec, grade: g), closeTo(damage, .05));
+      }
+    });
+
+    test('Einstufung bleibt in den Grenzen', () {
+      expect(r.shareFromTest([]), .3);
+      expect(r.shareFromTest([4, 4, 4, 4, 4]), .5);
+      expect(r.shareFromTest(List.filled(20, 10)), 1);
+      expect(r.fitnessFactor(.75), 1);
+      expect(r.shareAfterDefeat(.8, .8, 40), .8);
+      expect(r.shareAfterDefeat(.8, .8, 80), closeTo(.744, 1e-9));
+    });
+
+    test('Level aus Erfahrung', () {
+      expect(r.levelForXp(0), 1);
+      expect(r.levelForXp(60), 2);
+      expect(r.levelForXp(99999), 10);
+    });
+
+    test('Beute: Garantie, keine Doppelten, Bosswaffe', () {
+      final boss = c.enemies['hohlkoenig']!;
+      final a = r.loot(boss, Random(1), owned: {}, winsWithoutItem: 3);
+      expect(a.items, hasLength(2));
+      expect(a.items.first, 'koenigsklinge');
+      final b = r.loot(
+        boss,
+        Random(1),
+        owned: c.items.keys.toSet(),
+        winsWithoutItem: 3,
+      );
+      expect(b.items, isEmpty);
+    });
+  });
+
+  group('Kampf', () {
+    Fight fight(String enemy, {List<String> gear = const []}) => Fight(
+          r,
+          c.enemies[enemy]!,
+          shares: {'squat': .75, 'pushup': .75},
+          gear: [for (final g in gear) c.items[g]!],
+        );
+
+    void play(Fight f, double sec, double grade) {
+      while (f.state == FightState.running) {
+        while (!f.roundTimeUp && f.state == FightState.running) {
+          f.advance(sec);
+          f.rep(
+            c.enemies[f.enemy.id]!.rounds[f.round].weakTo,
+            seconds: sec,
+            grade: grade,
+          );
+        }
+        f.endRound();
+      }
+    }
+
+    test('langsam und sauber gewinnt, schnell und flach nicht', () {
+      final slow = fight('dornwolf'), fast = fight('dornwolf');
+      play(slow, 5, 95);
+      play(fast, 1.2, 47);
+      expect(slow.state, FightState.won);
+      expect(fast.state, FightState.lost);
+      expect(fast.enemyLifeNextTime, lessThanOrEqualTo(fast.enemy.life * .75));
+      expect(fast.xpGained, 24);
+    });
+
+    test('gute Wiederholung wehrt den nächsten Angriff ab', () {
+      final a = fight('dornwolf')..advance(10);
+      expect(a.life, 87);
+      final b = fight('dornwolf')
+        ..advance(5)
+        ..rep('pushup', seconds: 5, grade: 80)
+        ..advance(5);
+      expect(b.life, closeTo(100 - 13 * .3, 1e-9));
+    });
+
+    test('Plattenpanzer verzögert den Angriff', () {
+      final f = fight('dornwolf', gear: ['plattenpanzer'])..advance(12);
+      expect(f.life, 100);
+      f.advance(.5);
+      expect(f.life, 87);
+    });
+
+    test('Kombo wächst mit Zeit, halbiert sich, Metronom verzeiht einmal', () {
+      final f = fight('hohlkoenig', gear: ['metronom'])
+        ..rep('squat', seconds: 5, grade: 90)
+        ..rep('squat', seconds: 5, grade: 90);
+      expect(f.comboPct, 10);
+      f.miss();
+      expect(f.comboPct, 10);
+      f.miss();
+      expect(f.comboPct, 5);
+    });
+  });
+}
