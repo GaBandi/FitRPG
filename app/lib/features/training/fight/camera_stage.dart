@@ -99,6 +99,7 @@ class CameraStage extends StatelessWidget {
     required this.outline,
     required this.overlay,
     required this.track,
+    this.duel = false,
   });
 
   final PoseSource source;
@@ -111,6 +112,36 @@ class CameraStage extends StatelessWidget {
   final Widget overlay;
   final TrackPainter track;
 
+  /// Kleines Kamerabild, damit daneben Platz für den Gegner ist. Die Erkennung
+  /// rechnet immer mit dem ganzen Bild.
+  final bool duel;
+
+  static const edge = 12.0, heroHeight = 64.0, topHeight = 52.0;
+
+  /// Lage des kleinen Kamerabilds: quer rechts unter der Uhr, hochkant unter
+  /// dem Gegner.
+  static Rect duelPicture(Size area, EdgeInsets padding, double aspect) {
+    final wide = area.width > area.height;
+    final inner = padding.deflateRect(Offset.zero & area).deflate(edge);
+    final room = wide
+        ? Rect.fromLTRB(
+            inner.left + inner.width * .4,
+            padding.top + topHeight,
+            inner.right,
+            inner.bottom - heroHeight,
+          )
+        : Rect.fromLTRB(
+            inner.left,
+            padding.top + (area.height * .33).clamp(130, 230),
+            inner.right,
+            inner.bottom - heroHeight,
+          );
+    return (wide ? Alignment.topRight : Alignment.topCenter).inscribe(
+      applyBoxFit(BoxFit.contain, Size(aspect, 1), room.size).destination,
+      room,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
@@ -118,25 +149,47 @@ class CameraStage extends StatelessWidget {
     final picture = Stack(
       fit: StackFit.expand,
       children: [
-        Center(
-          child: AspectRatio(
-            aspectRatio: source.aspect,
-            child: Stack(
-              fit: StackFit.expand,
+        LayoutBuilder(
+          builder: (context, box) {
+            final area = box.biggest;
+            return Stack(
               children: [
-                source.buildPreview(),
-                if (outline case final good?)
-                  CustomPaint(
-                    painter: exercise.landscape
-                        ? PlankPainter(good: good)
-                        : OutlinePainter(good: good),
+                AnimatedPositioned.fromRect(
+                  duration: const Duration(milliseconds: 400),
+                  curve: Curves.easeInOut,
+                  rect: duel
+                      ? duelPicture(
+                          area,
+                          MediaQuery.paddingOf(context),
+                          source.aspect,
+                        )
+                      : Alignment.center.inscribe(
+                          applyBoxFit(
+                            BoxFit.contain,
+                            Size(source.aspect, 1),
+                            area,
+                          ).destination,
+                          Offset.zero & area,
+                        ),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      source.buildPreview(),
+                      if (outline case final good?)
+                        CustomPaint(
+                          painter: exercise.landscape
+                              ? PlankPainter(good: good)
+                              : OutlinePainter(good: good),
+                        ),
+                      CustomPaint(
+                        painter: SkeletonPainter(pose: pose, depth: depth),
+                      ),
+                    ],
                   ),
-                CustomPaint(
-                  painter: SkeletonPainter(pose: pose, depth: depth),
                 ),
               ],
-            ),
-          ),
+            );
+          },
         ),
         overlay,
       ],

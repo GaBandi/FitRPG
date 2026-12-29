@@ -1,6 +1,7 @@
 import 'package:fitness_rpg/core/providers.dart';
 import 'package:fitness_rpg/features/training/audio/coach_audio.dart';
 import 'package:fitness_rpg/features/training/camera/pose_source.dart';
+import 'package:fitness_rpg/features/training/fight/enemy_art.dart';
 import 'package:fitness_rpg/features/training/fight/fight_painters.dart';
 import 'package:fitness_rpg/features/training/motion/pose.dart';
 import 'package:fitness_rpg/features/training/training_screen.dart';
@@ -90,6 +91,18 @@ void main() {
     expect(find.text('Perfekt'), findsOneWidget);
     expect(audio.played, contains(Cue.perfect));
     expect(audio.played, contains(Cue.bottom));
+    EnemyArt enemy() => tester.widget(find.byType(EnemyArt));
+    expect(enemy().hurt, greaterThan(0));
+    expect(enemy().power, 1);
+
+    // Zu flach: kein Treffer, dafür Spott.
+    for (var i = 0; i <= 60; i++) {
+      final full = squatBend(i / 30, 2);
+      source.show(squatPose(standing + (full - standing) * .5));
+    }
+    await stand(tester, .3);
+    expect(find.text('Zu flach'), findsOneWidget);
+    expect(enemy().mock, greaterThan(0));
 
     for (var i = 0; i < 40 && find.text('Sieg!').evaluate().isEmpty; i++) {
       await squat(tester, 5);
