@@ -25,6 +25,7 @@ Dort läuft er in jedem aktuellen Browser ohne Konto. Die Seite lädt nichts von
 | `core/tracker.js` | Zustände, Zählung, Umgang mit schlechter Sicht |
 | `core/scoring.js` | Note, Schaden, Kombo |
 | `core/demo.js` | künstlicher Körper für Menü und Tests |
+| `view.js` | Bildlage: dreht Kamerabild und Oberfläche bei gesperrter Bildschirmdrehung |
 | `pose.js` | MediaPipe, liefert nur Körperpunkte |
 | `app.js`, `draw.js`, `sound.js`, `recorder.js` | Oberfläche |
 
@@ -43,10 +44,15 @@ Dort läuft er in jedem aktuellen Browser ohne Konto. Die Seite lädt nichts von
 
 - **Beugung** ist das Mittel aus Bildwinkel und Raumwinkel. Der Bildwinkel ist genauer, der Raumwinkel verträgt schräge Kameras. Die besser sichtbare Körperseite zählt deutlich mehr.
 - **Füße** müssen bei Kniebeugen nicht im Bild sein. Fehlen sie, wird der Kniewinkel aus der Neigung des Oberschenkels geschätzt.
+- **Liegestütze** brauchen nur Schultern, Ellbogen und Hände. Hände dürfen bis 15 % der Bildbreite über den Rand ragen, Hüfte und Beine dürfen fehlen, dann entfällt nur die Haltung. Von vorn zählt neben dem Ellbogenwinkel zu 60 % die Höhe der Schulter über der Hand, weil der Ellbogen dort oft verdeckt ist.
 - **Umfang**: volle Punkte ab 95° Kniewinkel oder 90° Ellbogenwinkel, Treffer ab 60 % des Wegs. Wer oben nicht ausstreckt, verliert Umfang.
 - **Tempo**: 0 Punkte bei 1 Sekunde, volle Punkte ab 5 Sekunden. Pausen unten zählen höchstens 1 Sekunde.
 - **Haltung**: beim Liegestütz die Linie Schulter, Hüfte, Knöchel (auf Knien bis zum Knie), bei der Kniebeuge Vorlage und von vorn die Knieposition. Ist sie nicht messbar, zählen nur Umfang und Tempo.
 
+## Quermodus
+
+Unter „Bild“ wählbar, für Liegestütze voreingestellt. Dreht sich der Bildschirm mit, passt sich nur die Aufteilung an. Ist die Bildschirmdrehung gesperrt, dreht die App Kamerabild und Oberfläche selbst. Die richtige Seite erkennt sie an den gestreckten Armen in der Stützposition, sonst hilft der Knopf „Drehen“. Die Kamera läuft im Format 4:3, weil 16:9 hochkant links und rechts Bild abschneidet.
+
 ## Bisher geprüft
 
-Sieben frei verfügbare Übungsvideos (seitlich, schräg, frontal): Alle 49 vollständig gezeigten Wiederholungen wurden gezählt, 32 Liegestütze und 17 Kniebeugen, ohne Fehlzählung. Mit unten abgeschnittenem Bild, also ohne Füße, wurden ebenfalls alle 17 Kniebeugen gezählt, die Noten weichen um höchstens 5 Punkte ab. Die Schwellen wurden an denselben Videos eingestellt, das ist also kein unabhängiger Test. Dafür gibt es in der App „Testdaten speichern“.
+Sieben frei verfügbare Übungsvideos (seitlich, schräg, frontal): Alle 49 vollständig gezeigten Wiederholungen wurden gezählt, 32 Liegestütze und 17 Kniebeugen, ohne Fehlzählung. Mit unten abgeschnittenem Bild, also ohne Füße, wurden ebenfalls alle 17 Kniebeugen gezählt, die Noten weichen um höchstens 5 Punkte ab. Liegestütze mit abgeschnittener Hüfte oder abgeschnittenen Beinen wurden ebenfalls vollständig gezählt (36 von 36). Die Schwellen wurden an denselben Videos eingestellt, das ist also kein unabhängiger Test. Dafür gibt es in der App „Testdaten speichern“.

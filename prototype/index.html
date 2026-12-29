@@ -19,8 +19,12 @@
     <button role="radio" data-ex="pushup" aria-checked="false"><canvas aria-hidden="true"></canvas><b>Liegestütz</b><span>Starker Angriff</span></button>
   </div>
   <p id="setup"></p>
+  <div class="pair">
   <div class="field"><label for="camera">Kamera</label>
-    <select id="camera"><option value="user">Vorn, du siehst dich</option><option value="wide">Hinten, Weitwinkel (näher dran)</option><option value="environment">Hinten</option></select></div>
+    <select id="camera"><option value="user">Vorn</option><option value="wide">Hinten, Weitwinkel</option><option value="environment">Hinten</option></select></div>
+  <div class="field"><label for="format">Bild</label>
+    <select id="format"><option value="hoch">Hochkant</option><option value="quer">Quer</option></select></div>
+  </div>
   <div class="actions">
     <button id="start" class="primary">Kamera starten</button>
     <label class="file" for="file">Video auswerten</label>
@@ -40,12 +44,14 @@
 
 <section id="stage" class="screen" hidden aria-label="Training">
   <video id="video" playsinline muted></video>
+  <canvas id="view" hidden></canvas>
   <canvas id="overlay"></canvas>
   <div id="hud">
     <div id="count" aria-live="polite"><b>0</b><span>Kniebeugen</span></div>
     <div id="combo" hidden></div>
     <div class="tools">
       <button id="switch" hidden aria-label="Kamera wechseln">Kamera</button>
+      <button id="turn" hidden aria-label="Bild drehen">Drehen</button>
       <button id="mute" aria-pressed="false">Ton aus</button>
       <button id="stop">Beenden</button>
     </div>
