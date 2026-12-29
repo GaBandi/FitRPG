@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'phone_turn.dart';
 import 'pose.dart';
 
 /// Was eine Übung in einem einzelnen Bild misst.
@@ -69,6 +70,23 @@ abstract class Exercise {
   /// Das Handy soll quer stehen.
   bool get landscape => false;
 
+  /// Die Wiederholung beginnt mit dem Weg nach oben, wie beim Sit-up.
+  bool get upFirst => false;
+
+  /// Bewegung in Worten, zu Beginn jeder Runde.
+  String get moveCall => 'Langsam runter, langsam hoch.';
+
+  /// Zuruf und Hinweis, wenn der Weg zu kurz war.
+  String get furtherCall => 'Tiefer';
+  String get furtherHint => 'Geh tiefer';
+
+  /// Was am meisten Schaden macht.
+  String get advice => 'Langsam und tief macht am meisten Schaden.';
+
+  /// Wie weit das Bild gedreht werden muss, damit unten unten ist. Null, wenn
+  /// die Haltung nichts Klares verrät.
+  int? missingTurn(Pose pose) => PhoneTurnFinder.missingTurn(pose);
+
   /// Wohin mit dem Handy, für die Seite vor dem Start.
   String get placeHint;
 
@@ -89,7 +107,7 @@ abstract class Exercise {
 }
 
 /// Alle Übungen, die die Kamera zählt.
-const List<Exercise> exercises = [Squat(), Pushup()];
+const List<Exercise> exercises = [Squat(), Pushup(), Situp()];
 
 typedef _Side = ({
   int shoulder,
@@ -365,4 +383,87 @@ class Pushup extends Exercise {
           : 'Hüfte tiefer, Körper gerade halten',
     );
   }
+}
+
+class Situp extends Exercise {
+  const Situp();
+
+  @override
+  String get id => 'situp';
+  @override
+  String get plural => 'Sit-ups';
+
+  /// Gemessen wird die Neigung des Oberkörpers: 90 ist flach am Boden, 0
+  /// aufrecht. Die Hüfte taugt nicht, ihr Winkel hängt von den Füßen ab.
+  @override
+  ({double init, double min, double max}) get top =>
+      (init: 84, min: 70, max: 90);
+  @override
+  double get full => 30;
+  @override
+  double get minDepth => 0.6;
+  @override
+  bool get landscape => true;
+  @override
+  bool get upFirst => true;
+  @override
+  String get moveCall => 'Langsam hoch, langsam runter.';
+  @override
+  String get furtherCall => 'Höher';
+  @override
+  String get furtherHint => 'Komm weiter hoch';
+  @override
+  String get advice => 'Langsam und weit hoch macht am meisten Schaden.';
+  @override
+  String get placeHint =>
+      'Stell das Handy quer auf den Boden und leg dich seitlich davor auf den '
+      'Rücken, Knie angestellt. Kopf bis Knie müssen ins Bild, auch wenn du '
+      'aufrecht sitzt.';
+  @override
+  String get setupHint =>
+      'Stell das Handy quer hin und leg dich seitlich davor auf den Rücken.';
+  @override
+  String get startHint =>
+      'Leg dich seitlich zum Handy auf den Rücken, Knie angestellt.';
+  @override
+  String get unclearHint => 'Schultern bis Knie ins Bild. Geh etwas zurück.';
+  @override
+  List<int> get needed => const [
+    Joint.shoulderL, Joint.shoulderR, Joint.hipL, Joint.hipR, //
+    Joint.kneeL, Joint.kneeR,
+  ];
+
+  @override
+  int? missingTurn(Pose pose) => PhoneTurnFinder.turnFromKnees(pose);
+
+  @override
+  Measure measure(Pose pose) {
+    final l = _quality(pose, [_left.shoulder, _left.hip, _left.knee]);
+    final r = _quality(pose, [_right.shoulder, _right.hip, _right.knee]);
+    final side = l > r ? _left : _right;
+    final lean = _bothSides(
+      pose,
+      (s) => [s.shoulder, s.hip],
+      (s) =>
+          (tilt(pose.p2(s.shoulder), pose.p2(s.hip)) +
+              tilt(pose.p3(s.shoulder), pose.p3(s.hip))) /
+          2,
+    );
+    // Auf dem Rücken mit angestellten Beinen liegt das Knie über der Hüfte. Im
+    // Stand, im Stütz und auf dem Bauch nicht.
+    final kneeUp = pose.p3(side.hip).y - pose.p3(side.knee).y;
+    return Measure(
+      quality: max(l, r),
+      bend: lean,
+      lean: lean,
+      // Von vorn oder hinten ist die Neigung nicht zu messen.
+      startPose: kneeUp > 0.12 && pose.yaw > 35,
+      lostPose: kneeUp < -0.12,
+    );
+  }
+
+  /// Der Weg nach oben und das Tempo sagen schon alles, was die Kamera hier
+  /// sicher sieht.
+  @override
+  Posture? posture(List<RepFrame> frames) => null;
 }

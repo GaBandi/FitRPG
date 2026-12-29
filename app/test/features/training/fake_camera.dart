@@ -90,6 +90,24 @@ extension Moves on FakePoseSource {
     await tester.pump();
   }
 
+  Future<void> lie(WidgetTester tester, double seconds) async {
+    for (var i = 0; i < seconds * 30; i++) {
+      show(situpPose(lying));
+    }
+    await tester.pump();
+  }
+
+  Future<void> situp(
+    WidgetTester tester,
+    double seconds, {
+    double peak = 15,
+  }) async {
+    for (var i = 0; i <= seconds * 30; i++) {
+      show(situpPose(situpLean(i / 30, seconds, peak: peak)));
+    }
+    await lie(tester, 0.3);
+  }
+
   Future<void> pushup(WidgetTester tester, double seconds) async {
     for (var i = 0; i <= seconds * 30; i++) {
       show(pushupPose(squatBend(i / 30, seconds)));

@@ -122,7 +122,7 @@ class _MeasureScreenState extends ConsumerState<MeasureScreen> with PhoneTurn {
       if (before != phase) {
         _audio
           ..play(Cue.go)
-          ..say('Los. Langsam runter, langsam hoch.');
+          ..say('Los. ${exercise.moveCall}');
       } else if (left == 10 && leftBefore > 10) {
         _audio
           ..play(Cue.tick)
@@ -136,7 +136,7 @@ class _MeasureScreenState extends ConsumerState<MeasureScreen> with PhoneTurn {
         case RepTooShallow():
           _audio
             ..play(Cue.miss)
-            ..say('Tiefer');
+            ..say(exercise.furtherCall);
         case TrackerLost():
           _audio.play(Cue.paused);
         case TrackerReady() || RepStarted():
@@ -158,6 +158,7 @@ class _MeasureScreenState extends ConsumerState<MeasureScreen> with PhoneTurn {
           running: phase == MeasurePhase.measuring && !_session.paused,
           repStartMs: _session.repStartMs,
           depth: tracker.p,
+          upFirst: exercise.upFirst,
         )
         .forEach(_audio.play);
     _trace

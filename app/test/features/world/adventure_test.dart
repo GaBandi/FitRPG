@@ -139,6 +139,16 @@ void main() {
     }
     await tap(tester, find.text('Ich höre auf'));
     expect(find.text('6 Liegestütze'), findsOneWidget);
+    await tap(tester, find.text('Nächste Übung'));
+
+    await tap(tester, find.text('Weiter'));
+    await tap(tester, find.text('Weiter'));
+    await camera.lie(tester, 4.5);
+    for (var i = 0; i < 6; i++) {
+      await camera.situp(tester, 5);
+    }
+    await tap(tester, find.text('Ich höre auf'));
+    expect(find.text('6 Sit-ups'), findsOneWidget);
     await tap(tester, find.text('Fertig'));
 
     expect(find.text('Heute noch 4 Kämpfe'), findsOneWidget);
@@ -207,6 +217,7 @@ void main() {
               'fitness': {
                 'squat': {'tested': .5, 'share': .5, 'variant': 'full'},
                 'pushup': {'tested': .5, 'share': .5, 'variant': 'full'},
+                'situp': {'tested': .5, 'share': .5, 'variant': 'full'},
               },
               'testDay': '2026-06-01',
               'safetyHold': false,

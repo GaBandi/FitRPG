@@ -50,8 +50,9 @@ class CountdownTick extends FightEvent {
 }
 
 class RoundStarted extends FightEvent {
-  const RoundStarted(this.number, {this.rule});
+  const RoundStarted(this.number, this.exercise, {this.rule});
   final int number;
+  final Exercise exercise;
 
   /// Regel der Bossphase in Worten.
   final String? rule;
@@ -73,7 +74,7 @@ class RoundEnded extends FightEvent {
   final Exercise? next;
 }
 
-/// Volle Tiefe erreicht, ab hier geht es wieder hoch.
+/// Volle Tiefe erreicht, ab hier geht es wieder zurück.
 class DepthReached extends FightEvent {
   const DepthReached();
 }
@@ -84,7 +85,8 @@ class HeroHit extends FightEvent {
 }
 
 class HeroMissed extends FightEvent {
-  const HeroMissed();
+  const HeroMissed(this.exercise);
+  final Exercise exercise;
 }
 
 class EnemyAttacked extends FightEvent {
@@ -292,7 +294,9 @@ class FightSession {
     _sighted = tracker.state != TrackerState.searching;
     repStartMs = null;
     switched = false;
-    events.add(RoundStarted(roundNumber, rule: phaseRule(fight.round)));
+    events.add(
+      RoundStarted(roundNumber, exercise, rule: phaseRule(fight.round)),
+    );
     if (!_sighted) events.add(const SightLost());
   }
 
@@ -315,7 +319,7 @@ class FightSession {
           repStartMs = null;
           misses++;
           fight.miss();
-          events.add(const HeroMissed());
+          events.add(HeroMissed(exercise));
         case TrackerLost():
           repStartMs = null;
       }
@@ -411,7 +415,7 @@ class FightSession {
         100 -
         rules.grade(rangeOfMotion: range, seconds: seconds, posture: posture);
     final parts = [
-      (lost(range: range), 'Geh tiefer'),
+      (lost(range: range), exercise.furtherHint),
       (lost(seconds: seconds), 'Langsamer und kontrollierter'),
       if (posture != null) (lost(posture: posture.score), posture.hint),
     ]..sort((a, b) => b.$1.compareTo(a.$1));

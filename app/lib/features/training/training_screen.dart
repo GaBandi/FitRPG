@@ -4,9 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/world.dart';
 import 'audio/tone_picker.dart';
+import 'exercise_picker.dart';
 import 'fight/enemy_art.dart';
 import 'fight/fight_screen.dart';
-import 'motion/exercise.dart';
 import 'training_settings.dart';
 
 /// Einstieg in die Übungen: der erste Kampf und wie schwer er sein soll.
@@ -73,21 +73,17 @@ class _FightIntro extends ConsumerWidget {
                 const SizedBox(height: 4),
                 Text(description, textAlign: TextAlign.center),
                 const SizedBox(height: 16),
-                SegmentedButton<Exercise>(
-                  segments: [
-                    for (final e in exercises)
-                      ButtonSegment(value: e, label: Text(e.plural)),
-                  ],
-                  selected: {settings.exercise},
-                  onSelectionChanged: (s) => ref
+                ExercisePicker(
+                  selected: settings.exercise,
+                  onSelected: (e) => ref
                       .read(trainingSettingsProvider.notifier)
-                      .save(exercise: s.single),
+                      .save(exercise: e),
                 ),
                 const SizedBox(height: 16),
                 _Tip(
                   Icons.sports_martial_arts,
                   '${enemy.rounds.length} Runden mit je $seconds Sekunden '
-                  '${settings.exercise.plural}. Langsam und tief macht am meisten Schaden.',
+                  '${settings.exercise.plural}. ${settings.exercise.advice}',
                 ),
                 _Tip(
                   Icons.phone_iphone,

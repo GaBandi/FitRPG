@@ -10,6 +10,11 @@
       "id": "pushup",
       "attack": "strong_attack",
       "variants": [{"id": "wall", "order": 1, "camera": false}, {"id": "knee", "order": 2}, {"id": "full", "order": 3}]
+    },
+    {
+      "id": "situp",
+      "attack": "core_strike",
+      "variants": [{"id": "reach", "order": 1}, {"id": "full", "order": 2}]
     }
   ]
 }

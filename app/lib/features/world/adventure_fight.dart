@@ -8,6 +8,7 @@ import '../../core/comic.dart';
 import '../fitness_test/fitness_test_screen.dart';
 import '../gym/partner_view.dart';
 import '../hero/item_view.dart';
+import '../training/exercise_picker.dart';
 import '../training/fight/enemy_art.dart';
 import '../training/fight/fight_screen.dart';
 import '../training/motion/exercise.dart';
@@ -130,14 +131,9 @@ class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
                     ),
                     const SizedBox(height: 8),
                   ] else if (gameExercises.length > 1) ...[
-                    SegmentedButton<Exercise>(
-                      segments: [
-                        for (final e in gameExercises)
-                          ButtonSegment(value: e, label: Text(e.plural)),
-                      ],
-                      selected: {_exercise},
-                      onSelectionChanged: (s) =>
-                          setState(() => _exercise = s.single),
+                    ExercisePicker(
+                      selected: _exercise,
+                      onSelected: (e) => setState(() => _exercise = e),
                     ),
                     const SizedBox(height: 8),
                   ],
@@ -147,7 +143,7 @@ class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
                     '${preview.roundLength.round()} Sekunden '
                     '${enemy.boss ? _plan.label : _exercise.plural}'
                     '${enemy.boss || variant == null ? '' : ' (${content.label('variants', '${_exercise.id}.$variant')})'}. '
-                    'Langsam und tief macht am meisten Schaden.',
+                    '${enemy.boss ? _plan.first(enemy).advice : _exercise.advice}',
                   ),
                   if (weakRounds > 0 && !enemy.boss)
                     IconLine(

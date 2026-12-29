@@ -9,6 +9,8 @@ const targetRepMs = 5000.0;
 double targetDepth(double ms, [double length = targetRepMs]) =>
     ms < 0 || ms > length ? 0 : (1 - cos(2 * pi * ms / length)) / 2;
 
+/// `down` ist immer der Weg ins Ziel, `up` der Weg zurück. Beim Sit-up geht es
+/// dabei in Wirklichkeit erst hoch und dann runter.
 enum Pace { ready, soonDown, down, soonUp, up }
 
 /// Gibt den Takt vor: Wann das nächste Runter und das nächste Hoch anfangen,
@@ -73,6 +75,7 @@ class Pacer {
     required double? repStartMs,
     required double depth,
     bool? brisk,
+    bool upFirst = false,
   }) {
     final dt = max(0.0, ms - _now);
     _now = ms;
@@ -116,7 +119,7 @@ class Pacer {
       _shown = _goal;
     }
     _shown += (_goal - _shown) * min(1, dt / 150);
-    return _cues();
+    return [for (final cue in _cues()) upFirst ? cue.mirrored : cue];
   }
 
   void _wait(double start) {

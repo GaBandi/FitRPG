@@ -311,9 +311,9 @@ class _FitnessTestScreenState extends ConsumerState<FitnessTestScreen> {
       return [
         _title('Nichts erkannt'),
         const SizedBox(height: 12),
-        const Text(
+        Text(
           'Die Kamera hat keine ganze Wiederholung gesehen. Prüf Licht und '
-          'Abstand und geh etwas tiefer.',
+          'Abstand. ${_exercise.furtherHint}, so weit es gut geht.',
         ),
         const SizedBox(height: 20),
         FilledButton(
