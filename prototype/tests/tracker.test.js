@@ -113,3 +113,32 @@ test('Unten liegen bleiben bringt nichts', () => {
 test('Frontale Kamera: Haltung fehlt, Note wird nicht bestraft', () => {
   assert.equal(scoreRep({ depth: 1, down: 3, up: 3, hold: 0, posture: null }).note, 100);
 });
+const pushups = (change, { aspect = 9 / 16, n = 700 } = {}) => {
+  const tr = new RepTracker('pushup');
+  for (let i = 0; i < n; i++) {
+    const phase = Math.max(0, i - 30) % 160, bend = 165 - 85 * (1 - Math.cos(2 * Math.PI * Math.min(phase, 130) / 130)) / 2;
+    const pose = poseAt('pushup', bend, { aspect });
+    change?.(pose, i); tr.update(i * 33, pose, aspect);
+  }
+  return tr;
+};
+test('Liegestütz: zählt ohne Hüfte und Beine im Bild, dann ohne Haltung', () => {
+  const tr = pushups(p => { for (const k of [23, 24, 25, 26, 27, 28]) { p.lm[k].x = -0.3; p.lm[k].visibility = 0.2; } });
+  assert.equal(tr.reps.length, 4); assert.equal(tr.reps[1].posture, null);
+});
+test('Liegestütz: Hände knapp außerhalb des Bilds stören nicht, weit außerhalb schon', () => {
+  const shift = to => p => { const d = to - p.lm[15].x; for (const l of p.lm) l.x += d; };
+  assert.equal(pushups(shift(1.1)).reps.length, 4);
+  const far = pushups(shift(1.4)); assert.equal(far.reps.length, 0); assert.equal(far.shallow, 0);
+});
+test('Liegestütz frontal: springende Ellbogen unten ergeben keine zusätzliche Zählung', () => {
+  const front = (p, i) => {
+    const low = p.world[15].y - p.world[11].y < 0.42;
+    for (const [l, r] of [[11, 12], [13, 14], [15, 16], [23, 24], [25, 26], [27, 28]]) {
+      const a = p.world, { x, y } = a[l], w = { 11: 0.18, 13: 0.3, 15: 0.25, 23: 0.12, 25: 0.1, 27: 0.1 }[l];
+      const jump = l === 13 && low ? (i % 12 < 6 ? 0.1 : 0) : 0;
+      a[l] = { x: w + jump, y, z: -x }; a[r] = { x: -w - jump, y, z: -x };
+    }
+  };
+  const tr = pushups(front); assert.equal(tr.reps.length, 4); assert.equal(tr.shallow, 0);
+});

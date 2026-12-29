@@ -29,7 +29,8 @@ export function makeBody({ lm, world, aspect }) {
   const p2 = i => [lm[i].x * aspect, lm[i].y, 0];
   const p3 = i => [world[i].x, world[i].y, world[i].z];
   const vis = i => lm[i].visibility ?? 1;
-  const inFrame = i => lm[i].x > -0.02 && lm[i].x < 1.02 && lm[i].y > -0.02 && lm[i].y < 1.02;
+  /** pad: so weit (Anteil des Bilds) darf ein geschätzter Punkt über den Rand ragen. */
+  const inFrame = (i, pad = 0.02) => lm[i].x > -pad && lm[i].x < 1 + pad && lm[i].y > -pad && lm[i].y < 1 + pad;
   const s = sub(p3(J.shR), p3(J.shL)), h = sub(p3(J.hipR), p3(J.hipL));
   const dx = Math.abs(s[0]) + Math.abs(h[0]), dz = Math.abs(s[2]) + Math.abs(h[2]);
   return {

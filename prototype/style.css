@@ -35,6 +35,7 @@ button,select,.file{font:inherit;color:inherit;min-height:48px;border-radius:6px
 .choices canvas{width:calc(100% + 32px);margin:0 -16px;height:clamp(190px,38vh,320px)}
 .choices b{font-size:22px;font-weight:800;line-height:1.15}
 .choices span{opacity:.75}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .field{display:grid;gap:4px}.field label{font-weight:700}
 details{border-top:1px solid #ffffff2e;padding-top:12px}
 summary{cursor:pointer;font-weight:700;min-height:32px}
@@ -42,9 +43,10 @@ details label{display:block;margin:12px 0 4px}
 select{background:var(--deep);padding:0 14px;width:100%;font-size:17px}
 
 #stage{position:fixed;inset:0;background:#160308;overflow:hidden}
-#video,#overlay{position:absolute;inset:0;width:100%;height:calc(76% - var(--b))}
-#video{object-fit:contain}
-#stage.mirror #video{transform:scaleX(-1)}
+#video,#view,#overlay{position:absolute;inset:0;width:100%;height:calc(76% - var(--b))}
+#video,#view{object-fit:contain}
+#stage.turned #video{opacity:0}
+#stage.mirror #video,#stage.mirror #view{transform:scaleX(-1)}
 #hud{position:absolute;inset:calc(12px + var(--t)) calc(14px + var(--r)) auto calc(14px + var(--l));display:flex;align-items:flex-start;gap:14px}
 #count{display:grid;text-shadow:0 2px 12px #160308}
 #count b{font-size:clamp(96px,26vmin,200px);line-height:.72;font-weight:800;padding-top:.08em}
@@ -65,7 +67,24 @@ select{background:var(--deep);padding:0 14px;width:100%;font-size:17px}
 #loading b{font-size:26px;font-weight:800}
 #loading div{width:min(70vw,320px);height:14px;border-radius:7px;background:var(--deep);overflow:hidden}
 #loading i{display:block;height:100%;width:0;background:var(--gold)}
-@media(orientation:landscape) and (max-height:520px){#hint{bottom:29%}#flash{top:20%}}
+/* Quer: links das ganze Bild, rechts Zähler, Knöpfe und Zielkurve */
+#stage.wide{--panel:calc(max(27%,236px) + var(--r))}
+#stage.wide #video,#stage.wide #view,#stage.wide #overlay{left:var(--l);width:calc(100% - var(--panel) - var(--l));height:100%}
+#stage.wide #hud{left:calc(100% - var(--panel));right:0;top:0;padding:calc(12px + var(--t)) calc(12px + var(--r)) 0 12px;flex-wrap:wrap;gap:12px}
+#stage.wide #count{width:100%;grid-template-columns:auto 1fr;align-items:center;gap:12px}
+#stage.wide #count b{font-size:88px}
+#stage.wide #count span{margin:0}
+#stage.wide #combo{position:absolute;right:100%;margin:0 12px 0 0}
+#stage.wide .tools{margin:0;width:100%;display:grid;grid-template-columns:1fr 1fr}
+#stage.wide .tools button{padding:0 6px;background:var(--bg)}
+#stage.wide #track{left:auto;width:var(--panel);height:max(90px,calc(100% - 204px - var(--t)))}
+#stage.wide #hint{left:calc((100% - var(--panel) + var(--l))/2);bottom:calc(14px + var(--b));max-width:calc(94% - var(--panel) - var(--l))}
+#stage.wide #flash{left:var(--l);right:var(--panel);top:24%}
+#stage.wide #debug{right:auto;left:calc(10px + var(--l));bottom:auto;top:calc(6px + var(--t))}
+/* Bildschirmdrehung gesperrt: die App dreht sich selbst. Größe und Lage setzt app.js. */
+#stage.turned{inset:0 auto auto 0;transform-origin:0 0}
+#stage.turn90{--l:env(safe-area-inset-top,0px);--r:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-right,0px);--b:env(safe-area-inset-left,0px)}
+#stage.turn270{--l:env(safe-area-inset-bottom,0px);--r:env(safe-area-inset-top,0px);--t:env(safe-area-inset-left,0px);--b:env(safe-area-inset-right,0px)}
 
 #r-stats{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px;margin:0;background:var(--gold);color:var(--deep);border-radius:6px;padding:18px 16px}
 #r-stats div{display:flex;flex-direction:column-reverse}

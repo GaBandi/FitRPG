@@ -18,22 +18,23 @@ export function fit(canvas) {
 const BONES = [[J.shL, J.shR], [J.hipL, J.hipR], [J.shL, J.hipL], [J.shR, J.hipR], [J.shL, J.elL], [J.elL, J.wrL], [J.shR, J.elR], [J.elR, J.wrR], [J.hipL, J.knL], [J.knL, J.anL], [J.hipR, J.knR], [J.knR, J.anR]];
 const WORK = { squat: new Set([J.hipL, J.hipR, J.knL, J.knR, J.anL, J.anR]), pushup: new Set([J.shL, J.shR, J.elL, J.elR, J.wrL, J.wrR]) };
 
-export function skeleton(canvas, video, lm, { exercise, p, mirror }) {
+/** size: Breite und Höhe des Bilds, zu dem die Körperpunkte gehören */
+export function skeleton(canvas, size, lm, { exercise, p, mirror }) {
   const { c, w, h } = fit(canvas);
-  if (!lm || !video.videoWidth) return;
-  const s = Math.min(w / video.videoWidth, h / video.videoHeight), vw = video.videoWidth * s, vh = video.videoHeight * s;
+  if (!lm || !size.width) return;
+  const s = Math.min(w / size.width, h / size.height), vw = size.width * s, vh = size.height * s;
   const pt = i => { const x = mirror ? 1 - lm[i].x : lm[i].x; return [(w - vw) / 2 + x * vw, (h - vh) / 2 + lm[i].y * vh]; };
-  const size = Math.max(4, Math.min(w, h) * 0.014), glow = p >= 1 ? '#ffc145' : '#ff8a4c';
+  const thick = Math.max(4, Math.min(w, h) * 0.014), glow = p >= 1 ? '#ffc145' : '#ff8a4c';
   c.lineCap = 'round';
   for (const [a, b] of BONES) {
     const seen = Math.min(lm[a].visibility ?? 1, lm[b].visibility ?? 1), work = WORK[exercise].has(a) && WORK[exercise].has(b);
     c.globalAlpha = seen > 0.5 ? 1 : 0.35;
-    for (const [col, lw] of [['#2b0710', size * 1.9], [work ? glow : INK, size]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(...pt(a)); c.lineTo(...pt(b)); c.stroke(); }
+    for (const [col, lw] of [['#2b0710', thick * 1.9], [work ? glow : INK, thick]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(...pt(a)); c.lineTo(...pt(b)); c.stroke(); }
   }
   for (const i of new Set(BONES.flat())) {
     c.globalAlpha = (lm[i].visibility ?? 1) > 0.5 ? 1 : 0.35;
-    c.fillStyle = '#2b0710'; c.beginPath(); c.arc(...pt(i), size * 1.35, 0, 7); c.fill();
-    c.fillStyle = INK; c.beginPath(); c.arc(...pt(i), size * 0.8, 0, 7); c.fill();
+    c.fillStyle = '#2b0710'; c.beginPath(); c.arc(...pt(i), thick * 1.35, 0, 7); c.fill();
+    c.fillStyle = INK; c.beginPath(); c.arc(...pt(i), thick * 0.8, 0, 7); c.fill();
   }
   c.globalAlpha = 1;
 }
@@ -43,8 +44,8 @@ export const ideal = (dt, period = GUIDE) => (dt < 0 || dt > period ? 0 : (1 - M
 /** Laufende Spur: unten ist tief. Die helle Bahn ist das Ziel, die Linie bist du. */
 export function track(canvas, { now, trace, repStart, hits, minDepth, full }) {
   const { c, w, h } = fit(canvas);
-  const px = w / 8000, nowX = w * 0.55, X = t => nowX + (t - now) * px;
-  const top = 26, bot = h - 22 - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--b')) || 0), Y = p => top + Math.max(-0.08, Math.min(1.12, p)) * (bot - top);
+  const px = w / (w < 320 ? 5500 : 8000), nowX = w * 0.55, X = t => nowX + (t - now) * px;
+  const top = 26, bot = h - 22 - (parseFloat(getComputedStyle(canvas).getPropertyValue('--b')) || 0), Y = p => top + Math.max(-0.08, Math.min(1.12, p)) * (bot - top);
   c.fillStyle = '#ffc1451f'; c.fillRect(0, Y(minDepth), w, Y(1) - Y(minDepth));
   c.font = '700 14px "Alegreya Sans",sans-serif'; c.fillStyle = '#e5b9a0'; c.textBaseline = 'middle';
   c.fillText('Treffer ab hier', 12, Y(minDepth) + 11);
