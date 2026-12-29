@@ -4,6 +4,7 @@ import 'package:fitness_world/fitness_world.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/art.dart';
 import '../../core/comic.dart';
 import '../hero/item_view.dart';
 import '../steps/steps_card.dart';
@@ -35,10 +36,10 @@ class StopPanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (icon, kind, action) = switch (_data['type']) {
-      'choice' => (Icons.alt_route, 'Entscheidung', _choose),
-      'rest' => (Icons.self_improvement, 'Rastplatz', _rest),
-      _ => (Icons.waving_hand, 'Begegnung', _talk),
+    final (art, kind, action) = switch (_data['type']) {
+      'choice' => ('choice', 'Entscheidung', _choose),
+      'rest' => ('rest', 'Rastplatz', _rest),
+      _ => ('meeting', 'Begegnung', _talk),
     };
     return ComicPanel(
       color: ComicColors.moss,
@@ -47,10 +48,10 @@ class StopPanel extends ConsumerWidget {
       child: Row(
         children: [
           SizedBox.square(
-            dimension: 48,
+            dimension: 56,
             child: switch (_friend) {
               final id? => EnemyArt(id),
-              null => Icon(icon, size: 34),
+              null => Art(art),
             },
           ),
           const SizedBox(width: 12),

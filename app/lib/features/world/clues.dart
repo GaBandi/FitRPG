@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fitness_world/fitness_world.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/art.dart';
 import '../../core/comic.dart';
 
 /// Wie nah man dem Versteck des Bosses ist. Antippen zeigt die Hinweise.
@@ -21,8 +22,8 @@ class CluePanel extends StatelessWidget {
       onTap: () => unawaited(_show(context)),
       child: Row(
         children: [
-          const Icon(Icons.search, size: 34),
-          const SizedBox(width: 12),
+          const Art('clue', size: 36, icon: Icons.search),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

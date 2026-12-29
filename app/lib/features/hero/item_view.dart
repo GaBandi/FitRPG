@@ -1,6 +1,7 @@
 import 'package:fitness_world/fitness_world.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/art.dart';
 import '../../core/comic.dart';
 
 IconData slotIcon(String slot) => switch (slot) {
@@ -17,14 +18,15 @@ class ItemIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    width: 52,
-    height: 52,
+    width: 60,
+    height: 60,
     decoration: BoxDecoration(
       color: ComicColors.rarity(item.rarity),
       border: Border.all(color: ComicColors.ink, width: 2.5),
       borderRadius: BorderRadius.circular(12),
     ),
-    child: Icon(slotIcon(item.slot), color: Colors.white, size: 30),
+    padding: const EdgeInsets.all(3),
+    child: Art('item_${item.id}', icon: slotIcon(item.slot)),
   );
 }
 

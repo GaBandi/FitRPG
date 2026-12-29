@@ -34,6 +34,7 @@ flutter:
   assets:
     - assets/pose/
     - assets/enemies/
+    - assets/art/
   # Sonst lädt die Online-Version die Schrift von einem Google-Server.
   fonts:
     - family: Roboto

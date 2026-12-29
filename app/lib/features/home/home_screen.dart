@@ -4,6 +4,7 @@ import 'package:fitness_world/fitness_world.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/art.dart';
 import '../../core/comic.dart';
 import '../../core/gloom_scene.dart';
 import '../fitness_test/fitness_test_screen.dart';
@@ -158,7 +159,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           onTap: () => _open(const FitnessTestScreen()),
           child: Row(
             children: [
-              const Icon(Icons.speed, size: 34),
+              const Art('test', size: 48, icon: Icons.speed),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -197,7 +198,7 @@ class _GymPanel extends StatelessWidget {
           SizedBox.square(
             dimension: 56,
             child: partner == null
-                ? const Icon(Icons.fitness_center, size: 34)
+                ? const Art('gym', icon: Icons.fitness_center)
                 : EnemyArt(partner),
           ),
           const SizedBox(width: 12),
