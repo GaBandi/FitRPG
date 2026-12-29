@@ -191,7 +191,7 @@ class _FitnessTestScreenState extends ConsumerState<FitnessTestScreen> {
           child: Semantics(
             selected: v == _variant,
             child: ComicPanel(
-              color: v == _variant ? ComicColors.yellow : ComicColors.card,
+              color: v == _variant ? ComicColors.lit : ComicColors.card,
               onTap: () => setState(() => _variant = v),
               child: Row(
                 children: [
@@ -332,7 +332,7 @@ class _FitnessTestScreenState extends ConsumerState<FitnessTestScreen> {
       _title(last ? 'Geschafft!' : 'Gut gemacht!'),
       const SizedBox(height: 12),
       ComicPanel(
-        color: ComicColors.yellow,
+        color: ComicColors.lit,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

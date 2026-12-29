@@ -168,14 +168,14 @@ class StretchFigure extends CustomPainter {
     if (id != 'sidebend') limb(f.work, ComicColors.red, .12);
     limb(f.trunk, ComicColors.yellow, .26);
     if (id == 'sidebend') limb(f.work, ComicColors.red, .09);
-    limb(f.arm, ComicColors.paper, .09);
+    limb(f.arm, ComicColors.text, .09);
     canvas
       ..drawCircle(
         at(f.head),
         .13 * scale + 2.5,
         Paint()..color = ComicColors.ink,
       )
-      ..drawCircle(at(f.head), .13 * scale, Paint()..color = ComicColors.paper);
+      ..drawCircle(at(f.head), .13 * scale, Paint()..color = ComicColors.text);
   }
 
   @override

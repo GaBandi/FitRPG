@@ -50,7 +50,7 @@ class MapPainter extends CustomPainter {
     final w = size.width, h = size.height;
     canvas
       ..clipRect(Offset.zero & size)
-      ..drawRect(Offset.zero & size, Paint()..color = const Color(0xFFA7E07A));
+      ..drawRect(Offset.zero & size, Paint()..color = const Color(0xFF2E3B2C));
 
     // Verschneites Hochland oben, Sumpf unten
     void land(Path path, Color color) => canvas
@@ -65,7 +65,7 @@ class MapPainter extends CustomPainter {
         ..quadraticBezierTo(w * .4, h * .3, w * .3, h * .22)
         ..quadraticBezierTo(w * .15, h * .2, -9, h * .1)
         ..close(),
-      const Color(0xFFD5D9E8),
+      const Color(0xFF4B4C63),
     );
     land(
       Path()..addOval(
@@ -75,11 +75,11 @@ class MapPainter extends CustomPainter {
           height: h * .15,
         ),
       ),
-      const Color(0xFF7CC4A0),
+      const Color(0xFF1F3A38),
     );
 
     // Rasterpunkte wie im gedruckten Comic
-    final dot = Paint()..color = Colors.white.withValues(alpha: .25);
+    final dot = Paint()..color = Colors.white.withValues(alpha: .07);
     for (var y = 0.0, row = 0; y < h; y += 9, row++) {
       for (var x = row.isEven ? 0.0 : 5.0; x < w; x += 10) {
         canvas.drawCircle(Offset(x, y), 1.8 * (1 - y / h), dot);
@@ -92,7 +92,7 @@ class MapPainter extends CustomPainter {
       ..quadraticBezierTo(w * .9, h * .58, w * 1.05, h * .5);
     canvas
       ..drawPath(river, _ink(17))
-      ..drawPath(river, _ink(12)..color = const Color(0xFF58B7F0));
+      ..drawPath(river, _ink(12)..color = const Color(0xFF2F5F80));
 
     for (final (x, y, s) in [
       (.4, .1, 1.1), (.55, .16, .8), (.25, .1, .7), (.66, .08, .9), //
@@ -108,6 +108,10 @@ class MapPainter extends CustomPainter {
       _tree(canvas, Offset(w * x, h * y), w * .025);
     }
 
+    for (final (x, y) in [(.52, .86), (.28, .5), (.78, .9), (.22, .8)]) {
+      _deadTree(canvas, Offset(w * x, h * y), w * .05);
+    }
+    _gloom(canvas, size);
     _routes(canvas, size);
 
     canvas.drawRect(Offset.zero & size, _ink(5));
@@ -127,20 +131,64 @@ class MapPainter extends CustomPainter {
       ..lineTo(at.dx - r * .4, at.dy - r * .15)
       ..close();
     canvas
-      ..drawPath(body, Paint()..color = const Color(0xFF8D93AB))
-      ..drawPath(snow, Paint()..color = Colors.white)
+      ..drawPath(body, Paint()..color = const Color(0xFF2F3044))
+      ..drawPath(snow, Paint()..color = const Color(0xFFA6A9C0))
       ..drawPath(body, _ink(2.5));
   }
 
   void _tree(Canvas canvas, Offset at, double r) {
     canvas.drawLine(at, at.translate(0, r * 1.7), _ink(4));
-    for (final paint in [Paint()..color = const Color(0xFF2F9E5B), _ink(2.5)]) {
+    for (final paint in [Paint()..color = const Color(0xFF1D3A2B), _ink(2.5)]) {
       canvas.drawCircle(at, r, paint);
     }
     canvas.drawCircle(
       at.translate(-r * .3, -r * .3),
       r * .3,
-      Paint()..color = const Color(0xFF7ED99A),
+      Paint()..color = const Color(0xFF3B6248),
+    );
+  }
+
+  void _deadTree(Canvas canvas, Offset at, double r) {
+    final wood = Path()
+      ..moveTo(at.dx, at.dy + r)
+      ..lineTo(at.dx, at.dy - r * .2)
+      ..lineTo(at.dx - r * .5, at.dy - r * .9)
+      ..moveTo(at.dx, at.dy + r * .1)
+      ..lineTo(at.dx + r * .6, at.dy - r * .5)
+      ..lineTo(at.dx + r * .55, at.dy - r)
+      ..moveTo(at.dx, at.dy - r * .2)
+      ..lineTo(at.dx + r * .15, at.dy - r * .95);
+    canvas.drawPath(wood, _ink(3));
+  }
+
+  /// Nebelbänke und ein dunkler Rand. Liegt unter den Wegen, damit die gut
+  /// sichtbar bleiben.
+  void _gloom(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final mist = Paint()
+      ..color = const Color(0x2EC3BCD6)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, w * .035);
+    for (final (x, y, wide) in [
+      (.2, .3, .7), (.8, .4, .6), (.4, .84, .8), (.95, .88, .5), //
+    ]) {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(w * x, h * y),
+          width: w * wide,
+          height: h * .06,
+        ),
+        mist,
+      );
+    }
+    final area = Offset.zero & size;
+    canvas.drawRect(
+      area,
+      Paint()
+        ..shader = const RadialGradient(
+          radius: .85,
+          stops: [.45, 1],
+          colors: [Color(0x00070609), Color(0xC0070609)],
+        ).createShader(area),
     );
   }
 
@@ -155,7 +203,7 @@ class MapPainter extends CustomPainter {
       final walked = journey.walked.contains(id);
       for (final (width, color) in [
         (9.0, ComicColors.ink),
-        (5.0, walked ? ComicColors.yellow : Colors.white),
+        (5.0, walked ? ComicColors.yellow : const Color(0xFFBDB4C8)),
       ]) {
         for (var d = 0.0; d < metric.length; d += 16) {
           canvas.drawPath(

@@ -62,10 +62,10 @@ class _Resident extends ConsumerWidget {
     final known = !enemy.canBefriend || journey.hasMet(id);
     return ComicPanel(
       color: active
-          ? const Color(0xFFFFF1B8)
+          ? ComicColors.lit
           : friend
           ? ComicColors.card
-          : const Color(0xFFEFEADC),
+          : const Color(0xFF18151F),
       padding: const EdgeInsets.all(12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

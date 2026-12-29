@@ -47,7 +47,7 @@ class ItemPanel extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: ComicPanel(
-      color: highlighted ? const Color(0xFFFFF1B8) : ComicColors.card,
+      color: highlighted ? ComicColors.lit : ComicColors.card,
       padding: const EdgeInsets.all(12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -61,7 +61,6 @@ class ItemPanel extends StatelessWidget {
                 Text(
                   content.name('items', item.id),
                   style: const TextStyle(
-                    color: ComicColors.ink,
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
                   ),
@@ -75,10 +74,7 @@ class ItemPanel extends StatelessWidget {
                 for (final effect in item.effects)
                   Text(
                     content.effectText(effect),
-                    style: const TextStyle(
-                      color: ComicColors.ink,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 if (action case final action?) ...[
                   const SizedBox(height: 8),

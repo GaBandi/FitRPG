@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/comic.dart';
+import '../../core/gloom_scene.dart';
 import '../fitness_test/fitness_test_screen.dart';
 import '../gym/gym_screen.dart';
 import '../gym/partner_view.dart';
@@ -118,21 +119,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final today = ref.read(worldProvider.notifier).today;
     return [
       ComicPanel(
-        color: const Color(0xFFCDEFFF),
+        padding: EdgeInsets.zero,
         onTap: () => _open(const WorldScreen()),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TripStatus(journey),
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              icon: const Icon(Icons.map_outlined),
-              label: Text(
-                journey.trip == null
-                    ? 'Ziel auf der Karte wählen'
-                    : 'Zur Karte',
+            const GloomScene(),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TripStatus(journey),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    icon: const Icon(Icons.map_outlined),
+                    label: Text(
+                      journey.trip == null
+                          ? 'Ziel auf der Karte wählen'
+                          : 'Zur Karte',
+                    ),
+                    onPressed: () => _open(const WorldScreen()),
+                  ),
+                ],
               ),
-              onPressed: () => _open(const WorldScreen()),
             ),
           ],
         ),
@@ -144,7 +154,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       if (journey.untested.isNotEmpty || journey.offerRetest(today)) ...[
         const SizedBox(height: 16),
         ComicPanel(
-          color: const Color(0xFFFFE9A8),
+          color: ComicColors.amber,
           onTap: () => _open(const FitnessTestScreen()),
           child: Row(
             children: [
@@ -179,7 +189,7 @@ class _GymPanel extends StatelessWidget {
     final partner = journey.partner;
     final all = journey.content.enemies.values.where((e) => e.canBefriend);
     return ComicPanel(
-      color: const Color(0xFFE9DDFB),
+      color: ComicColors.violet,
       padding: const EdgeInsets.all(12),
       onTap: onTap,
       child: Row(
