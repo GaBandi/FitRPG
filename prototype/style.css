@@ -67,20 +67,18 @@ select{background:var(--deep);padding:0 14px;width:100%;font-size:17px}
 #loading b{font-size:26px;font-weight:800}
 #loading div{width:min(70vw,320px);height:14px;border-radius:7px;background:var(--deep);overflow:hidden}
 #loading i{display:block;height:100%;width:0;background:var(--gold)}
-/* Quer: links das ganze Bild, rechts Zähler, Knöpfe und Zielkurve */
-#stage.wide{--panel:calc(max(27%,236px) + var(--r))}
+/* Quer: links das Bild mit Zähler und Knöpfen, rechts die Tiefenanzeige über die ganze Höhe */
+#stage.wide{--panel:calc(clamp(230px,30%,280px) + var(--r))}
 #stage.wide #video,#stage.wide #view,#stage.wide #overlay{left:var(--l);width:calc(100% - var(--panel) - var(--l));height:100%}
-#stage.wide #hud{left:calc(100% - var(--panel));right:0;top:0;padding:calc(12px + var(--t)) calc(12px + var(--r)) 0 12px;flex-wrap:wrap;gap:12px}
-#stage.wide #count{width:100%;grid-template-columns:auto 1fr;align-items:center;gap:12px}
-#stage.wide #count b{font-size:88px}
-#stage.wide #count span{margin:0}
-#stage.wide #combo{position:absolute;right:100%;margin:0 12px 0 0}
-#stage.wide .tools{margin:0;width:100%;display:grid;grid-template-columns:1fr 1fr}
-#stage.wide .tools button{padding:0 6px;background:var(--bg)}
-#stage.wide #track{left:auto;width:var(--panel);height:max(90px,calc(100% - 204px - var(--t)))}
+#stage.wide #hud{right:calc(var(--panel) + 12px)}
+#stage.wide #count b{font-size:clamp(96px,28vmin,190px)}
+#stage.wide #combo{position:absolute;left:0;top:calc(clamp(96px,28vmin,190px) + 44px)}
+#stage.wide .tools{flex-wrap:nowrap}
+#stage.wide .tools button{padding:0 12px}
+#stage.wide #track{left:auto;width:var(--panel);height:100%}
 #stage.wide #hint{left:calc((100% - var(--panel) + var(--l))/2);bottom:calc(14px + var(--b));max-width:calc(94% - var(--panel) - var(--l))}
-#stage.wide #flash{left:var(--l);right:var(--panel);top:24%}
-#stage.wide #debug{right:auto;left:calc(10px + var(--l));bottom:auto;top:calc(6px + var(--t))}
+#stage.wide #flash{left:var(--l);right:var(--panel);top:30%}
+#stage.wide #debug{right:auto;left:calc(10px + var(--l));bottom:calc(4px + var(--b))}
 /* Bildschirmdrehung gesperrt: die App dreht sich selbst. Größe und Lage setzt app.js. */
 #stage.turned{inset:0 auto auto 0;transform-origin:0 0}
 #stage.turn90{--l:env(safe-area-inset-top,0px);--r:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-right,0px);--b:env(safe-area-inset-left,0px)}
