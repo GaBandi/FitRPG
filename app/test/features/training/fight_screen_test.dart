@@ -1,6 +1,7 @@
 import 'package:fitness_rpg/core/providers.dart';
 import 'package:fitness_rpg/features/training/audio/coach_audio.dart';
 import 'package:fitness_rpg/features/training/camera/pose_source.dart';
+import 'package:fitness_rpg/features/training/fight/fight_painters.dart';
 import 'package:fitness_rpg/features/training/motion/pose.dart';
 import 'package:fitness_rpg/features/training/training_screen.dart';
 import 'package:flutter/services.dart';
@@ -159,6 +160,22 @@ void main() {
 
     await source.plank(tester, 5);
     expect(find.text('Runde 1/3'), findsOneWidget);
+    String? command() => DepthGaugePainter.command(
+      tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((w) => w.painter)
+          .whereType<DepthGaugePainter>()
+          .single
+          .track,
+    );
+    expect(command(), 'Runter');
+    for (var i = 0; i < 80; i++) {
+      source.show(pushupPose(squatBend(i / 30, 5)));
+    }
+    await tester.pump();
+    expect(command(), 'Hoch!');
+    await source.plank(tester, 1);
+    expect(command(), 'Runter');
     await source.pushup(tester, 5);
     expect(find.text('Perfekt'), findsOneWidget);
     expect(audio.played, contains(Cue.perfect));

@@ -102,7 +102,7 @@ class CameraStage extends StatelessWidget {
   /// Aufstellhilfe: `true` steht richtig, `null` blendet sie aus.
   final bool? outline;
   final Widget overlay;
-  final CustomPainter track;
+  final TrackPainter track;
 
   @override
   Widget build(BuildContext context) {
@@ -140,13 +140,14 @@ class CameraStage extends StatelessWidget {
         top: wide,
         left: !wide,
         child: SizedBox(
-          width: wide ? 210 : double.infinity,
+          // Quer liegt das Handy meist am Boden und wird von dort aus gelesen.
+          width: wide ? (size.width * .3).clamp(210.0, 280.0) : double.infinity,
           height: wide
               ? double.infinity
               : size.height < 720
               ? 130
               : 170,
-          child: CustomPaint(painter: track),
+          child: CustomPaint(painter: wide ? DepthGaugePainter(track) : track),
         ),
       ),
     );
