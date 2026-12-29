@@ -234,6 +234,7 @@ void main() {
     expect(find.text('Bleibt im Gym'), findsOneWidget);
     await tester.pageBack();
     await settle(tester);
+    await toTop(tester);
     expect(find.text('110 Leben'), findsOneWidget);
 
     await tap(tester, find.text('Moosling'));
@@ -349,14 +350,14 @@ void main() {
       // Abbrechen lässt den Rastplatz offen.
       await toTop(tester);
       await tap(tester, find.text('Ruhige Wiese'));
-      await tap(tester, find.text('Dehnen'));
+      await tap(tester, find.widgetWithText(FilledButton, 'Dehnen'));
       await tester.pageBack();
       await settle(tester);
       expect(find.text('Gut erholt'), findsNothing);
 
       await toTop(tester);
       await tap(tester, find.text('Ruhige Wiese'));
-      await tap(tester, find.text('Dehnen'));
+      await tap(tester, find.widgetWithText(FilledButton, 'Dehnen'));
       await tap(tester, find.text('Dehnen starten'));
       await hold(22, .8, BodySide.left);
       await hold(1, 0, BodySide.left);
@@ -410,6 +411,19 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
     });
   }
+
+  testWidgets('Dehnen lässt sich jederzeit von der Startseite öffnen', (
+    tester,
+  ) async {
+    await open(tester);
+    await tap(tester, find.text('Dehnen'));
+    expect(find.text('Dehnen starten'), findsOneWidget);
+    await tap(tester, find.text('Hüftbeuger'));
+    expect(find.textContaining('Ausfallschritt'), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
+    expect(find.text('Fitness RPG'), findsOneWidget);
+  });
 
   testWidgets('ohne Testversion gibt es keine Abkürzungen', (tester) async {
     await open(tester);
