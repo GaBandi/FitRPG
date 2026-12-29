@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "language": "de",
+  "area": {
+    "eschental": {
+      "name": "Das Eschental",
+      "text": "Seit der Hohlkönig in seiner Feste erwacht ist, reist hier niemand mehr allein."
+    }
+  },
+  "places": {
+    "grenzlager": {"name": "Grenzlager", "text": "Ein Feuer, drei Zelte und ein Weg, der ins Tal führt."},
+    "birkenweiler": {"name": "Birkenweiler", "text": "Ein kleines Dorf. Der Schmied verkauft, was er entbehren kann."},
+    "moosbruch": {"name": "Moosbruch", "text": "Der Boden gibt nach, und manche Mooshügel haben Augen."},
+    "alte_muehle": {"name": "Alte Mühle", "text": "Das Rad steht still. Im Keller soll noch eine Truhe liegen."},
+    "wolfsschlucht": {"name": "Wolfsschlucht", "text": "Zwischen den Felsen hallt jedes Knurren dreimal."},
+    "brueckenwacht": {"name": "Brückenwacht", "text": "Die letzte Wache vor den Bergen. Hier gibt es ordentliche Rüstungen."},
+    "nebelkapelle": {"name": "Nebelkapelle", "text": "Die Glocke läutet, obwohl niemand am Seil zieht."},
+    "grauhoehle": {"name": "Grauhöhle", "text": "Alte Wächter bewachen einen noch älteren Hammer."},
+    "trollpass": {"name": "Trollpass", "text": "Wer hier hinüber will, zahlt Zoll oder kämpft."},
+    "hohlfeste": {"name": "Hohlfeste", "text": "Am Ende des Tals wartet der Hohlkönig auf seinem steinernen Thron."}
+  },
+  "enemies": {
+    "moosling": {"name": "Moosling", "text": "Klein, zäh und beleidigt, weil du auf ihn getreten bist."},
+    "dornwolf": {"name": "Dornwolf", "text": "Greift oft an. Wer im Rhythmus bleibt, wehrt ihn ab."},
+    "knochenwaechter": {"name": "Knochenwächter", "text": "Hält noch immer Wache, obwohl ihn keiner mehr ablöst."},
+    "steintroll": {"name": "Steintroll", "text": "Langsam, aber jeder Schlag sitzt."},
+    "hohlkoenig": {"name": "Der Hohlkönig", "text": "Unter der Krone ist nichts als Dunkelheit."}
+  },
+  "items": {
+    "knueppel": {"name": "Knüppel", "text": "Besser als bloße Hände."},
+    "holzaxt": {"name": "Holzfälleraxt", "text": "Holt ihre Kraft aus den Beinen."},
+    "jagdspeer": {"name": "Jagdspeer", "text": "Für kräftige Stöße aus den Armen."},
+    "hammer_der_tiefe": {"name": "Hammer der Tiefe", "text": "Je tiefer du gehst, desto schwerer fällt er."},
+    "klinge_des_schwurs": {"name": "Klinge des Schwurs", "text": "Gehörte einst dem Hauptmann der Wache."},
+    "koenigsklinge": {"name": "Königsklinge", "text": "Der Hohlkönig braucht sie nicht mehr."},
+    "lederwams": {"name": "Lederwams", "text": "Riecht streng, hält aber einiges ab."},
+    "moosmantel": {"name": "Moosmantel", "text": "Dämpft Schläge und wächst langsam nach."},
+    "kettenhemd": {"name": "Kettenhemd", "text": "Gegner suchen länger nach einer Lücke."},
+    "plattenpanzer": {"name": "Plattenpanzer", "text": "Gegner überlegen sich den Angriff zweimal."},
+    "trollhaut": {"name": "Trollhaut", "text": "Zäh wie ihr früherer Besitzer."},
+    "filzschuhe": {"name": "Filzschuhe", "text": "Leise, warm und erstaunlich flott."},
+    "wanderstiefel": {"name": "Wanderstiefel", "text": "Gut eingelaufen. Jeder Schritt bringt dich weiter."},
+    "grubenstiefel": {"name": "Grubenstiefel", "text": "In den Sohlen klemmt noch etwas Gold."},
+    "siebenmeilenstiefel": {"name": "Siebenmeilenstiefel", "text": "Sieben Meilen sind übertrieben, aber nicht sehr."},
+    "kraeuteramulett": {"name": "Kräuteramulett", "text": "Ein tiefer Atemzug, und weiter geht es."},
+    "gluecksmuenze": {"name": "Glücksmünze", "text": "Fällt immer auf die richtige Seite."},
+    "kampftrommel": {"name": "Kampftrommel", "text": "Du bist schon im Takt, bevor es losgeht."},
+    "metronom": {"name": "Metronom", "text": "Verzeiht dir einen Fehler pro Kampf."},
+    "hohlauge": {"name": "Hohlauge", "text": "Es sieht nur vollkommene Bewegungen."}
+  },
+  "chests": {
+    "wegtruhe": "Truhe am Wegrand",
+    "moostruhe": "Versunkene Truhe",
+    "muehltruhe": "Truhe im Mühlenkeller",
+    "kapellentruhe": "Opferkasten",
+    "hoehlentruhe": "Truhe der Wächter"
+  },
+  "shops": {"dorfladen": "Dorfschmied", "wanderhaendler": "Fahrender Händler", "wachladen": "Rüstkammer"},
+  "slots": {"weapon": "Waffe", "armor": "Rüstung", "boots": "Stiefel", "talisman": "Talisman"},
+  "rarities": {"common": "Gewöhnlich", "rare": "Selten", "epic": "Episch"},
+  "exercises": {"squat": "Kniebeuge", "pushup": "Liegestütz"},
+  "attacks": {"heavy_blow": "Schwerer Schlag", "strong_attack": "Starker Angriff"},
+  "variants": {
+    "squat.chair": "Zum Stuhl",
+    "squat.full": "Frei",
+    "pushup.wall": "An der Wand",
+    "pushup.knee": "Auf den Knien",
+    "pushup.full": "Klassisch"
+  },
+  "tiers": {"perfect": "Perfekt", "strong": "Stark", "good": "Gut", "hit": "Treffer", "miss": "Zu flach"},
+  "effects": {
+    "damagePct.any": "+{value} % Schaden",
+    "damagePct.squat": "+{value} % Schaden bei Kniebeugen",
+    "damagePct.pushup": "+{value} % Schaden bei Liegestützen",
+    "damagePctMinGrade": "+{value} % Schaden ab Note {minGrade}",
+    "lifeFlat": "+{value} Leben",
+    "damageTakenPct": "{value} % erlittener Schaden",
+    "enemyAttackDelayPct": "Gegner braucht {value} % länger bis zum Angriff",
+    "stepPct": "+{value} % Strecke pro Schritt",
+    "goldPct": "+{value} % Gold",
+    "healBetweenRounds": "+{value} Leben in jeder Pause",
+    "comboStartSec": "Kombo startet mit {value} Sekunden Vorsprung",
+    "comboForgivePerFight": "Kombo übersteht {value} Fehler pro Kampf"
+  },
+  "messages": {
+    "victory": "Sieg! {enemy} ist besiegt.",
+    "defeat": "Rückzug. {enemy} bleibt verwundet, beim nächsten Mal hast du es leichter.",
+    "dailyLimit": "Dein Held ruht sich aus. Morgen geht es weiter.",
+    "heroModeOffer": "Das war dir zu leicht? Der Heldenmodus bietet längere Runden und mehr Gold.",
+    "retestOffer": "Du bist stärker geworden. Möchtest du den Einstiegstest wiederholen?"
+  },
+  "fitnessTest": {
+    "intro": "Zwei kurze Übungen stellen die Kämpfe auf dich ein. Es gibt kein gutes oder schlechtes Ergebnis.",
+    "heart_or_chest": "Hast du eine Herzerkrankung oder Schmerzen in der Brust bei Anstrengung?",
+    "dizziness": "Wird dir bei Anstrengung manchmal schwindelig?",
+    "pain_or_injury": "Hast du gerade Schmerzen oder eine Verletzung, die beim Bewegen stört?",
+    "safety_advice": "Sprich bitte zuerst mit einer Ärztin oder einem Arzt. Karte und Schritte kannst du schon nutzen, die Kämpfe starten später mit den leichtesten Varianten.",
+    "warmup": "Lauf eine Minute locker auf der Stelle und kreise die Arme.",
+    "chooseVariant": "Welche Variante schaffst du fünfmal langsam und sauber?",
+    "two_in_reserve": "Hör auf, wenn du noch etwa zwei Wiederholungen schaffen würdest. Bei Schmerzen sofort aufhören.",
+    "easier": "Die leichtere Variante passt gerade besser zu dir. Sie zählt im Kampf genauso viel.",
+    "harder": "Das war sicher und kontrolliert. Möchtest du die nächste Variante probieren?",
+    "done": "Fertig! Die Gegner sind jetzt auf dich eingestellt."
+  }
+}

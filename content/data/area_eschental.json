@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "id": "eschental",
+  "start": "grenzlager",
+  "places": [
+    {"id": "grenzlager", "kind": "camp", "map": [8, 88]},
+    {"id": "birkenweiler", "kind": "village", "map": [22, 78], "shop": "dorfladen"},
+    {"id": "moosbruch", "kind": "swamp", "map": [38, 86], "chest": "moostruhe"},
+    {"id": "alte_muehle", "kind": "ruin", "map": [24, 56], "chest": "muehltruhe"},
+    {"id": "wolfsschlucht", "kind": "gorge", "map": [48, 64], "gate": "dornwolf"},
+    {"id": "brueckenwacht", "kind": "outpost", "map": [64, 56], "shop": "wachladen"},
+    {
+      "id": "nebelkapelle",
+      "kind": "chapel",
+      "map": [80, 68],
+      "gate": "knochenwaechter",
+      "chest": "kapellentruhe"
+    },
+    {"id": "grauhoehle", "kind": "cave", "map": [60, 36], "gate": "knochenwaechter", "chest": "hoehlentruhe"},
+    {"id": "trollpass", "kind": "pass", "map": [78, 26], "gate": "steintroll"},
+    {"id": "hohlfeste", "kind": "fortress", "map": [90, 10], "gate": "hohlkoenig"}
+  ],
+  "routes": [
+    {
+      "id": "grenzlager__birkenweiler",
+      "from": "grenzlager",
+      "to": "birkenweiler",
+      "steps": 1500,
+      "events": [{"atPct": 60, "type": "fight", "enemy": "moosling"}],
+      "repeatEnemies": ["moosling"]
+    },
+    {
+      "id": "birkenweiler__moosbruch",
+      "from": "birkenweiler",
+      "to": "moosbruch",
+      "steps": 3000,
+      "events": [
+        {"atPct": 35, "type": "fight", "enemy": "moosling"},
+        {"atPct": 80, "type": "fight", "enemy": "moosling"}
+      ],
+      "repeatEnemies": ["moosling"]
+    },
+    {
+      "id": "birkenweiler__alte_muehle",
+      "from": "birkenweiler",
+      "to": "alte_muehle",
+      "steps": 3500,
+      "events": [{"atPct": 50, "type": "fight", "enemy": "dornwolf"}],
+      "repeatEnemies": ["moosling", "dornwolf"]
+    },
+    {
+      "id": "moosbruch__wolfsschlucht",
+      "from": "moosbruch",
+      "to": "wolfsschlucht",
+      "steps": 4500,
+      "events": [
+        {"atPct": 30, "type": "chest", "chest": "wegtruhe"},
+        {"atPct": 65, "type": "fight", "enemy": "dornwolf"}
+      ],
+      "repeatEnemies": ["moosling", "dornwolf"]
+    },
+    {
+      "id": "alte_muehle__wolfsschlucht",
+      "from": "alte_muehle",
+      "to": "wolfsschlucht",
+      "steps": 4000,
+      "events": [{"atPct": 55, "type": "fight", "enemy": "dornwolf"}],
+      "repeatEnemies": ["dornwolf"]
+    },
+    {
+      "id": "wolfsschlucht__brueckenwacht",
+      "from": "wolfsschlucht",
+      "to": "brueckenwacht",
+      "steps": 5000,
+      "events": [
+        {"atPct": 30, "type": "fight", "enemy": "dornwolf"},
+        {"atPct": 60, "type": "merchant", "shop": "wanderhaendler"}
+      ],
+      "repeatEnemies": ["dornwolf"]
+    },
+    {
+      "id": "brueckenwacht__nebelkapelle",
+      "from": "brueckenwacht",
+      "to": "nebelkapelle",
+      "steps": 3500,
+      "events": [{"atPct": 50, "type": "fight", "enemy": "knochenwaechter"}],
+      "repeatEnemies": ["dornwolf", "knochenwaechter"]
+    },
+    {
+      "id": "brueckenwacht__grauhoehle",
+      "from": "brueckenwacht",
+      "to": "grauhoehle",
+      "steps": 4000,
+      "events": [{"atPct": 60, "type": "fight", "enemy": "knochenwaechter"}],
+      "repeatEnemies": ["dornwolf", "knochenwaechter"]
+    },
+    {
+      "id": "grauhoehle__trollpass",
+      "from": "grauhoehle",
+      "to": "trollpass",
+      "steps": 6000,
+      "events": [
+        {"atPct": 25, "type": "chest", "chest": "wegtruhe"},
+        {"atPct": 50, "type": "fight", "enemy": "steintroll"}
+      ],
+      "repeatEnemies": ["knochenwaechter", "steintroll"]
+    },
+    {
+      "id": "trollpass__hohlfeste",
+      "from": "trollpass",
+      "to": "hohlfeste",
+      "steps": 7500,
+      "events": [
+        {"atPct": 30, "type": "fight", "enemy": "knochenwaechter"},
+        {"atPct": 50, "type": "merchant", "shop": "wanderhaendler"},
+        {"atPct": 75, "type": "fight", "enemy": "steintroll"}
+      ],
+      "repeatEnemies": ["knochenwaechter", "steintroll"]
+    }
+  ],
+  "chests": {
+    "wegtruhe": {"gold": [15, 30]},
+    "moostruhe": {"gold": [10, 20], "item": "lederwams"},
+    "muehltruhe": {"gold": [20, 35], "item": "gluecksmuenze"},
+    "kapellentruhe": {"gold": [30, 50], "item": "metronom"},
+    "hoehlentruhe": {"gold": [30, 50], "item": "hammer_der_tiefe"}
+  },
+  "shops": {
+    "dorfladen": ["lederwams", "filzschuhe", "holzaxt", "jagdspeer", "kraeuteramulett"],
+    "wanderhaendler": ["wanderstiefel", "moosmantel", "kampftrommel"],
+    "wachladen": ["kettenhemd", "plattenpanzer", "klinge_des_schwurs", "wanderstiefel", "grubenstiefel"]
+  }
+}

@@ -1,0 +1,49 @@
+# Spielwelt (`fitness_world`)
+
+Inhalte und Regeln der ersten Version: ein Gebiet mit 10 Orten, 5 Gegner, 20 Ausrüstungsteile, 10 Level, Beute und Einstiegstest. Reines Dart ohne Flutter-Abhängigkeit.
+
+## Dateien
+
+| Datei | Inhalt |
+| --- | --- |
+| `data/texts_de.json` | Alle Namen und Texte. Für einen anderen Stil oder eine andere Sprache reicht es, diese Datei zu ersetzen. |
+| `data/area_eschental.json` | Orte, Wege, Ereignisse, Truhen, Läden |
+| `data/enemies.json`, `items.json`, `levels.json` | Gegner mit Beute, Ausrüstung, Level |
+| `data/fitness_test.json`, `exercises.json` | Einstiegstest, Übungen und Varianten |
+| `data/rules.json` | Alle Stellschrauben der Regeln |
+| `lib/` | Laden der Daten (`WorldContent`), Rechenregeln (`WorldRules`), ein Kampf ohne Oberfläche (`Fight`) |
+| `tool/sim.py` | Balancing-Simulation |
+
+## In der App benutzen
+
+```yaml
+dependencies:
+  fitness_world:
+    path: ../content
+```
+
+```dart
+final world = await WorldContent.load(
+  (f) => rootBundle.loadString('packages/fitness_world/data/$f'),
+);
+final rules = WorldRules(world);
+```
+
+## Regeln, die nicht in den Daten stehen
+
+- **Schritte:** `effectiveStepsGained(vorher, nachher)` erwartet die echten Schritte desselben Kalendertags. Der Vorrat verfällt nie. Stiefel wirken erst, wenn Schritte in Strecke umgerechnet werden.
+- **Ereignisse:** `atPct` ist die Stelle auf dem Weg in Prozent. Ein Kampf unterwegs hält den Spieler nicht auf, er landet in der Liste offener Kämpfe. Nur der Wächter eines Orts (`gate`) muss besiegt sein, bevor es von dort zu neuen Orten weitergeht.
+- **Wege:** gelten in beide Richtungen. Beim ersten Mal kommen die festen `events`, danach ein zufälliger Gegner aus `repeatEnemies`. Truhen gibt es einmal, Läden bleiben offen.
+- **Kampf:** Die App meldet gültige Wiederholungen mit `rep`, zu flache mit `miss`. Bei schlechter Sicht meldet sie nichts und ruft auch `advance` nicht auf.
+- **Einstufung:** wird je Übung und Variante gespeichert. Sie misst, wie lange jemand in Bewegung bleibt, nicht die Note. Sonst bekäme man für unsauberes Üben leichtere Gegner. Nach oben ändert sie sich nur durch einen neuen Test, den der Spieler freiwillig macht.
+- **Rückzug:** Der Gegner behält seinen Schaden (`enemyLifeNextTime`). Es geht nichts verloren.
+
+## Prüfen
+
+```sh
+cd content
+dart test
+python3 tool/sim.py 1000
+```
+
+Die Simulation spielt die ganze Reise mit fünf angenommenen Fitnessprofilen durch. Umfang und Haltung der Profile orientieren sich an den ersten Messungen des Kamera-Prototyps (sieben Videos), die Ausdauer ist geschätzt. `sim.py` bildet die Regeln noch einmal in Python nach: Wer Formeln in `lib/` ändert, muss sie dort mitändern.
