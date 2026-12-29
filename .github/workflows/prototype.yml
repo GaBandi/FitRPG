@@ -1,0 +1,55 @@
+name: Kamera-Prototyp
+
+on:
+  push:
+    branches: [main]
+    paths: ['prototype/**', '.github/workflows/prototype.yml']
+  pull_request:
+    paths: ['prototype/**', '.github/workflows/prototype.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prototype-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bauen:
+    name: Testen und Seite bauen
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: prototype
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm test
+      - run: npm run setup
+      - name: Seite zusammenstellen
+        run: |
+          mkdir "$RUNNER_TEMP/site"
+          cp -r index.html *.css *.js core vendor "$RUNNER_TEMP/site/"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/site
+
+  veroeffentlichen:
+    name: Auf GitHub Pages stellen
+    if: github.ref == 'refs/heads/main'
+    needs: bauen
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.seite.outputs.page_url }}
+    steps:
+      - id: seite
+        uses: actions/deploy-pages@v5
