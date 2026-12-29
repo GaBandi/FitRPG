@@ -4,7 +4,7 @@ import { clamp, ramp } from './geometry.js';
 export const WEIGHTS = { range: 0.40, tempo: 0.35, posture: 0.25 };
 export const TEMPO = { zero: 1, full: 5, maxHold: 1, damageCap: 6 }; // Sekunden
 export const COMBO = { minNote: 70, step: 0.1, max: 0.5 };
-export const TIERS = [[90, 'Perfekt'], [75, 'Stark'], [60, 'Gut'], [0, 'Treffer']];
+export const TIERS = [[90, 'Perfekt'], [75, 'Stark'], [70, 'Gut'], [0, 'Treffer']];
 
 /**
  * @param {{depth: number, down: number, hold: number, up: number,

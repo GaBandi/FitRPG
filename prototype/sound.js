@@ -32,7 +32,7 @@ function notes(list, type = 'sine', vol = 0.25) {
 }
 export const play = {
   ready: () => notes([[523, 0, 0.18], [784, 0.14, 0.3]]),
-  hit: note => notes((note >= 90 ? [659, 831, 988, 1319] : note >= 75 ? [659, 831, 988] : note >= 60 ? [659, 831] : [659]).map((f, i) => [f, i * 0.07, 0.45])),
+  hit: note => notes((note >= 90 ? [659, 831, 988, 1319] : note >= 75 ? [659, 831, 988] : note >= 70 ? [659, 831] : [659]).map((f, i) => [f, i * 0.07, 0.45])),
   shallow: () => notes([[165, 0, 0.3], [139, 0.16, 0.4]], 'sawtooth', 0.12),
   paused: () => notes([[392, 0, 0.18], [294, 0.16, 0.3]]),
 };
