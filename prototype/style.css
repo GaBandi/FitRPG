@@ -1,3 +1,8 @@
+@font-face{font-family:"Grenze";font-weight:600;font-display:swap;src:url(vendor/grenze-600.woff2) format("woff2")}
+@font-face{font-family:"Grenze";font-weight:800;font-display:swap;src:url(vendor/grenze-800.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-weight:500;font-display:swap;src:url(vendor/alegreya-sans-500.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-weight:700;font-display:swap;src:url(vendor/alegreya-sans-700.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-weight:800;font-display:swap;src:url(vendor/alegreya-sans-800.woff2) format("woff2")}
 :root{color-scheme:dark;--bg:#4a0f1c;--deep:#2b0710;--ink:#ffeed6;--soft:#e5b9a0;--gold:#ffc145;--perfekt:#ffc145;--stark:#ff8a4c;--gut:#f3d9c0;--treffer:#c98f86;
  --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;min-width:0}

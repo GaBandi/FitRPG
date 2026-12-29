@@ -13,6 +13,8 @@ const store = {
 };
 
 let exercise = store.get('exercise', 'squat'), muted = store.get('muted') === '1';
+const inClaude = !!window.claude?.use; // sonst läuft die Seite als normale Webseite
+const SAVE = inClaude ? 'Testdaten speichern' : 'Testdaten als Datei teilen';
 let engine = null, engineKey = '', run = null, wake = null;
 
 // ---------- Menü ----------
@@ -53,10 +55,11 @@ async function loadEngine() {
   engineKey = key;
 }
 const cameraErrors = {
-  NotAllowedError: 'Die Kamera ist nicht freigegeben. Falls die Seite nach dem Erlauben neu geladen hat, tippe noch einmal auf „Kamera starten“. In der Claude-App geht die Kamera nicht: Öffne diesen Link dort in Safari.',
+  NotAllowedError: !inClaude ? 'Die Kamera ist nicht freigegeben. Erlaub sie in den Einstellungen des Browsers für diese Seite und tippe noch einmal auf „Kamera starten“.' : 'Die Kamera ist nicht freigegeben. Falls die Seite nach dem Erlauben neu geladen hat, tippe noch einmal auf „Kamera starten“. In der Claude-App geht die Kamera nicht: Öffne diesen Link dort in Safari.',
   NotFoundError: 'An diesem Gerät wurde keine Kamera gefunden. Du kannst stattdessen ein Video auswerten.',
   NotReadableError: 'Eine andere App benutzt gerade die Kamera. Schließ sie und versuch es noch einmal.',
 };
+let noWide = false;
 async function openCamera(deviceId) {
   if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'NotAllowedError' });
   const size = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
@@ -66,6 +69,7 @@ async function openCamera(deviceId) {
   if (want !== 'wide') return stream;
   // Namen der Kameras gibt es erst nach der Freigabe, deshalb öffnen, suchen und wechseln.
   const wide = (await navigator.mediaDevices.enumerateDevices()).find(d => d.kind === 'videoinput' && /ultra/i.test(d.label));
+  noWide = !wide;
   if (!wide || stream.getVideoTracks()[0].getSettings().deviceId === wide.deviceId) return stream;
   stream.getTracks().forEach(t => t.stop());
   try { return await open({ deviceId: { exact: wide.deviceId } }); } catch { return open({ facingMode: 'environment' }); }
@@ -94,6 +98,8 @@ async function begin({ camera, file }) {
     await Promise.all([loadEngine(), loaded]);
     $('loading').hidden = true;
     startRun({ stream, live: !!stream });
+    if (stream && noWide) flash('Kein Weitwinkel', 'Die normale Rückkamera läuft.', '#f3d9c0');
+    noWide = false;
     await video.play();
   } catch (e) {
     console.error(e); stream?.getTracks().forEach(t => t.stop()); run = null; sound.follow(0, false); show('menu');
@@ -227,7 +233,7 @@ function finish() {
     return el('div', { className: 'rep' }, el('span', {}, String(x.n)), el('div', { className: 'bar' }, bar), el('b', {}, String(x.note)),
       el('p', {}, `${num(x.seconds)} s, Umfang ${pct(x.range)}, Tempo ${pct(x.tempo)}, Haltung ${x.posture === null ? 'von vorn nicht messbar' : pct(x.posture)}`));
   }));
-  $('real').value = n; $('save').disabled = false; $('save').textContent = 'Testdaten speichern';
+  $('real').value = n; $('save').disabled = false; $('save').textContent = SAVE;
   $('check').hidden = !r.rec.frames.length;
   show('result');
 }
@@ -237,13 +243,19 @@ $('less').onclick = () => { $('real').value = Math.max(0, +$('real').value - 1);
 $('more').onclick = () => { $('real').value = +$('real').value + 1; };
 $('check').onsubmit = async e => {
   e.preventDefault(); $('save').disabled = true; $('save').textContent = 'Speichert …';
-  const { rec, ...meta } = done;
+  const { rec, ...rest } = done, meta = { ...rest, real: +$('real').value, counted: done.reps.length, angle: $('angle').value };
   try {
-    await rec.save({ ...meta, real: +$('real').value, counted: done.reps.length, angle: $('angle').value });
+    if (!inClaude) {
+      const ok = await rec.export(meta);
+      $('save').disabled = false; $('save').textContent = SAVE;
+      if (ok) $('save-state').textContent = 'Fertig. Schick die Datei an die Person, von der du den Link hast.';
+      return;
+    }
+    await rec.save(meta);
     $('save').textContent = 'Gespeichert'; $('save-state').textContent = 'Danke. Sag Claude im Chat Bescheid, dann wird der Satz ausgewertet.';
   } catch (err) {
     console.warn(err); $('save').disabled = false; $('save').textContent = 'Noch einmal versuchen';
-    $('save-state').textContent = 'Das Speichern hat nicht geklappt. Bist du bei Claude angemeldet?';
+    $('save-state').textContent = inClaude ? 'Das Speichern hat nicht geklappt. Bist du bei Claude angemeldet?' : 'Das hat nicht geklappt.';
   }
 };
 $('again').onclick = () => { sound.unlock(); if (done.live) begin({ camera: true }); else { show('menu'); $('file').click(); } };

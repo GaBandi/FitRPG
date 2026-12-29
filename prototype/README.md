@@ -1,14 +1,20 @@
 # Kamera-Prototyp (Phase 1)
 
-Web-App für iPhone Safari: Live-Kamera mit Skelett, zählt Kniebeugen und Liegestütze und bewertet jede Wiederholung nach Umfang, Tempo und Haltung. Das Kamerabild verlässt das Gerät nicht.
+Web-App für iPhone (Safari) und Android (Chrome): Live-Kamera mit Skelett, zählt Kniebeugen und Liegestütze und bewertet jede Wiederholung nach Umfang, Tempo und Haltung. Das Kamerabild verlässt das Gerät nicht.
 
 ## Starten
 
 ```sh
-npm run setup   # lädt MediaPipe und die Pose-Modelle nach vendor/ (nicht im Repository)
+npm run setup   # lädt MediaPipe, die Pose-Modelle und die Schriften nach vendor/ (nicht im Repository)
 npm test        # Zählung und Bewertung mit künstlichen Bewegungen
 npm start       # http://localhost:8080, Kamera nur über localhost oder HTTPS
 ```
+
+## Öffentliche Webseite
+
+`.github/workflows/prototype.yml` testet den Prototyp und stellt ihn bei jeder Änderung auf `main` über GitHub Pages bereit: https://gabandi.github.io/FitRPG/
+
+Dort läuft er in jedem aktuellen Browser ohne Konto. Die Seite lädt nichts von anderen Servern nach und schickt nichts ab. Testdaten lassen sich nur als Datei teilen.
 
 ## Aufbau
 
