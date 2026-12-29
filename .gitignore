@@ -22,3 +22,9 @@ coverage/
 key.properties
 .env
 .env.*
+
+# Python
+__pycache__/
+
+# Bezahlte Originale der Gegnerbilder
+*.original.png
