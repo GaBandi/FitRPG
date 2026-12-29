@@ -20,10 +20,10 @@
     "hohlfeste": {"name": "Hohlfeste", "text": "Am Ende des Tals wartet der Hohlkönig auf seinem steinernen Thron."}
   },
   "enemies": {
-    "moosling": {"name": "Moosling", "text": "Klein, zäh und beleidigt, weil du auf ihn getreten bist."},
-    "dornwolf": {"name": "Dornwolf", "text": "Greift oft an. Wer im Rhythmus bleibt, wehrt ihn ab."},
-    "knochenwaechter": {"name": "Knochenwächter", "text": "Hält noch immer Wache, obwohl ihn keiner mehr ablöst."},
-    "steintroll": {"name": "Steintroll", "text": "Langsam, aber jeder Schlag sitzt."},
+    "moosling": {"name": "Moosling", "text": "Klein, zäh und beleidigt, weil du auf ihn getreten bist.", "cheer": "Noch eine! Ich zähle auch mit!"},
+    "dornwolf": {"name": "Dornwolf", "text": "Greift oft an. Wer im Rhythmus bleibt, wehrt ihn ab.", "cheer": "Tief durchatmen, gleich geht es weiter!"},
+    "knochenwaechter": {"name": "Knochenwächter", "text": "Hält noch immer Wache, obwohl ihn keiner mehr ablöst.", "cheer": "Haltung bewahren, du machst das gut!"},
+    "steintroll": {"name": "Steintroll", "text": "Langsam, aber jeder Schlag sitzt.", "cheer": "Langsam ist stark. Lass dir Zeit!"},
     "hohlkoenig": {"name": "Der Hohlkönig", "text": "Unter der Krone ist nichts als Dunkelheit."}
   },
   "items": {
@@ -77,6 +77,7 @@
     "damageTakenPct": "{value} % erlittener Schaden",
     "enemyAttackDelayPct": "Gegner braucht {value} % länger bis zum Angriff",
     "stepPct": "+{value} % Strecke pro Schritt",
+    "xpPct": "+{value} % Erfahrung",
     "goldPct": "+{value} % Gold",
     "healBetweenRounds": "+{value} Leben in jeder Pause",
     "comboStartSec": "Kombo startet mit {value} Sekunden Vorsprung",

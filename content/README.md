@@ -36,6 +36,8 @@ final rules = WorldRules(world);
 - **Wege:** gelten in beide Richtungen. Beim ersten Mal kommen die festen `events`, danach ein zufälliger Gegner aus `repeatEnemies`. Truhen gibt es einmal, Läden bleiben offen.
 - **Kampf:** Die App meldet gültige Wiederholungen mit `rep`, zu flache mit `miss`. Bei schlechter Sicht meldet sie nichts und ruft auch `advance` nicht auf.
 - **Einstufung:** wird je Übung und Variante gespeichert. Sie misst, wie lange jemand in Bewegung bleibt, nicht die Note. Sonst bekäme man für unsauberes Üben leichtere Gegner. Nach oben ändert sie sich nur durch einen neuen Test, den der Spieler freiwillig macht.
+- **Freundschaft:** Jeder Sieg bringt Punkte, ein sauberer doppelt so viele (`friendship` in `rules.json`). Danach zieht der Gegner ins Gym ein. Wer kein `partner` in `enemies.json` hat, zieht nicht ein, zurzeit der Boss.
+- **Trainingspartner:** Nur einer ist aktiv. Sein Bonus wirkt wie ein Ausrüstungsteil (`Journey.boosts`) und zählt damit in die Obergrenze für Schaden. Seine Stufe steigt mit gemeinsamen Kämpfen, auch verlorenen, aber nicht bei sofortigem Rückzug.
 - **Rückzug:** Der Gegner behält seinen Schaden (`enemyLifeNextTime`). Es geht nichts verloren.
 
 ## Prüfen

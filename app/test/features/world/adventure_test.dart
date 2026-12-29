@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:fitness_rpg/app.dart';
 import 'package:fitness_rpg/core/providers.dart';
+import 'package:fitness_rpg/core/save_store.dart';
 import 'package:fitness_rpg/features/steps/step_ledger.dart';
 import 'package:fitness_rpg/features/steps/step_providers.dart';
 import 'package:fitness_rpg/features/training/audio/coach_audio.dart';
@@ -118,6 +119,10 @@ void main() {
     expect(find.text('Sieg!'), findsOneWidget);
     expect(find.text('+40 Erfahrung'), findsOneWidget);
     expect(find.text('Noch einmal', skipOffstage: false), findsNothing);
+    expect(
+      find.textContaining('Freundschaftspunkt', skipOffstage: false),
+      findsWidgets,
+    );
     await tap(tester, find.text('Weiter'));
 
     // Zurück auf der Karte ist der Kampf verschwunden.
@@ -139,6 +144,120 @@ void main() {
     expect(find.text('Erst abklären'), findsOneWidget);
     await tap(tester, find.text('Verstanden'));
     expect(find.textContaining('Mach den Einstiegstest'), findsNothing);
+  });
+
+  /// Ein Spielstand, in dem der Moosling fast eingezogen ist und der
+  /// Steintroll schon neun gemeinsame Kämpfe hinter sich hat.
+  Future<void> saveWithFriends(WidgetTester tester) =>
+      tester.runAsync(() async {
+        final fight = {'enemy': 'moosling', 'life': 5, 'hero': false};
+        await SaveStore(database).write(
+          'world',
+          SaveDocument(
+            version: 1,
+            data: {
+              'xp': 40,
+              'gold': 0,
+              'bank': 0,
+              'place': 'birkenweiler',
+              'trip': null,
+              'visited': ['grenzlager', 'birkenweiler'],
+              'cleared': <String>[],
+              'walked': ['grenzlager__birkenweiler'],
+              'met': ['grenzlager__birkenweiler#0'],
+              'owned': ['knueppel'],
+              'equipped': {'weapon': 'knueppel'},
+              'fights': [
+                {...fight, 'key': 'repeat:0'},
+              ],
+              'chests': <String, String>{},
+              'fitness': {
+                'squat': {'tested': .5, 'share': .5, 'variant': 'full'},
+                'pushup': {'tested': .5, 'share': .5, 'variant': 'full'},
+              },
+              'testDay': '2026-06-01',
+              'safetyHold': false,
+              'quickWins': 0,
+              'winsWithoutItem': 0,
+              'fightDay': null,
+              'fightsToday': 0,
+              'counter': 1,
+              'friendship': {'moosling': 4, 'steintroll': 5},
+              'partnerFights': {'steintroll': 9},
+              'partner': null,
+            },
+          ),
+        );
+      });
+
+  testWidgets('Partner wählen, gemeinsam gewinnen, neuer Freund zieht ein', (
+    tester,
+  ) async {
+    await saveWithFriends(tester);
+    await open(tester);
+    await tap(tester, find.text('1 von 4 Monstern eingezogen'));
+    expect(find.text('Freundschaft 4 von 5'), findsOneWidget);
+    await tap(tester, find.text('Mitnehmen'));
+    expect(find.text('Bleibt im Gym'), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
+    expect(find.text('110 Leben'), findsOneWidget);
+
+    await tap(tester, find.text('Moosling'));
+    await tap(tester, find.text('Wechseln'));
+    await tap(tester, find.text('Ohne Partner'));
+    expect(find.text('Niemand dabei'), findsOneWidget);
+    await tap(tester, find.text('Wechseln'));
+    await tap(tester, find.text('Steintroll'));
+    expect(find.text('+10 Leben'), findsOneWidget);
+
+    await tap(tester, find.text('Kampf starten'));
+    await camera.stand(tester, 5);
+    for (var i = 0; i < 5 && find.text('Sieg!').evaluate().isEmpty; i++) {
+      await camera.squat(tester, 5);
+    }
+    await settle(tester);
+    expect(
+      find.textContaining('Moosling zieht in', skipOffstage: false),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Steintroll ist jetzt Partner Stufe 2: +15 Leben',
+        skipOffstage: false,
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Gym und Partnerwahl passen bei großer Schrift', (tester) async {
+    await saveWithFriends(tester);
+    await open(tester, scale: 2);
+    await tap(tester, find.textContaining('Monstern eingezogen'));
+    await tap(tester, find.text('Mitnehmen'));
+    await tester.drag(find.byType(ListView).last, const Offset(0, -3000));
+    await tester.pump();
+    expect(find.textContaining('Noch nicht verfügbar'), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
+    await tap(tester, find.text('Moosling'));
+    await tap(tester, find.text('Wechseln'));
+    expect(find.text('Wer kommt mit?'), findsOneWidget);
+  });
+
+  testWidgets('der Partner feuert in der Pause an, auch auf kleinem Schirm', (
+    tester,
+  ) async {
+    await saveWithFriends(tester);
+    await open(tester);
+    await tap(tester, find.textContaining('Monstern eingezogen'));
+    await tap(tester, find.text('Mitnehmen'));
+    await tester.pageBack();
+    await settle(tester);
+    await tap(tester, find.text('Moosling'));
+    await tap(tester, find.text('Kampf starten'));
+    await camera.stand(tester, 36);
+    expect(find.text('Langsam ist stark. Lass dir Zeit!'), findsOneWidget);
   });
 
   testWidgets('alles passt auch bei großer Schrift', (tester) async {

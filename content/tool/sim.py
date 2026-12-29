@@ -5,6 +5,10 @@ from pathlib import Path
 DATA=Path(__file__).resolve().parent.parent/'data'
 L=lambda n:json.loads((DATA/n).read_text())
 R=L('rules.json');EN={e['id']:e for e in L('enemies.json')['enemies']};IT={i['id']:i for i in L('items.json')['items']}
+# Trainingspartner wirken wie ein Teil, hier als 'partner:<gegner>:<stufe>'
+for e in EN.values():
+    if 'partner' in e:
+        for n,v in enumerate(e['partner']['values'],1): IT[f"partner:{e['id']}:{n}"]={'slot':'partner','effects':[dict(e['partner'],value=v)]}
 LV=L('levels.json');AREA=L('area_eschental.json')
 
 # ---- Referenzregeln (so soll die App rechnen) ----
@@ -89,7 +93,7 @@ def value(i,only=None):  # einfache Kaufentscheidung
     return v
 class Hero:
     def __init__(s,p,rng,only=None):
-        p=person(p,rng);s.p=p;s.rng=rng;s.only=only;s.tested=test(p,rng);s.sh=dict(s.tested);s.xp=0;s.gold=LV['startGold'];s.own=set(LV['startItems']);s.dry=0;s.log=[];s.wound={}
+        p=person(p,rng);s.p=p;s.rng=rng;s.only=only;s.tested=test(p,rng);s.sh=dict(s.tested);s.xp=0;s.gold=LV['startGold'];s.own=set(LV['startItems']);s.dry=0;s.log=[];s.wound={};s.friend={};s.together={}
     @property
     def level(s): return max(l['level'] for l in LV['levels'] if l['totalXp']<=s.xp)
     @property
@@ -99,22 +103,28 @@ class Hero:
             it=IT[i]
             if it['minLevel']<=s.level and (it['slot'] not in b or value(i,s.only)>value(b[it['slot']],s.only)): b[it['slot']]=i
         return list(b.values())
+    def partner(s):
+        """bester Schadenspartner, sonst mehr Leben, sonst mehr Erfahrung"""
+        for m in ('moosling','steintroll','knochenwaechter'):
+            if s.friend.get(m,0)>=R['friendship']['movesInAt'] and (m!='moosling' or s.only!='squat'): return m
     def buy(s,shop):
         while True:
             cur={IT[i]['slot']:value(i,s.only) for i in s.gear};c=[i for i in AREA['shops'][shop] if i not in s.own and IT[i]['price']<=s.gold and IT[i]['minLevel']<=s.level and value(i,s.only)>cur.get(IT[i]['slot'],0)]
             if not c: return
             i=max(c,key=lambda x:value(x,s.only));s.own.add(i);s.gold-=IT[i]['price']
     def fight(s,key,en,start):
-        e=EN[en];r=fight(s.p,s.sh,en,s.gear,s.level,s.rng,s.wound.get(key),s.only,start=start*clamp(s.rng.gauss(1,.1),.7,1.2))
+        e=EN[en];m=s.partner();gear=s.gear
+        if m: n=s.together.get(m,0);gear=gear+[f"partner:{m}:{sum(x<=n for x in R['partner']['levelAtFights'])}"];s.together[m]=n+1
+        r=fight(s.p,s.sh,en,gear,s.level,s.rng,s.wound.get(key),s.only,start=start*clamp(s.rng.gauss(1,.1),.7,1.2))
         first=key not in s.wound;s.log.append((en,first,r,s.level))
         if r['win']:
-            s.wound.pop(key,None);s.xp+=e['xp'];s.gold+=round(s.rng.randint(*e['gold'])*(1+eff(s.gear,'goldPct')/100))
+            s.wound.pop(key,None);s.xp+=round(e['xp']*(1+eff(gear,'xpPct')/100));F=R['friendship'];s.friend[en]=s.friend.get(en,0)+(F['perCleanWin'] if round(r['g'])>=F['cleanGradeAtLeast'] else F['perWin']);s.gold+=round(s.rng.randint(*e['gold'])*(1+eff(s.gear,'goldPct')/100))
             if e.get('firstWinItem'): s.own.add(e['firstWinItem'])
             c={k:v for k,v in e['itemWeights'].items() if k not in s.own}
             if c and (s.rng.random()*100<e['itemChancePct'] or s.dry>=R['loot']['guaranteedAfterWinsWithoutItem']): s.own.add(s.rng.choices(list(c),list(c.values()))[0]);s.dry=0
             elif c: s.dry+=1
             return True
-        d=R['defeat'];s.xp+=round(e['xp']*d['xpFactor']);s.wound[key]=min(r['hp'],e['life']*d['maxStartLifePct']/100)
+        d=R['defeat'];s.xp+=round(e['xp']*d['xpFactor']*(1+eff(gear,'xpPct')/100));s.wound[key]=min(r['hp'],e['life']*d['maxStartLifePct']/100)
         f=R['fitness']['afterDefeat']
         if r['g']>=f['onlyIfAvgGradeAtLeast']:
             for ex in {s.only or x['weakTo'] for x in e['rounds']}: s.sh[ex]=max(s.sh[ex]*f['shareFactor'],s.tested[ex]*f['floorOfTestedShare'],R['fitness']['minShare'])

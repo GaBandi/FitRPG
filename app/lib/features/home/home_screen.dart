@@ -6,11 +6,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/comic.dart';
 import '../fitness_test/fitness_test_screen.dart';
+import '../gym/gym_screen.dart';
+import '../gym/partner_view.dart';
 import '../hero/hero_screen.dart';
 import '../settings/settings_screen.dart';
 import '../steps/step_providers.dart';
 import '../steps/steps_card.dart';
 import '../steps/test_steps.dart';
+import '../training/fight/enemy_art.dart';
 import '../training/training_screen.dart';
 import '../world/world_controller.dart';
 import '../world/world_screen.dart';
@@ -129,6 +132,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
       const SizedBox(height: 16),
       LevelPanel(journey, onTap: () => _open(const HeroScreen())),
+      const SizedBox(height: 16),
+      _GymPanel(journey, onTap: () => _open(const GymScreen())),
       if (journey.untested.isNotEmpty || journey.offerRetest(today)) ...[
         const SizedBox(height: 16),
         ComicPanel(
@@ -152,6 +157,52 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ],
       WaitingList(journey),
     ];
+  }
+}
+
+/// Kurzer Blick ins Gym: wer mitkommt oder wie viele schon eingezogen sind.
+class _GymPanel extends StatelessWidget {
+  const _GymPanel(this.journey, {required this.onTap});
+
+  final Journey journey;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final partner = journey.partner;
+    final all = journey.content.enemies.values.where((e) => e.canBefriend);
+    return ComicPanel(
+      color: const Color(0xFFE9DDFB),
+      padding: const EdgeInsets.all(12),
+      onTap: onTap,
+      child: Row(
+        children: [
+          SizedBox.square(
+            dimension: 56,
+            child: partner == null
+                ? const Icon(Icons.fitness_center, size: 34)
+                : EnemyArt(partner),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Dein Gym', style: Theme.of(context).textTheme.titleLarge),
+                Text(
+                  partner == null
+                      ? '${journey.friends.length} von ${all.length} Monstern '
+                            'eingezogen'
+                      : '${journey.content.name('enemies', partner)} begleitet '
+                            'dich: ${partnerBonus(journey, partner)}',
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right),
+        ],
+      ),
+    );
   }
 }
 

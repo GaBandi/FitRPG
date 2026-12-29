@@ -50,6 +50,12 @@ void main() {
       for (final ch in chests.values.cast<Json>()) {
         if (ch['item'] != null) expect(c.items.keys, contains(ch['item']));
       }
+      for (final e in c.enemies.values.where((e) => e.canBefriend)) {
+        expect(c.cheer(e.id), isNotEmpty);
+        for (var level = 1; level <= 3; level++) {
+          expect(c.effectText(e.partnerEffect(level)), isNot(contains('{')));
+        }
+      }
       for (final e in c.enemies.values) {
         expect(c.items.keys, containsAll(e.itemWeights.keys));
         if (e.firstWinItem != null) {

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/comic.dart';
 import '../fitness_test/fitness_test_screen.dart';
+import '../gym/partner_view.dart';
 import '../hero/item_view.dart';
 import '../training/fight/enemy_art.dart';
 import '../training/fight/fight_screen.dart';
@@ -101,6 +102,14 @@ class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
                     const Text('Noch verwundet vom letzten Mal'),
                   ],
                   const SizedBox(height: 16),
+                  if (enemy.canBefriend && !journey.isFriend(enemy.id)) ...[
+                    FriendshipBar(journey, enemy.id),
+                    const SizedBox(height: 16),
+                  ],
+                  if (journey.friends.isNotEmpty) ...[
+                    PartnerPanel(journey),
+                    const SizedBox(height: 16),
+                  ],
                   if (gameExercises.length > 1) ...[
                     SegmentedButton<Exercise>(
                       segments: [
@@ -201,10 +210,16 @@ class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
           exercise: _exercise,
           setup: FightSetup(
             share: journey.share(_exercise.id),
-            gear: journey.gear,
+            gear: journey.boosts,
             level: journey.level,
             enemyLife: open.life,
             heroMode: hero,
+            cheer: journey.partner == null
+                ? null
+                : PartnerCheer(
+                    content: journey.content,
+                    enemy: journey.partner!,
+                  ),
             onEnded: (session) async {
               won = session.won;
               final reward = await controller.finishFight(
@@ -212,9 +227,11 @@ class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
                 session.fight,
                 _exercise.id,
               );
+              final after = ref.read(worldProvider).value ?? journey;
               return RewardPanel(
                 content: journey.content,
                 reward: reward,
+                friendNews: FriendNews(after, reward),
                 note: won && enemy.boss
                     ? 'Das ganze Tal gehört wieder den Leuten, die darin wohnen. '
                           'Du hast das Abenteuer geschafft!'

@@ -342,7 +342,8 @@ class Fight {
         enemyMaxLife * _d(_r('defeat')['maxStartLifePct']) / 100,
       );
 
-  int get xpGained => state == FightState.won
-      ? enemy.xp
-      : (enemy.xp * _d(_r('defeat')['xpFactor'])).round();
+  int get xpGained => (enemy.xp *
+          (state == FightState.won ? 1 : _d(_r('defeat')['xpFactor'])) *
+          (1 + rules.effect(gear, 'xpPct') / 100))
+      .round();
 }
