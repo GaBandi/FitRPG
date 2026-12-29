@@ -57,6 +57,13 @@ enum Cue {
   Float32List render(ToneSet set) =>
       renderNotes(set, notes, tail: this == soon ? .4 : 1);
 
+  /// Derselbe Klang für die andere Richtung.
+  Cue get mirrored => switch (this) {
+    down => up,
+    up => down,
+    _ => this,
+  };
+
   static Cue forTier(String tier) => switch (tier) {
     'perfect' => perfect,
     'strong' => strong,
@@ -80,9 +87,9 @@ class FightCoach {
       case CountdownTick(:final seconds):
         audio.play(Cue.tick);
         audio.say('$seconds');
-      case RoundStarted(:final number, :final rule):
+      case RoundStarted(:final number, :final rule, :final exercise):
         audio.play(Cue.go);
-        audio.say('Runde $number. ${rule ?? 'Langsam runter, langsam hoch.'}');
+        audio.say('Runde $number. ${rule ?? exercise.moveCall}');
       case RoundAlmostOver(:final seconds):
         audio.play(Cue.tick);
         audio.say('Noch $seconds Sekunden');
@@ -102,9 +109,9 @@ class FightCoach {
         if (rep.nextBrisk case final brisk?) {
           audio.play(brisk ? Cue.nowBrisk : Cue.nowSlow);
         }
-      case HeroMissed():
+      case HeroMissed(:final exercise):
         audio.play(Cue.miss);
-        audio.say('Tiefer');
+        audio.say(exercise.furtherCall);
       case EnemyAttacked(:final blocked):
         audio.play(blocked ? Cue.blocked : Cue.hurt);
       case SightLost():

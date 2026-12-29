@@ -117,3 +117,66 @@ Pose pushupPose(
     aspect: turn % 180 == 0 ? aspect : 1 / aspect,
   );
 }
+
+const lying = 86.0;
+
+/// Neigung des Oberkörpers [t] Sekunden nach Beginn eines sanften Sit-ups.
+double situpLean(double t, double seconds, {double peak = 15}) =>
+    t < 0 || t > seconds
+    ? lying
+    : lying - (lying - peak) * (1 - cos(2 * pi * t / seconds)) / 2;
+
+/// Künstlicher Körper beim Sit-up von der Seite, Füße links. [lean] ist die
+/// Neigung des Oberkörpers, 90 liegt flach. [armsUp] streckt die Arme zur Decke.
+Pose situpPose(
+  double lean, {
+  double aspect = 4 / 3,
+  int turn = 0,
+  bool facingRight = false,
+  bool armsUp = false,
+  double yaw = 90,
+}) {
+  final a = lean * pi / 180;
+  const hip = Point(0.0, -.1), kn = Point(-.28, -.43), an = Point(-.48, -.05);
+  final sh = hip + Point(sin(a) * .5, -cos(a) * .5);
+  final wr = armsUp ? sh + const Point(0, -.54) : sh + const Point(-.12, -.1);
+  final el = armsUp ? sh + const Point(0, -.28) : sh + const Point(-.22, .05);
+  final nose = sh + Point(sin(a) * .22, -cos(a) * .22);
+  const scale = .7;
+  final image = List.filled(Joint.count, const PosePoint(.5, .5, 0, 0));
+  final world = List.filled(Joint.count, const PosePoint(0, 0, 0));
+  void put(int i, Point<double> p, double side) {
+    final flip = facingRight ? -1 : 1;
+    final x = .5 + flip * p.x * scale / aspect, y = .9 + p.y * scale;
+    final (ix, iy) = switch (turn) {
+      90 => (1 - y, x),
+      180 => (1 - x, 1 - y),
+      270 => (y, 1 - x),
+      _ => (x, y),
+    };
+    image[i] = PosePoint(ix, iy, 0, .95);
+    world[i] = PosePoint(
+      flip * (p.x - hip.x) + side * cos(yaw * pi / 180),
+      p.y - hip.y,
+      side * sin(yaw * pi / 180),
+    );
+  }
+
+  for (final (l, r, p) in [
+    (Joint.shoulderL, Joint.shoulderR, sh),
+    (Joint.elbowL, Joint.elbowR, el),
+    (Joint.wristL, Joint.wristR, wr),
+    (Joint.hipL, Joint.hipR, hip),
+    (Joint.kneeL, Joint.kneeR, kn),
+    (Joint.ankleL, Joint.ankleR, an),
+  ]) {
+    put(l, p, .15);
+    put(r, p, -.15);
+  }
+  put(Joint.nose, nose, 0);
+  return Pose(
+    image: image,
+    world: world,
+    aspect: turn % 180 == 0 ? aspect : 1 / aspect,
+  );
+}

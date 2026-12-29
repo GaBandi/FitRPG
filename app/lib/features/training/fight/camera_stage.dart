@@ -54,10 +54,10 @@ mixin PhoneTurn<T extends StatefulWidget> on State<T> {
     _apply();
   });
 
-  /// Dreht von selbst, wenn die Arme zeigen, dass das Bild falsch herum liegt.
+  /// Dreht von selbst, wenn die Haltung zeigt, dass das Bild falsch herum liegt.
   void checkTurn(PoseFrame frame) {
     if (!_auto || !canTurn) return;
-    final next = _finder.onFrame(frame, _turn);
+    final next = _finder.onFrame(frame, _turn, exercise.missingTurn);
     if (next == null) return;
     _wanted = next;
     _apply();
@@ -177,9 +177,11 @@ class CameraStage extends StatelessWidget {
                       source.buildPreview(),
                       if (outline case final good?)
                         CustomPaint(
-                          painter: exercise.landscape
-                              ? PlankPainter(good: good)
-                              : OutlinePainter(good: good),
+                          painter: switch (exercise) {
+                            Pushup() => PlankPainter(good: good),
+                            Situp() => PlankPainter.lying(good: good),
+                            _ => OutlinePainter(good: good),
+                          },
                         ),
                       CustomPaint(
                         painter: SkeletonPainter(pose: pose, depth: depth),

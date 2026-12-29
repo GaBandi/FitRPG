@@ -13,7 +13,8 @@ const bossVictory =
 enum BossPlan {
   both('Beides', 'Kniebeugen und Liegestütze'),
   squats('Kniebeugen', 'Kniebeugen'),
-  pushups('Liegestütze', 'Liegestütze');
+  pushups('Liegestütze', 'Liegestütze'),
+  situps('Sit-ups', 'Sit-ups');
 
   const BossPlan(this.short, this.label);
 
@@ -25,6 +26,7 @@ enum BossPlan {
     both => _byId(boss.rounds.first.weakTo),
     squats => const Squat(),
     pushups => const Pushup(),
+    situps => const Situp(),
   };
 
   ({Exercise exercise, double share})? switchTo(Enemy boss, Journey journey) {

@@ -243,6 +243,7 @@ class _FightScreenState extends ConsumerState<FightScreen>
           repStartMs: _session.repStartMs,
           depth: tracker.p,
           brisk: _session.fight.wantsBrisk,
+          upFirst: exercise.upFirst,
         )
         .forEach(_audio.play);
     _trace
@@ -291,7 +292,7 @@ class _FightScreenState extends ConsumerState<FightScreen>
           color: FightColors.muted,
         ));
         _flashFor(
-          const FightFlash('Zu flach', null, 'Geh tiefer', FightColors.muted),
+          FightFlash('Zu flach', null, exercise.furtherHint, FightColors.muted),
         );
       case EnemyAttacked(:final damage, :final blocked):
         _blocked = blocked;

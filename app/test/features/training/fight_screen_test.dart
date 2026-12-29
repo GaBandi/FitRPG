@@ -235,6 +235,46 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
   });
 
+  testWidgets('Sit-ups geben erst hoch und dann runter vor', (tester) async {
+    await openFight(tester, exercise: 'Sit-ups');
+    expect(source.degrees, 90);
+    // Andersherum liegendes Handy: Die Knie zeigen im Bild nach unten.
+    for (var i = 0; i < 45; i++) {
+      source.show(situpPose(lying, turn: 180));
+    }
+    await tester.pump();
+    expect(source.degrees, 270);
+
+    await source.lie(tester, 5);
+    expect(audio.said, contains('Runde 1. Langsam hoch, langsam runter.'));
+    await source.situp(tester, 3, peak: 58);
+    expect(find.text('Komm weiter hoch'), findsOneWidget);
+    expect(audio.said, contains('Höher'));
+    String? command() {
+      final track = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((w) => w.painter)
+          .whereType<TrackPainter>()
+          .single;
+      return TrackPainter.command(track.pacer, upFirst: track.exercise.upFirst);
+    }
+
+    for (var i = 0; i < 45; i++) {
+      source.show(situpPose(situpLean(i / 30, 5)));
+    }
+    await tester.pump();
+    expect(command(), 'Hoch!');
+    for (var i = 45; i < 95; i++) {
+      source.show(situpPose(situpLean(i / 30, 5)));
+    }
+    await tester.pump();
+    expect(command(), 'Runter');
+    await source.lie(tester, .4);
+    await source.situp(tester, 5);
+    expect(find.text('Perfekt'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
   testWidgets('dreht auf Knopfdruck, außer der Browser liegt schon quer', (
     tester,
   ) async {

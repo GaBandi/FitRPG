@@ -5,12 +5,12 @@
     "skipTest": true,
     "showText": "safety_advice",
     "share": 0.3,
-    "variants": {"squat": "chair", "pushup": "knee"}
+    "variants": {"squat": "chair", "pushup": "knee", "situp": "reach"}
   },
   "warmupSec": 60,
   "measureSec": 40,
   "restSec": 90,
-  "exercises": [{"exercise": "squat", "chooseVariant": true}, {"exercise": "pushup", "chooseVariant": true}],
+  "exercises": [{"exercise": "squat", "chooseVariant": true}, {"exercise": "pushup", "chooseVariant": true}, {"exercise": "situp", "chooseVariant": true}],
   "stopHint": "two_in_reserve",
   "result": {
     "formula": "share = sum(min(repSec, 6)) / measureSec, clamped to rules.fitness",

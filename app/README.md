@@ -79,6 +79,7 @@ Ereignisse zeigt `stops.dart`, die Hinweise `clues.dart`, die Phasen des Bosses 
 - Die Zeit im Kampf kommt nur aus den Kamerabildern. Fehlt die Sicht länger als 0,7 Sekunden, stehen Uhr und Gegner still, und die angefangene Wiederholung wird weder gewertet noch bestraft.
 - Eine weitere Übung ist eine Unterklasse von `Exercise` in der Liste `exercises`.
 - Liegestütze laufen quer. Die App bleibt für das System hochkant und dreht Bild und Anzeige selbst, deshalb klappt es auch mit gesperrter Bildschirmdrehung. Liegt das Handy andersherum, merkt sie das an den gestreckten Armen.
+- Sit-ups laufen auch quer und nur von der Seite. Gemessen wird die Neigung des Oberkörpers. `upFirst` dreht Zielkurve, Ansage und Richtungsklänge um, weil es zuerst hoch geht. Die Lage des Handys verraten die angestellten Knie. Eine Haltungsnote gibt es nicht.
 - „An der Wand“ ist in `content/data/exercises.json` mit `"camera": false` ausgeblendet, weil die Messung dafür nicht passt.
 - Ohne `FightSetup` ist der Kampf ein freies Training: „Locker“, „Normal“ und „Fordernd“ ersetzen die Einstufung, Beute gibt es nicht.
 - `AppDelegate.swift` übernimmt Ansagen, Ton im Lautlos-Modus und das Wachhalten des Bildschirms.

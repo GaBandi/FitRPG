@@ -133,14 +133,16 @@
   },
   "slots": {"weapon": "Waffe", "armor": "Rüstung", "boots": "Stiefel", "talisman": "Talisman"},
   "rarities": {"common": "Gewöhnlich", "rare": "Selten", "epic": "Episch"},
-  "exercises": {"squat": "Kniebeuge", "pushup": "Liegestütz"},
-  "attacks": {"heavy_blow": "Schwerer Schlag", "strong_attack": "Starker Angriff"},
+  "exercises": {"squat": "Kniebeuge", "pushup": "Liegestütz", "situp": "Sit-up"},
+  "attacks": {"heavy_blow": "Schwerer Schlag", "strong_attack": "Starker Angriff", "core_strike": "Kraft aus der Mitte"},
   "variants": {
     "squat.chair": "Zum Stuhl",
     "squat.full": "Frei",
     "pushup.wall": "An der Wand",
     "pushup.knee": "Auf den Knien",
-    "pushup.full": "Klassisch"
+    "pushup.full": "Klassisch",
+    "situp.reach": "Arme nach vorn gestreckt",
+    "situp.full": "Arme vor der Brust"
   },
   "tiers": {"perfect": "Perfekt", "strong": "Stark", "good": "Gut", "hit": "Treffer", "miss": "Zu flach"},
   "effects": {
@@ -166,7 +168,7 @@
     "retestOffer": "Du bist stärker geworden. Möchtest du den Einstiegstest wiederholen?"
   },
   "fitnessTest": {
-    "intro": "Zwei kurze Übungen stellen die Kämpfe auf dich ein. Es gibt kein gutes oder schlechtes Ergebnis.",
+    "intro": "Drei kurze Übungen stellen die Kämpfe auf dich ein. Es gibt kein gutes oder schlechtes Ergebnis.",
     "heart_or_chest": "Hast du eine Herzerkrankung oder Schmerzen in der Brust bei Anstrengung?",
     "dizziness": "Wird dir bei Anstrengung manchmal schwindelig?",
     "pain_or_injury": "Hast du gerade Schmerzen oder eine Verletzung, die beim Bewegen stört?",

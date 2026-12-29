@@ -133,11 +133,14 @@ class OutlinePainter extends CustomPainter {
   bool shouldRepaint(OutlinePainter old) => old.good != good;
 }
 
-/// Aufstellhilfe für Liegestütze: eine Figur in der Stützposition.
+/// Aufstellhilfe am Boden: eine Figur in der Stützposition oder, für Sit-ups,
+/// auf dem Rücken mit angestellten Beinen.
 class PlankPainter extends CustomPainter {
-  const PlankPainter({required this.good});
+  const PlankPainter({required this.good}) : lying = false;
+  const PlankPainter.lying({required this.good}) : lying = true;
 
   final bool good;
+  final bool lying;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -160,16 +163,27 @@ class PlankPainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round
         ..strokeWidth = width * m,
     );
-    limb([p(-.48, -.36), p(-1.26, -.08), p(-1.28, 0)], .12);
-    limb([p(0, -.5), p(-.48, -.36)], .2);
-    limb([p(.02, -.52), p(-.02, -.26), p(0, 0)], .09);
+    if (lying) {
+      limb([p(-.6, -.1), p(-.9, -.42), p(-1.12, -.04), p(-1.26, -.04)], .12);
+      limb([p(-.08, -.1), p(-.6, -.1)], .2);
+      limb([p(-.1, -.14), p(-.3, -.24), p(-.16, -.3)], .09);
+    } else {
+      limb([p(-.48, -.36), p(-1.26, -.08), p(-1.28, 0)], .12);
+      limb([p(0, -.5), p(-.48, -.36)], .2);
+      limb([p(.02, -.52), p(-.02, -.26), p(0, 0)], .09);
+    }
     canvas
-      ..drawCircle(p(.24, -.6), .11 * m, Paint()..color = color)
+      ..drawCircle(
+        lying ? p(.16, -.12) : p(.24, -.6),
+        .11 * m,
+        Paint()..color = color,
+      )
       ..restore();
   }
 
   @override
-  bool shouldRepaint(PlankPainter old) => old.good != good;
+  bool shouldRepaint(PlankPainter old) =>
+      old.good != good || old.lying != lying;
 }
 
 typedef TracePoint = ({double ms, double? depth});
@@ -177,7 +191,8 @@ typedef TraceMark = ({double ms, String label, Color color});
 
 /// Zielkurve wie bei Guitar Hero: Sie läuft von rechts auf die feste Linie zu
 /// und zeigt damit vorher, wann es runter und wann es wieder hoch geht. Der
-/// Ball bist du, unten ist tief.
+/// Ball bist du, unten ist tief. Bei [Exercise.upFirst] steht die Kurve auf dem
+/// Kopf: Sie beginnt unten am Boden, und oben ist das Ziel.
 ///
 /// [large] ist die Fassung fürs Querformat, die man auch vom Boden aus liest.
 class TrackPainter extends CustomPainter {
@@ -207,14 +222,18 @@ class TrackPainter extends CustomPainter {
   );
 
   /// Was gerade zu tun ist, `null` ohne laufende Runde.
-  static String? command(Pacer pacer) => switch (pacer.pace) {
-    null => null,
-    Pace.ready => 'Bereit',
-    Pace.soonDown => 'Gleich runter',
-    Pace.down => 'Runter',
-    Pace.soonUp => 'Gleich hoch',
-    Pace.up => 'Hoch!',
-  };
+  static String? command(Pacer pacer, {bool upFirst = false}) =>
+      switch (pacer.pace) {
+        null => null,
+        Pace.ready => 'Bereit',
+        Pace.soonDown => upFirst ? 'Gleich hoch' : 'Gleich runter',
+        Pace.down => upFirst ? 'Hoch!' : 'Runter',
+        Pace.soonUp => upFirst ? 'Gleich runter' : 'Gleich hoch',
+        Pace.up => upFirst ? 'Runter' : 'Hoch!',
+      };
+
+  Color get _outColor => exercise.upFirst ? FightColors.up : FightColors.down;
+  Color get _backColor => exercise.upFirst ? FightColors.down : FightColors.up;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -226,12 +245,18 @@ class TrackPainter extends CustomPainter {
     final top = head + ball * (large ? 1.3 : 1.8);
     final bottom = size.height - ball * 1.6;
     double x(double ms) => nowX + (ms - nowMs) * pxPerMs;
-    double y(double depth) => top + depth.clamp(-.08, 1.08) * (bottom - top);
+    double y(double depth) {
+      final d = depth.clamp(-.08, 1.08);
+      return top + (exercise.upFirst ? 1 - d : d) * (bottom - top);
+    }
+
     final depth = trace.lastOrNull?.depth;
 
     canvas
       ..drawRect(
-        Rect.fromLTRB(0, y(exercise.minDepth), size.width, size.height),
+        exercise.upFirst
+            ? Rect.fromLTRB(0, head, size.width, y(exercise.minDepth))
+            : Rect.fromLTRB(0, y(exercise.minDepth), size.width, size.height),
         Paint()
           ..color = FightColors.text.withValues(
             alpha: (depth ?? 0) >= 1 ? .3 : .1,
@@ -331,21 +356,22 @@ class TrackPainter extends CustomPainter {
       );
     }
 
-    way(0, FightColors.down);
-    way(half, FightColors.up);
-    arrow(0, 0, 1);
-    arrow(half, 1, -1);
+    final out = exercise.upFirst ? -1.0 : 1.0;
+    way(0, _outColor);
+    way(half, _backColor);
+    arrow(0, 0, out);
+    arrow(half, 1, -out);
   }
 
   /// Die Ansage mit einem Balken, der bis zum nächsten Wechsel abläuft. In der
   /// Vorwarnung trägt sie schon die Farbe der neuen Richtung.
   void _head(Canvas canvas, Size size) {
-    final word = command(pacer);
+    final word = command(pacer, upFirst: exercise.upFirst);
     if (word == null) return;
     final color = switch (pacer.pace!) {
       Pace.ready => FightColors.muted,
-      Pace.soonDown || Pace.down => FightColors.down,
-      Pace.soonUp || Pace.up => FightColors.up,
+      Pace.soonDown || Pace.down => _outColor,
+      Pace.soonUp || Pace.up => _backColor,
     };
     final now = pacer.pace == Pace.down || pacer.pace == Pace.up;
     final bar = size.height * .16;
