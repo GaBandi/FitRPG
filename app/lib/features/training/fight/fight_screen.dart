@@ -6,11 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../audio/coach_audio.dart';
+import '../audio/tone_picker.dart';
 import '../camera/pose_source.dart';
 import '../motion/exercise.dart';
 import '../motion/pose.dart';
 import '../training_settings.dart';
 import 'camera_stage.dart';
+import 'enemy_art.dart';
 import 'fight_colors.dart';
 import 'fight_hud.dart';
 import 'fight_painters.dart';
@@ -99,9 +101,13 @@ class _FightScreenState extends ConsumerState<FightScreen>
   final List<TraceMark> _marks = [];
   final _pacer = Pacer();
   FightFlash? _flash;
+
+  /// Wucht des letzten Treffers.
+  double _power = 0;
   Timer? _flashTimer;
 
-  late final _hurt = _pulse(350),
+  late final _hurt = _pulse(700),
+      _mock = _pulse(900),
       _attack = _pulse(600),
       _heroHurt = _pulse(500);
 
@@ -125,8 +131,16 @@ class _FightScreenState extends ConsumerState<FightScreen>
       _onFrame,
       onError: (Object e) => setState(() => _error = _message(e)),
     );
-    unawaited(_audio.start());
+    unawaited(startCoach(ref, _audio));
     unawaited(_open());
+    unawaited(_loadHitPicture());
+  }
+
+  /// Das Trefferbild gleich laden, sonst fehlt es beim ersten Treffer.
+  Future<void> _loadHitPicture() async {
+    final images = await ref.read(enemyImagesProvider.future);
+    final path = images['${widget.enemy.id}_treffer'];
+    if (path != null && mounted) await precacheImage(AssetImage(path), context);
   }
 
   FightSession _newSession() {
@@ -191,7 +205,7 @@ class _FightScreenState extends ConsumerState<FightScreen>
   void dispose() {
     _frames?.cancel();
     _flashTimer?.cancel();
-    for (final c in [_hurt, _attack, _heroHurt]) {
+    for (final c in [_hurt, _mock, _attack, _heroHurt]) {
       c.dispose();
     }
     unawaited(source.close());
@@ -217,10 +231,6 @@ class _FightScreenState extends ConsumerState<FightScreen>
         _session.switchTo != null &&
         (_session.paused || _session.phase == FightPhase.rest);
     if (_session.phase == FightPhase.setup || moving) checkTurn(frame);
-    _audio.follow(
-      tracker.p,
-      active: _session.phase == FightPhase.round && _session.repStartMs != null,
-    );
     _pacer
         .update(
           frame.ms,
@@ -246,7 +256,17 @@ class _FightScreenState extends ConsumerState<FightScreen>
         final color = rep.bounced
             ? FightColors.muted
             : FightColors.tier(rep.tier);
-        if (!rep.bounced) _hurt.reverse(from: 1);
+        if (rep.bounced) {
+          _mock.reverse(from: 1);
+        } else {
+          _power = switch (rep.tier) {
+            'perfect' => 1,
+            'strong' => .7,
+            'good' => .45,
+            _ => .25,
+          };
+          _hurt.reverse(from: 1);
+        }
         _marks.add((ms: _frame.ms, label: '${rep.grade}', color: color));
         _flashFor(
           FightFlash(
@@ -259,6 +279,7 @@ class _FightScreenState extends ConsumerState<FightScreen>
           ),
         );
       case HeroMissed():
+        _mock.reverse(from: 1);
         _marks.add((
           ms: _frame.ms,
           label: 'zu flach',
@@ -307,7 +328,6 @@ class _FightScreenState extends ConsumerState<FightScreen>
 
   void _finish() {
     _enemyLifeNextTime = _session.won ? null : _session.fight.enemyLifeNextTime;
-    _audio.follow(0, active: false);
     _reward = widget.setup?.onEnded(_session);
   }
 
@@ -376,8 +396,9 @@ class _FightScreenState extends ConsumerState<FightScreen>
       pose: _frame.pose,
       depth: _session.tracker.p,
       outline: setup ? _session.tracker.visible : null,
+      duel: FightHud.isDuel(_session),
       overlay: AnimatedBuilder(
-        animation: Listenable.merge([_hurt, _attack, _heroHurt]),
+        animation: Listenable.merge([_hurt, _mock, _attack, _heroHurt]),
         builder: (context, _) => FightHud(
           session: _session,
           enemyName: _coach.enemyName,
@@ -386,6 +407,10 @@ class _FightScreenState extends ConsumerState<FightScreen>
           cheer: widget.setup?.cheer,
           hurt: _hurt.value,
           attack: _attack.value,
+          power: _power,
+          mock: _mock.value,
+          time: _frame.ms / 1000,
+          aspect: source.aspect,
           heroHurt: _heroHurt.value,
           onClose: _retreat,
           onTurn: canTurn ? turnPhone : null,

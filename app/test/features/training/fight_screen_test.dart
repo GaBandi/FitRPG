@@ -1,6 +1,8 @@
 import 'package:fitness_rpg/core/providers.dart';
 import 'package:fitness_rpg/features/training/audio/coach_audio.dart';
+import 'package:fitness_rpg/features/training/audio/tones.dart';
 import 'package:fitness_rpg/features/training/camera/pose_source.dart';
+import 'package:fitness_rpg/features/training/fight/enemy_art.dart';
 import 'package:fitness_rpg/features/training/fight/fight_painters.dart';
 import 'package:fitness_rpg/features/training/motion/pose.dart';
 import 'package:fitness_rpg/features/training/training_screen.dart';
@@ -28,7 +30,11 @@ void main() {
   });
   tearDown(() => database.close());
 
-  Future<void> openFight(WidgetTester tester, {String? exercise}) async {
+  Future<void> openFight(
+    WidgetTester tester, {
+    String? exercise,
+    String? tones,
+  }) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -58,6 +64,19 @@ void main() {
         await tester.pump();
       }
     }
+    if (tones != null) {
+      await tester.scrollUntilVisible(find.text(tones), 200);
+      await tester.ensureVisible(find.text(tones));
+      await tester.pump();
+      await tester.tap(find.text(tones));
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      await tester.pump(const Duration(seconds: 5));
+    }
     await tester.scrollUntilVisible(find.text('Kampf starten'), 200);
     await tester.tap(find.text('Kampf starten'));
     await tester.pumpAndSettle();
@@ -83,13 +102,26 @@ void main() {
     for (var i = 0; i < 30; i++) {
       source.show(squatPose(squatBend(i / 30, 5)));
     }
-    expect(audio.tone, isNotNull);
+    expect(audio.tone, isNull, reason: 'kein Dauerton beim Üben');
+    expect(audio.tones, ToneSet.drum);
     await stand(tester, 1);
 
     await squat(tester, 5);
     expect(find.text('Perfekt'), findsOneWidget);
     expect(audio.played, contains(Cue.perfect));
     expect(audio.played, contains(Cue.bottom));
+    EnemyArt enemy() => tester.widget(find.byType(EnemyArt));
+    expect(enemy().hurt, greaterThan(0));
+    expect(enemy().power, 1);
+
+    // Zu flach: kein Treffer, dafür Spott.
+    for (var i = 0; i <= 60; i++) {
+      final full = squatBend(i / 30, 2);
+      source.show(squatPose(standing + (full - standing) * .5));
+    }
+    await stand(tester, .3);
+    expect(find.text('Zu flach'), findsOneWidget);
+    expect(enemy().mock, greaterThan(0));
 
     for (var i = 0; i < 40 && find.text('Sieg!').evaluate().isEmpty; i++) {
       await squat(tester, 5);
@@ -116,6 +148,18 @@ void main() {
     expect(audio.played.last, Cue.paused);
     await stand(tester, 1);
     expect(find.text('Pausiert'), findsNothing);
+  });
+
+  testWidgets('spielt die Klangfarbe vor und merkt sie sich', (tester) async {
+    await openFight(tester, tones: 'Harfe');
+    expect(audio.played.take(5), [
+      Cue.soon,
+      Cue.down,
+      Cue.soon,
+      Cue.up,
+      Cue.perfect,
+    ]);
+    expect(audio.tones, ToneSet.harp);
   });
 
   testWidgets('erklärt eine gesperrte Kamera', (tester) async {
@@ -178,7 +222,7 @@ void main() {
     expect(command(), 'Hoch!');
     expect(
       audio.played.skip(audio.played.lastIndexOf(Cue.go) + 1),
-      containsAllInOrder([Cue.soon, Cue.soon, Cue.up]),
+      containsAllInOrder([Cue.soon, Cue.up]),
     );
     await source.plank(tester, .4);
     expect(command(), 'Bereit');

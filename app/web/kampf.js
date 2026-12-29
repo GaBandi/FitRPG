@@ -123,7 +123,7 @@ function unlock() {
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
     if (!tone) {
       tone = ctx.createOscillator(); toneGain = ctx.createGain();
-      tone.type = 'triangle'; toneGain.gain.value = 0;
+      toneGain.gain.value = 0;
       tone.connect(toneGain).connect(ctx.destination); tone.start();
       synth?.speak(new SpeechSynthesisUtterance(''));
     }
@@ -134,17 +134,21 @@ for (const type of ['touchend', 'click']) window.addEventListener(type, unlock, 
 function follow(depth, on) {
   if (!tone) return;
   if (on) tone.frequency.setTargetAtTime(560 - 340 * Math.max(0, Math.min(1.1, depth)), ctx.currentTime, 0.03);
-  toneGain.gain.setTargetAtTime(on ? 0.09 : 0, ctx.currentTime, 0.05);
+  toneGain.gain.setTargetAtTime(on ? 0.06 : 0, ctx.currentTime, 0.05);
 }
-/** Flache Liste aus Tonhöhe, Beginn und Dauer je Ton. */
-function play(notes) {
-  if (!ctx) return;
-  for (let i = 0; i < notes.length; i += 3) {
-    const [f, at, dur] = notes.slice(i, i + 3), o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
-    o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + 0.05);
+/** Fertig berechnete Klänge aus der App, ein Kanal mit 44100 Werten je Sekunde. */
+const sounds = new Map();
+function load(name, samples) { sounds.set(name, samples); }
+function play(name) {
+  let sound = sounds.get(name);
+  if (!ctx || !sound) return;
+  if (!(sound instanceof AudioBuffer)) {
+    const buffer = ctx.createBuffer(1, sound.length, 44100);
+    buffer.copyToChannel(sound, 0);
+    sounds.set(name, sound = buffer);
   }
+  const node = ctx.createBufferSource();
+  node.buffer = sound; node.connect(ctx.destination); node.start();
 }
 function say(text) {
   if (!synth) return;
@@ -158,4 +162,4 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && active) { keepAwake(); if (stream) video.play().catch(() => {}); }
 });
 
-window.kampf = { video, view, turn, open, close, begin, end, follow, play, say };
+window.kampf = { video, view, turn, open, close, begin, end, follow, load, play, say };

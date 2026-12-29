@@ -18,6 +18,7 @@ extension type Bridge(JSObject _) implements JSObject {
   external void begin();
   external void end();
   external void follow(double depth, bool on);
-  external void play(JSArray<JSNumber> notes);
+  external void load(String name, JSFloat32Array samples);
+  external void play(String name);
   external void say(String text);
 }

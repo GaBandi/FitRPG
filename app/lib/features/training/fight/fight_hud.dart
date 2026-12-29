@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'camera_stage.dart';
 import 'enemy_art.dart';
 import 'fight_colors.dart';
 import 'fight_session.dart';
@@ -25,6 +26,10 @@ class FightHud extends StatelessWidget {
     this.cheer,
     required this.hurt,
     required this.attack,
+    required this.power,
+    required this.mock,
+    required this.time,
+    required this.aspect,
     required this.heroHurt,
     required this.onClose,
     required this.onTurn,
@@ -40,71 +45,180 @@ class FightHud extends StatelessWidget {
   /// Zuspruch in der Pause, `null` ohne Trainingspartner.
   final Widget? cheer;
   final double hurt, attack, heroHurt;
+
+  /// Wucht des letzten Treffers und Spott über eine, die nicht zählt.
+  final double power, mock;
+
+  /// Kamerazeit in Sekunden. An ihr hängt das Atmen, damit dafür kein eigener
+  /// Takt neben der Erkennung läuft.
+  final double time;
+
+  /// Seitenverhältnis des Kamerabilds.
+  final double aspect;
   final VoidCallback onClose;
   final VoidCallback? onTurn;
   final VoidCallback? onSwitchCamera;
   final VoidCallback onSkipRest;
 
+  /// Beim Aufstellen zählt das große Kamerabild, danach der Gegner.
+  static bool isDuel(FightSession session) =>
+      session.phase != FightPhase.setup &&
+      !(session.phase == FightPhase.rest && session.switched);
+
+  // Die Schrift ist schon für zwei bis drei Meter Abstand gemacht.
   @override
-  Widget build(BuildContext context) {
-    final phase = session.phase;
-    final setup = phase == FightPhase.setup || phase == FightPhase.countdown;
-    // Die Schrift ist schon für zwei bis drei Meter Abstand gemacht.
-    return MediaQuery.withClampedTextScaling(
-      maxScaleFactor: 1.3,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: FightColors.blood.withValues(alpha: heroHurt * .35),
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            stops: [0, .3, .82, 1],
-            colors: [
-              Color(0xE60D0B12),
-              Color(0x000D0B12),
-              Color(0x000D0B12),
-              Color(0xB30D0B12),
-            ],
-          ),
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 1.3,
+    child: isDuel(session)
+        ? LayoutBuilder(builder: (context, box) => _duel(context, box.biggest))
+        : _placing(context),
+  );
+
+  Widget _placing(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        stops: [0, .3, .82, 1],
+        colors: [
+          Color(0xE60D0B12),
+          Color(0x000D0B12),
+          Color(0x000D0B12),
+          Color(0xB30D0B12),
+        ],
+      ),
+    ),
+    child: SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+        child: Column(
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox.square(dimension: 72, child: _art),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _EnemyLife(session: session, name: enemyName),
+                ),
+                const SizedBox(width: 12),
+                if (onTurn != null)
+                  IconButton(
+                    tooltip: 'Handy drehen',
+                    color: FightColors.text,
+                    icon: const Icon(Icons.screen_rotation),
+                    onPressed: onTurn,
+                  ),
+                if (onSwitchCamera != null)
+                  IconButton(
+                    tooltip: 'Kamera wechseln',
+                    color: FightColors.text,
+                    icon: const Icon(Icons.cameraswitch_outlined),
+                    onPressed: onSwitchCamera,
+                  ),
+                _CloseButton(onClose),
+              ],
+            ),
+            Expanded(child: _fitted()),
+            if (session.phase == FightPhase.rest) _HeroBar(session: session),
+          ],
         ),
-        child: SafeArea(
-          bottom: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+      ),
+    ),
+  );
+
+  Widget get _art => EnemyArt(
+    session.enemy.id,
+    hurt: hurt,
+    attack: attack,
+    power: power,
+    mock: mock,
+    breath: time,
+  );
+
+  /// Du gegen den Gegner: Er steht groß neben oder über deinem Kamerabild.
+  Widget _duel(BuildContext context, Size area) {
+    final pad = MediaQuery.paddingOf(context);
+    final picture = CameraStage.duelPicture(area, pad, aspect);
+    final wide = area.width > area.height;
+    const edge = CameraStage.edge;
+    final left = pad.left + edge, right = area.width - pad.right - edge;
+    final top = pad.top + 4;
+    final floor = area.height - pad.bottom - edge - CameraStage.heroHeight;
+    final enemy = wide
+        ? Rect.fromLTRB(left, top + 78, picture.left - edge, floor)
+        : Rect.fromLTWH(
+            left,
+            top,
+            picture.top - top - 4,
+            picture.top - top - 4,
+          );
+    final life = _EnemyLife(session: session, name: enemyName);
+    final clock = _Clock(session: session, onClose: onClose);
+    final call = session.phaseCall;
+    return ColoredBox(
+      color: FightColors.blood.withValues(alpha: heroHurt * .35),
+      child: Stack(
+        children: [
+          Positioned.fromRect(rect: enemy, child: _art),
+          if (wide) ...[
+            Positioned.fromRect(
+              rect: Rect.fromLTRB(left, top, picture.left - edge, enemy.top),
+              child: life,
+            ),
+            Positioned.fromRect(
+              rect: Rect.fromLTRB(picture.left, top, right, picture.top),
+              child: clock,
+            ),
+          ] else
+            Positioned.fromRect(
+              rect: Rect.fromLTRB(enemy.right + 8, top, right, enemy.bottom),
+              child: Column(
+                children: [
+                  SizedBox(height: CameraStage.topHeight, child: clock),
+                  life,
+                ],
+              ),
+            ),
+          Positioned.fromRect(
+            rect: Rect.fromLTRB(
+              wide ? picture.left : left,
+              picture.top,
+              right,
+              floor,
+            ),
             child: Column(
               children: [
-                _EnemyBar(
-                  session: session,
-                  name: enemyName,
-                  hurt: hurt,
-                  attack: attack,
-                  onClose: onClose,
-                  onTurn: setup || session.switched ? onTurn : null,
-                  onSwitchCamera: setup ? onSwitchCamera : null,
-                ),
-                if (session.phaseCall case final call?
-                    when phase == FightPhase.round)
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      call,
-                      style: const TextStyle(
-                        color: FightColors.gold,
-                        fontSize: 28,
-                        fontWeight: FontWeight.w900,
-                        shadows: _shadow,
-                      ),
-                    ),
-                  ),
+                if (call != null && session.phase == FightPhase.round)
+                  _phaseCall(call),
                 Expanded(child: _fitted()),
-                if (!setup) _HeroBar(session: session),
               ],
             ),
           ),
-        ),
+          Positioned(
+            left: left,
+            right: area.width - right,
+            bottom: pad.bottom + edge,
+            child: _HeroBar(session: session),
+          ),
+        ],
       ),
     );
   }
+
+  Widget _phaseCall(String call) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(
+      call,
+      style: const TextStyle(
+        color: FightColors.gold,
+        fontSize: 28,
+        fontWeight: FontWeight.w900,
+        shadows: _shadow,
+      ),
+    ),
+  );
 
   /// Im Querformat ist wenig Höhe, dann wird die Mitte kleiner.
   Widget _fitted() {
@@ -182,127 +296,111 @@ class FightHud extends StatelessWidget {
 
 const _shadow = [Shadow(blurRadius: 12, color: Color(0xCC000000))];
 
-class _EnemyBar extends StatelessWidget {
-  const _EnemyBar({
-    required this.session,
-    required this.name,
-    required this.hurt,
-    required this.attack,
-    required this.onClose,
-    required this.onTurn,
-    required this.onSwitchCamera,
-  });
+class _EnemyLife extends StatelessWidget {
+  const _EnemyLife({required this.session, required this.name});
 
   final FightSession session;
   final String name;
-  final double hurt, attack;
-  final VoidCallback onClose;
-  final VoidCallback? onTurn;
-  final VoidCallback? onSwitchCamera;
 
   @override
   Widget build(BuildContext context) {
     final fight = session.fight;
     final inRound = session.phase == FightPhase.round;
-    final wide = MediaQuery.orientationOf(context) == Orientation.landscape;
-    final art = wide ? 72.0 : 104.0;
     final toAttack = 1 - fight.secondsToAttack / session.enemy.attackEverySec;
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: art,
-          height: art,
-          child: EnemyArt(session.enemy.id, hurt: hurt, attack: attack),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 10),
-              Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: FightColors.text,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  shadows: _shadow,
-                ),
+          height: 34,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              name,
+              style: const TextStyle(
+                color: FightColors.text,
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+                shadows: _shadow,
               ),
-              const SizedBox(height: 6),
-              _Bar(
-                value: fight.enemyLife / fight.enemyMaxLife,
-                color: FightColors.blood,
-                height: 20,
-                label: 'Leben des Gegners',
-              ),
-              const SizedBox(height: 6),
-              _Bar(
-                value: inRound ? toAttack : 0,
-                color: fight.blocking ? FightColors.moss : FightColors.gold,
-                height: 7,
-                label: 'Zeit bis zum Angriff',
-              ),
-            ],
+            ),
           ),
         ),
-        const SizedBox(width: 12),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Row(
-              children: [
-                if (onTurn != null)
-                  IconButton(
-                    tooltip: 'Handy drehen',
-                    color: FightColors.text,
-                    icon: const Icon(Icons.screen_rotation),
-                    onPressed: onTurn,
-                  ),
-                if (onSwitchCamera != null)
-                  IconButton(
-                    tooltip: 'Kamera wechseln',
-                    color: FightColors.text,
-                    icon: const Icon(Icons.cameraswitch_outlined),
-                    onPressed: onSwitchCamera,
-                  ),
-                IconButton(
-                  tooltip: 'Rückzug',
-                  color: FightColors.text,
-                  icon: const Icon(Icons.close),
-                  onPressed: onClose,
-                ),
-              ],
-            ),
-            if (inRound)
-              Text(
-                '${fight.roundSecondsLeft.ceil()}',
-                style: TextStyle(
-                  color: FightColors.text,
-                  fontSize: wide ? 36 : 48,
-                  height: 1,
-                  fontWeight: FontWeight.w800,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                  shadows: _shadow,
-                ),
-              ),
-            if (inRound)
-              Text(
-                'Runde ${session.roundNumber}/${session.enemy.rounds.length}',
-                style: const TextStyle(
-                  color: FightColors.muted,
-                  fontSize: 14,
-                  shadows: _shadow,
-                ),
-              ),
-          ],
+        _Bar(
+          value: fight.enemyLife / fight.enemyMaxLife,
+          color: FightColors.blood,
+          height: 20,
+          label: 'Leben des Gegners',
+        ),
+        const SizedBox(height: 6),
+        _Bar(
+          value: inRound ? toAttack : 0,
+          color: fight.blocking ? FightColors.moss : FightColors.gold,
+          height: 7,
+          label: 'Zeit bis zum Angriff',
         ),
       ],
     );
   }
+}
+
+/// Runde und Restzeit, daneben der Rückzug.
+class _Clock extends StatelessWidget {
+  const _Clock({required this.session, required this.onClose});
+
+  final FightSession session;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: session.phase != FightPhase.round
+            ? const SizedBox()
+            : FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  children: [
+                    Text(
+                      '${session.fight.roundSecondsLeft.ceil()}',
+                      style: const TextStyle(
+                        color: FightColors.text,
+                        fontSize: 40,
+                        height: 1,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      'Runde ${session.roundNumber}/${session.enemy.rounds.length}',
+                      style: const TextStyle(
+                        color: FightColors.muted,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+      ),
+      _CloseButton(onClose),
+    ],
+  );
+}
+
+class _CloseButton extends StatelessWidget {
+  const _CloseButton(this.onPressed);
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: 'Rückzug',
+    color: FightColors.text,
+    icon: const Icon(Icons.close),
+    onPressed: onPressed,
+  );
 }
 
 class _HeroBar extends StatelessWidget {

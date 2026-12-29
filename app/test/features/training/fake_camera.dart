@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fitness_rpg/features/training/audio/coach_audio.dart';
+import 'package:fitness_rpg/features/training/audio/tones.dart';
 import 'package:fitness_rpg/features/training/camera/pose_source.dart';
 import 'package:fitness_rpg/features/training/motion/pose.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,10 +51,11 @@ class FakeAudio implements CoachAudio {
   final said = <String>[];
   final played = <Cue>[];
   double? tone;
+  ToneSet? tones;
   bool stopped = false;
 
   @override
-  Future<void> start() async {}
+  Future<void> start(ToneSet set) async => tones = set;
   @override
   void follow(double depth, {required bool active}) =>
       tone = active ? depth : null;

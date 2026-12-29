@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../core/save_store.dart';
+import 'audio/tones.dart';
 import 'motion/exercise.dart';
 
 /// Einstufung, bis es den Einstiegstest gibt. [share] ist der Anteil der
@@ -22,11 +23,13 @@ class TrainingSettings {
     this.intensity = Intensity.normal,
     this.exercise = const Squat(),
     this.cameraId,
+    this.tones = ToneSet.drum,
   });
 
   final Intensity intensity;
   final Exercise exercise;
   final String? cameraId;
+  final ToneSet tones;
 }
 
 class TrainingSettingsController extends AsyncNotifier<TrainingSettings> {
@@ -43,6 +46,7 @@ class TrainingSettingsController extends AsyncNotifier<TrainingSettings> {
         orElse: () => const Squat(),
       ),
       cameraId: data['camera'] as String?,
+      tones: ToneSet.values.asNameMap()[data['tones']] ?? ToneSet.drum,
     );
   }
 
@@ -50,12 +54,14 @@ class TrainingSettingsController extends AsyncNotifier<TrainingSettings> {
     Intensity? intensity,
     Exercise? exercise,
     String? cameraId,
+    ToneSet? tones,
   }) async {
     final old = await future;
     final next = TrainingSettings(
       intensity: intensity ?? old.intensity,
       exercise: exercise ?? old.exercise,
       cameraId: cameraId ?? old.cameraId,
+      tones: tones ?? old.tones,
     );
     state = AsyncData(next);
     await ref
@@ -68,6 +74,7 @@ class TrainingSettingsController extends AsyncNotifier<TrainingSettings> {
               'intensity': next.intensity.name,
               'exercise': next.exercise.id,
               'camera': next.cameraId,
+              'tones': next.tones.name,
             },
           ),
         );

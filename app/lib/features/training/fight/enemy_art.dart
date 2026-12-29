@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'fight_colors.dart';
 import 'fight_painters.dart';
 
 const _folder = 'assets/enemies/';
@@ -21,7 +22,8 @@ final enemyImagesProvider = FutureProvider<Map<String, String>>((ref) async {
 
 /// Ein Gegner: sein Bild aus `assets/enemies/`, sonst eine Zeichnung.
 ///
-/// [hurt] und [attack] laufen nach einem Ereignis von 1 auf 0 zurück.
+/// Alle Bewegungen entstehen aus dem einen Bild. [hurt], [attack] und [mock]
+/// laufen nach einem Ereignis von 1 auf 0 zurück.
 class EnemyArt extends ConsumerWidget {
   const EnemyArt(
     this.id, {
@@ -29,17 +31,67 @@ class EnemyArt extends ConsumerWidget {
     this.hurt = 0,
     this.attack = 0,
     this.beaten = false,
+    this.power = .5,
+    this.mock = 0,
+    this.breath,
   });
 
   final String id;
   final double hurt, attack;
+
+  /// Wucht des Treffers von 0 bis 1.
+  final double power;
+
+  /// Spott über eine Wiederholung, die nicht zählt.
+  final double mock;
+
+  /// Uhr in Sekunden fürs Atmen, `null` lässt den Gegner stillstehen.
+  final double? breath;
   final bool beaten;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final images = ref.watch(enemyImagesProvider).value ?? const {};
+    final figure = _figure(ref.watch(enemyImagesProvider).value ?? const {});
+    final breath = this.breath;
+    if (breath == null) return figure;
+    // Langsam wie ruhiger Atem: ein Zug dauert gut drei Sekunden.
+    final air = sin(breath * 2 * pi / 3.2);
+    final wag = sin(mock * pi * 6) * mock;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (hurt > 0)
+          CustomPaint(
+            painter: _ImpactPainter(hurt: hurt, power: power),
+          ),
+        FractionalTranslation(
+          translation: Offset(
+            -.14 * power * hurt,
+            -.07 * (sin(mock * pi * 3) * mock).abs(),
+          ),
+          child: Transform(
+            alignment: Alignment.bottomCenter,
+            transform:
+                Matrix4.rotationZ(
+                  .025 * sin(breath * 2 * pi / 6.4) +
+                      .13 * wag -
+                      .22 * power * hurt,
+                )..multiply(
+                  Matrix4.diagonal3Values(1 - .02 * air, 1 + .045 * air, 1),
+                ),
+            // Der helle Rand muss so nur bei neuem Aussehen neu entstehen.
+            child: RepaintBoundary(child: figure),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _figure(Map<String, String> images) {
     final fallen = beaten ? images['${id}_besiegt'] : null;
-    final path = fallen ?? images[id];
+    // Ein eigenes Trefferbild ist möglich, aber nicht nötig.
+    final hit = hurt > .15 ? images['${id}_treffer'] : null;
+    final path = fallen ?? hit ?? images[id];
     if (path == null) {
       return _RimLight(
         CustomPaint(
@@ -81,6 +133,43 @@ class EnemyArt extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Zacken hinter dem Gegner, größer bei mehr Wucht.
+class _ImpactPainter extends CustomPainter {
+  const _ImpactPainter({required this.hurt, required this.power});
+
+  final double hurt, power;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final reach = size.shortestSide * (.42 + .2 * power) * (1.25 - .35 * hurt);
+    final count = 8 + (power * 6).round();
+    final path = Path();
+    for (var i = 0; i < count * 2; i++) {
+      final angle = pi * i / count;
+      final r = i.isEven ? reach : reach * .55;
+      final o = Offset(cos(angle), sin(angle)) * r;
+      i == 0 ? path.moveTo(o.dx, o.dy) : path.lineTo(o.dx, o.dy);
+    }
+    canvas
+      ..save()
+      ..translate(size.width / 2, size.height * .55)
+      ..drawPath(
+        path..close(),
+        Paint()
+          ..color = Color.lerp(
+            FightColors.text,
+            FightColors.gold,
+            power,
+          )!.withValues(alpha: min(1, hurt * 1.8)),
+      )
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_ImpactPainter old) =>
+      old.hurt != hurt || old.power != power;
 }
 
 /// Heller Rand und fahler Schein, damit schwarze Konturen und dunkle Kleidung
