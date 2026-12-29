@@ -13,7 +13,9 @@ permissions:
 
 concurrency:
   group: app-${{ github.ref }}
-  cancel-in-progress: true
+  # Auf main läuft ein begonnener iPhone-Build zu Ende, auch wenn schon der
+  # nächste Merge kommt. Danach folgt nur der neueste wartende Stand.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   FLUTTER_VERSION: 3.50.4
