@@ -183,4 +183,22 @@ void main() {
     expect(source.degrees, 0);
     expect(find.byTooltip('Handy drehen'), findsNothing);
   });
+
+  testWidgets('passt auf kleine Bildschirme mit großer Schrift', (
+    tester,
+  ) async {
+    await openFight(tester);
+    tester.view.physicalSize = const Size(375 * 2, 667 * 2);
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    source.show(null);
+    await tester.pump();
+    await tester.tap(find.byTooltip('Handy drehen'));
+    source.show(null);
+    await tester.pump();
+    expect(find.text('Aufstellen'), findsOneWidget);
+    await stand(tester, 40);
+    expect(find.text('Pause vor Runde 2'), findsOneWidget);
+  });
 }
