@@ -150,7 +150,7 @@ class _Fire extends StatelessWidget {
                         backgroundColor: days == shown ? ComicColors.lit : null,
                         side: days == shown
                             ? const BorderSide(
-                                color: ComicColors.yellow,
+                                color: ComicColors.ember,
                                 width: 2,
                               )
                             : null,

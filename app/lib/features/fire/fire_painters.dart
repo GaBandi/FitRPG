@@ -5,11 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/comic.dart';
 
 const _flameRed = Color(0xFFC2402B);
-const _flameOrange = Color(0xFFE9812F);
+const _flameOrange = ComicColors.ember;
 const _flameCore = Color(0xFFFFE2A0);
 const _wood = Color(0xFF6A4630);
-const _stone = Color(0xFF5B5468);
-const _ash = Color(0xFF38324A);
+const _stone = Color(0xFF6B707C);
+const _ash = Color(0xFF3A3E48);
 
 /// Das Feuer im Gym. [stage] geht von 0 (Funke) bis 3 (Leuchtfeuer), ohne
 /// Stufe liegt nur kalte Asche da.

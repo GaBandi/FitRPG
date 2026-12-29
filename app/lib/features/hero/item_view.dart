@@ -22,8 +22,7 @@ class ItemIcon extends StatelessWidget {
     height: 60,
     decoration: BoxDecoration(
       color: ComicColors.rarity(item.rarity),
-      border: Border.all(color: ComicColors.ink, width: 2.5),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(16),
     ),
     padding: const EdgeInsets.all(3),
     child: Art('item_${item.id}', icon: slotIcon(item.slot)),

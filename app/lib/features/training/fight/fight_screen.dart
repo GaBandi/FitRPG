@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/comic.dart';
 import '../audio/coach_audio.dart';
 import '../audio/tone_picker.dart';
 import '../camera/pose_source.dart';
@@ -360,6 +361,8 @@ class _FightScreenState extends ConsumerState<FightScreen>
   Widget build(BuildContext context) {
     return Theme(
       data: ThemeData(
+        fontFamily: 'Barlow',
+        filledButtonTheme: comicTheme().filledButtonTheme,
         colorScheme: ColorScheme.fromSeed(
           seedColor: FightColors.moss,
           brightness: Brightness.dark,

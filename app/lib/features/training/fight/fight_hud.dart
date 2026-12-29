@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/comic.dart';
+import '../../../core/shield.dart';
 import 'camera_stage.dart';
 import 'enemy_art.dart';
 import 'fight_colors.dart';
@@ -85,10 +87,10 @@ class FightHud extends StatelessWidget {
         end: Alignment.bottomCenter,
         stops: [0, .3, .82, 1],
         colors: [
-          Color(0xE60D0B12),
-          Color(0x000D0B12),
-          Color(0x000D0B12),
-          Color(0xB30D0B12),
+          Color(0xE6101114),
+          Color(0x00101114),
+          Color(0x00101114),
+          Color(0xB3101114),
         ],
       ),
     ),
@@ -236,9 +238,10 @@ class FightHud extends StatelessWidget {
     child: Text(
       call,
       style: const TextStyle(
+        fontFamily: displayFont,
         color: FightColors.gold,
         fontSize: 28,
-        fontWeight: FontWeight.w900,
+        fontWeight: FontWeight.w800,
         shadows: _shadow,
       ),
     ),
@@ -342,8 +345,9 @@ class _EnemyLife extends StatelessWidget {
             child: Text(
               name,
               style: const TextStyle(
+                fontFamily: displayFont,
                 color: FightColors.text,
-                fontSize: 24,
+                fontSize: 28,
                 fontWeight: FontWeight.w800,
                 shadows: _shadow,
               ),
@@ -389,8 +393,9 @@ class _Clock extends StatelessWidget {
                     Text(
                       '${session.fight.roundSecondsLeft.ceil()}',
                       style: const TextStyle(
+                        fontFamily: displayFont,
                         color: FightColors.text,
-                        fontSize: 40,
+                        fontSize: 48,
                         height: 1,
                         fontWeight: FontWeight.w800,
                         fontFeatures: [FontFeature.tabularFigures()],
@@ -439,17 +444,19 @@ class _HeroBar extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Text(
-          '${session.reps.length}',
-          style: const TextStyle(
-            color: FightColors.text,
-            fontSize: 56,
-            height: 1,
-            fontWeight: FontWeight.w800,
-            shadows: _shadow,
+        ShieldBadge(
+          child: Text(
+            '${session.reps.length}',
+            style: const TextStyle(
+              fontFamily: displayFont,
+              color: FightColors.text,
+              fontSize: 48,
+              height: 1,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -457,9 +464,11 @@ class _HeroBar extends StatelessWidget {
               Text(
                 combo > 0 ? 'Kombo +$combo %' : session.exercise.plural,
                 style: TextStyle(
-                  color: combo > 0 ? FightColors.gold : FightColors.text,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
+                  fontFamily: displayFont,
+                  color: combo > 0 ? FightColors.up : FightColors.text,
+                  fontSize: 24,
+                  height: 1.1,
+                  fontWeight: FontWeight.w800,
                   shadows: _shadow,
                 ),
               ),
@@ -503,8 +512,8 @@ class _Bar extends StatelessWidget {
         alignment: Alignment.centerLeft,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: const Color(0xB3000000),
-          borderRadius: BorderRadius.circular(height / 2),
+          color: const Color(0xCC0B0C0E),
+          borderRadius: BorderRadius.circular(6),
         ),
         child: AnimatedFractionallySizedBox(
           duration: const Duration(milliseconds: 180),
@@ -512,8 +521,15 @@ class _Bar extends StatelessWidget {
           heightFactor: 1,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(height / 2),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color.lerp(color, FightColors.text, .18)!,
+                  Color.lerp(color, FightColors.night, .18)!,
+                ],
+              ),
+              borderRadius: BorderRadius.circular(6),
             ),
           ),
         ),
@@ -532,15 +548,19 @@ class _Card extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
     decoration: BoxDecoration(
       color: FightColors.night.withValues(alpha: .88),
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: FightColors.line),
+      borderRadius: BorderRadius.circular(22),
     ),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           title,
-          style: const TextStyle(color: FightColors.gold, fontSize: 18),
+          style: const TextStyle(
+            fontFamily: displayFont,
+            color: FightColors.up,
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+          ),
         ),
         const SizedBox(height: 4),
         Text(
@@ -571,16 +591,18 @@ class _BigNumber extends StatelessWidget {
       Text(
         '$number',
         style: const TextStyle(
+          fontFamily: displayFont,
           color: FightColors.gold,
-          fontSize: 150,
+          fontSize: 170,
           height: 1,
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w800,
           shadows: _shadow,
         ),
       ),
       Text(
         caption,
         style: const TextStyle(
+          fontFamily: displayFont,
           color: FightColors.text,
           fontSize: 24,
           fontWeight: FontWeight.w700,
@@ -610,10 +632,11 @@ class _FlashText extends StatelessWidget {
           child: Text(
             flash.title,
             style: TextStyle(
+              fontFamily: displayFont,
               color: flash.color,
-              fontSize: 68,
+              fontSize: 78,
               height: 1.1,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w800,
               shadows: _shadow,
             ),
           ),

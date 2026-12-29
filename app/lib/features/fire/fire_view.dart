@@ -31,7 +31,6 @@ class FirePanel extends StatelessWidget {
     final fire = journey.fire, text = Theme.of(context).textTheme;
     final chosen = fire.goal != null;
     return ComicPanel(
-      color: ComicColors.amber,
       padding: const EdgeInsets.all(12),
       onTap: () => unawaited(
         Navigator.of(context)
@@ -120,7 +119,7 @@ class WeekDots extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: on ? ComicColors.yellow : ComicColors.ink,
+                  color: on ? ComicColors.ember : ComicColors.ink,
                   border: Border.all(
                     color: i == now ? ComicColors.text : ComicColors.line,
                     width: 2,

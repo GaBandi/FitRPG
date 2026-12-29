@@ -434,7 +434,7 @@ class WaitingList extends ConsumerWidget {
                 child: Row(
                   children: [
                     SizedBox.square(
-                      dimension: 64,
+                      dimension: 84,
                       child: EnemyArt(fight.enemy),
                     ),
                     const SizedBox(width: 12),
@@ -442,9 +442,13 @@ class WaitingList extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          const Eyebrow(
+                            'Kampf wartet',
+                            color: ComicColors.ember,
+                          ),
                           Text(
                             content.name('enemies', fight.enemy),
-                            style: text.titleMedium,
+                            style: text.titleLarge,
                           ),
                           Text(
                             [
@@ -457,7 +461,7 @@ class WaitingList extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_right),
+                    const _FightBadge(),
                   ],
                 ),
               ),
@@ -482,4 +486,47 @@ class WaitingList extends ConsumerWidget {
       reward,
     );
   }
+}
+
+/// Glühender Knopf neben einem offenen Kampf.
+class _FightBadge extends StatelessWidget {
+  const _FightBadge();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 50,
+    height: 50,
+    decoration: BoxDecoration(
+      gradient: emberGradient,
+      borderRadius: BorderRadius.circular(16),
+    ),
+    padding: const EdgeInsets.all(12),
+    child: const CustomPaint(painter: _SwordPainter()),
+  );
+}
+
+class _SwordPainter extends CustomPainter {
+  const _SwordPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.shortestSide;
+    canvas.drawPath(
+      Path()
+        ..moveTo(s * .96, s * .04)
+        ..lineTo(s * .34, s * .66)
+        ..moveTo(s * .12, s * .46)
+        ..lineTo(s * .54, s * .88)
+        ..moveTo(s * .28, s * .72)
+        ..lineTo(s * .06, s * .94),
+      Paint()
+        ..color = ComicColors.ink
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = s * .13,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SwordPainter old) => false;
 }
