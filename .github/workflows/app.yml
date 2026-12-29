@@ -49,8 +49,9 @@ jobs:
 
   iphone:
     name: iPhone-App bauen
-    runs-on: macos-26
-    timeout-minutes: 40
+    # Intel-Mac: die Apple-Silicon-Macs bei GitHub sind oft stundenlang belegt.
+    runs-on: macos-26-intel
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
       - name: Flutter installieren
