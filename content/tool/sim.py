@@ -28,11 +28,11 @@ def damage(sec,g,share,equipPct=0,comboPct=0,weak=False):
 
 # ---- Spielermodell: Ausdauer in Sekunden sauberer Bewegung je Übung ----
 PROFILES={ # Kraftreserve Kniebeuge/Liegestütz (s), Sek. je Wdh., Umfang, Haltung, Schritte/Tag
- 'Sehr schwach': dict(E=(18,12),sec=3.0,rom=.80,post=.80,steps=2500),
- 'Einsteiger':   dict(E=(30,18),sec=3.2,rom=.85,post=.85,steps=5000),
- 'Durchschnitt': dict(E=(50,30),sec=3.5,rom=.90,post=.88,steps=7000),
- 'Stark':        dict(E=(90,60),sec=4.5,rom=.95,post=.92,steps=9000),
- 'Sehr stark':   dict(E=(150,100),sec=5.5,rom=.97,post=.95,steps=12000)}
+ 'Sehr schwach': dict(E=(18,12),sec=3.0,rom=.92,post=.92,steps=2500),
+ 'Einsteiger':   dict(E=(30,18),sec=3.2,rom=.94,post=.94,steps=5000),
+ 'Durchschnitt': dict(E=(50,30),sec=3.5,rom=.96,post=.95,steps=7000),
+ 'Stark':        dict(E=(90,60),sec=4.5,rom=.98,post=.97,steps=9000),
+ 'Sehr stark':   dict(E=(150,100),sec=5.5,rom=.98,post=.98,steps=12000)}
 EX=('squat','pushup')
 def person(p,rng):
     """keine zwei Menschen sind gleich: Ausdauer ±20 %, Tempo ±0,4 s, Ausführung ±4 Punkte"""
@@ -172,7 +172,8 @@ if __name__=='__main__':
     for n in('Sehr schwach','Durchschnitt','Sehr stark'): stats(n,PROFILES[n],N,'squat')
     print('-- gleicher Körper wie Durchschnitt, anderer Stil')
     d=PROFILES['Durchschnitt']
-    stats('langsam und sauber',dict(d,sec=5.5,rom=.95,post=.92),N);stats('normal (3 s)',dict(d,sec=3.0),N);stats('schnell und flach',dict(d,sec=1.2,rom=.7,post=.7),N)
+    stats('langsam und sauber',dict(d,sec=5.5),N);stats('zügig (2 s)',dict(d,sec=2.0),N);stats('schnell (1,1 s)',dict(d,sec=1.1),N);stats('schnell und flach',dict(d,sec=1.2,rom=.7,post=.7),N)
+    print('-- schwach und unsauber: hilft die Regel nach dem Rückzug?');stats('Sehr schwach unsauber',dict(PROFILES['Sehr schwach'],rom=.8,post=.8),N)
     print('-- Ergebnis des Einstiegstests (Anteil der 40 s in Bewegung)')
     for n,p in PROFILES.items():
         t=[test(p,random.Random(i)) for i in range(200)];print(f"{n:22} Einstufung Kniebeuge {sum(x['squat'] for x in t)/200:.2f}  Liegestütz {sum(x['pushup'] for x in t)/200:.2f}")

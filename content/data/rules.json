@@ -8,13 +8,13 @@
     "tiers": [
       {"id": "perfect", "min": 90},
       {"id": "strong", "min": 75},
-      {"id": "good", "min": 60},
+      {"id": "good", "min": 70},
       {"id": "hit", "min": 0}
     ]
   },
   "damage": {"base": 4, "maxCountedSec": 6, "weaknessFactor": 1.2, "equipmentCapPct": 50},
   "combo": {
-    "minGrade": 60,
+    "minGrade": 70,
     "pctPerControlledSec": 1.0,
     "maxPct": 50,
     "keepOnMistake": 0.5,

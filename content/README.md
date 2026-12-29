@@ -46,4 +46,4 @@ dart test
 python3 tool/sim.py 1000
 ```
 
-Die Simulation spielt die ganze Reise mit fünf angenommenen Fitnessprofilen durch. Die Profile sind Schätzungen und keine Messdaten. Sobald es echte Aufnahmen gibt, sollten sie ersetzt werden. `sim.py` bildet die Regeln noch einmal in Python nach: Wer Formeln in `lib/` ändert, muss sie dort mitändern.
+Die Simulation spielt die ganze Reise mit fünf angenommenen Fitnessprofilen durch. Umfang und Haltung der Profile orientieren sich an den ersten Messungen des Kamera-Prototyps (sieben Videos), die Ausdauer ist geschätzt. `sim.py` bildet die Regeln noch einmal in Python nach: Wer Formeln in `lib/` ändert, muss sie dort mitändern.
