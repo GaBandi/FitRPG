@@ -81,7 +81,7 @@ class RepTracker {
   double _top;
   double? _armSince, _lastGood, _badSince;
   double _rest = 0;
-  var _smooth = _Smoother();
+  var _smooth = Smoother();
   List<RepFrame> _history = [];
   _Rep? _rep;
 
@@ -224,7 +224,7 @@ class RepTracker {
     state = TrackerState.searching;
     p = 0;
     _armSince = _lastGood = _badSince = null;
-    _smooth = _Smoother();
+    _smooth = Smoother();
     _history = [];
     _rep = null;
   }
@@ -241,7 +241,7 @@ class _Rep {
 
 /// Glättet Zittern und schaltet sich bei schneller Bewegung selbst ab
 /// (One-Euro-Filter).
-class _Smoother {
+class Smoother {
   double? _x;
   double _dx = 0, _t = 0;
 
