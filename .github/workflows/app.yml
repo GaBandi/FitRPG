@@ -60,7 +60,8 @@ jobs:
           git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
       - run: flutter pub get --enforce-lockfile
-      - run: dart run tool/fetch_pose_model.dart
+      # Ohne "run": Das baut sonst MediaPipe für den Mac selbst, und das gibt es für Intel nicht.
+      - run: dart tool/fetch_pose_model.dart
       # Ohne Signatur. Unterschrieben wird beim Installieren mit dem eigenen Apple-Account.
       - run: flutter build ios --release --no-codesign --build-number "$GITHUB_RUN_NUMBER"
       - name: Als IPA verpacken
