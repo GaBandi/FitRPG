@@ -37,5 +37,19 @@
   "partner": {"levelAtFights": [0, 10, 25]},
   "fightsPerDay": 4,
   "heroMode": {"unlockShareAtLeast": 0.9, "extraRoundSec": 10, "enemyLifeFactor": 1.45, "goldFactor": 1.25},
+  "weekFire": {
+    "goals": [2, 3, 4],
+    "stepsPerDay": 6000,
+    "stretchDaysPerWeek": 1,
+    "startLogs": 1,
+    "maxLogs": 2,
+    "logEveryWeeks": 4,
+    "stages": [
+      {"id": "spark", "fromWeek": 1, "goldPct": 0},
+      {"id": "flame", "fromWeek": 3, "goldPct": 5},
+      {"id": "campfire", "fromWeek": 6, "goldPct": 10},
+      {"id": "beacon", "fromWeek": 12, "goldPct": 15}
+    ]
+  },
   "loot": {"skipOwnedItems": true, "guaranteedAfterWinsWithoutItem": 3}
 }

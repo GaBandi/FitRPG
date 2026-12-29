@@ -120,6 +120,36 @@ void main() {
     expect(journey.fights, hasLength(2));
   });
 
+  test('Schritte vom Sonntag retten die Woche noch am Montag', () async {
+    now = DateTime(2026, 6, 8, 8);
+    var app = open();
+    await app.read(stepsProvider.future);
+    await app.read(worldProvider.notifier).setWeekGoal(2);
+    source.walk(DateTime(2026, 6, 9, 9), 6000);
+    now = DateTime(2026, 6, 14, 10);
+    await app.read(stepsProvider.notifier).refresh();
+    await settle();
+    expect(app.read(worldProvider).value!.fire.activeDays('2026-06-14'), 1);
+    app.dispose();
+
+    // Sonntagabend gelaufen, Montag geöffnet, der erste Abgleich scheitert.
+    source.walk(DateTime(2026, 6, 14, 18), 6000);
+    now = DateTime(2026, 6, 15, 9);
+    source.failure = Exception('gesperrt');
+    app = open();
+    await app.read(stepsProvider.future);
+    await settle();
+    expect(app.read(worldProvider).value!.fire.isDue('2026-06-15'), isTrue);
+
+    source.failure = null;
+    await app.read(stepsProvider.notifier).refresh();
+    await settle();
+    final journey = app.read(worldProvider).value!;
+    expect(journey.fire.streak, 1);
+    expect(journey.fire.isDue('2026-06-15'), isFalse);
+    expect(journey.chests.values, ['wochentruhe_2']);
+  });
+
   test('Sicherung stellt das Abenteuer wieder her', () async {
     source.walk(DateTime(2026, 6, 10, 9), 1000);
     final app = open();

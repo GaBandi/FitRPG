@@ -192,7 +192,10 @@
     "muehltruhe": {"gold": [20, 35], "item": "gluecksmuenze"},
     "kapellentruhe": {"gold": [30, 50], "item": "metronom"},
     "hoehlentruhe": {"gold": [30, 50], "item": "hammer_der_tiefe"},
-    "geldbeutel": {"gold": [6, 14]}
+    "geldbeutel": {"gold": [6, 14]},
+    "wochentruhe_2": {"gold": [16, 24]},
+    "wochentruhe_3": {"gold": [26, 34]},
+    "wochentruhe_4": {"gold": [36, 44]}
   },
   "shops": {
     "dorfladen": ["lederwams", "filzschuhe", "holzaxt", "jagdspeer", "kraeuteramulett"],
