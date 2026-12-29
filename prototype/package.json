@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "setup": "node scripts/setup.mjs",
+    "tones": "node scripts/tones.mjs",
     "test": "node --test tests/*.test.js",
     "start": "npx --yes http-server@14 . -p 8080 -c-1"
   }

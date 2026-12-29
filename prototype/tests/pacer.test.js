@@ -14,11 +14,11 @@ function player() {
     }
   } };
 }
-test('Takt kündigt jeden Wechsel zweimal an, bevor er kommt', () => {
+test('Takt kündigt jeden Wechsel an, bevor er kommt', () => {
   const { pacer, cues, play } = player();
   for (const [until, start, pace] of [[500, null, 'ready'], [1500, null, 'soonDown'], [2500, 2000, 'down'], [4000, 2000, 'soonUp'], [5000, 2000, 'up'], [7100, 2000, 'ready']]) { play(until, start); assert.equal(pacer.pace, pace); }
   play(9000, 2000);
-  assert.deepEqual(cues, [[1000, 'soon'], [1500, 'soon'], [2000, 'down'], [3500, 'soon'], [4000, 'soon'], [4500, 'up'], [7600, 'soon'], [8100, 'soon'], [8600, 'down']]);
+  assert.deepEqual(cues, [[1500, 'soon'], [2000, 'down'], [4000, 'soon'], [4500, 'up'], [8100, 'soon'], [8600, 'down']]);
 });
 test('Wer früher oder später losgeht, nimmt den Takt mit', () => {
   const a = player(); a.play(3000, 600); assert.ok(Math.abs(a.pacer.start - 600) < 5); a.play(3200, 600); assert.equal(a.pacer.pace, 'up');

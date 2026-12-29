@@ -26,6 +26,7 @@ Dort läuft er in jedem aktuellen Browser ohne Konto. Die Seite lädt nichts von
 | `core/stretches.js` | Messung, Schwellen und Texte je Dehnübung |
 | `core/hold.js` | ruhiges Halten, Seitenwechsel, Atemvorgabe |
 | `core/scoring.js` | Note, Schaden, Kombo |
+| `core/tones.js` | Klänge in drei Klangfarben, `npm run tones` schreibt sie als WAV-Dateien |
 | `core/pacer.js` | Takt: kündigt Runter und Hoch vorher an, ohne Einfluss auf die Note |
 | `core/demo.js` | künstlicher Körper für Menü und Tests |
 | `view.js` | Bildlage: dreht Kamerabild und Oberfläche bei gesperrter Bildschirmdrehung |

@@ -39,6 +39,7 @@ button,select,.file{font:inherit;color:inherit;min-height:48px;border-radius:6px
 .choices b{font-size:22px;font-weight:800;line-height:1.15}
 .choices span{opacity:.75}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pair .plain{align-self:end;padding:0 12px}
 .field{display:grid;gap:4px}.field label{font-weight:700}
 details{border-top:1px solid #ffffff2e;padding-top:12px}
 summary{cursor:pointer;font-weight:700;min-height:32px}
