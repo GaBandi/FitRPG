@@ -64,8 +64,19 @@ class Fitness {
   Json toJson() => {'tested': tested, 'share': share, 'variant': variant};
 }
 
-/// Was ein Kampf oder eine Truhe eingebracht hat.
-typedef Reward = ({int xp, int gold, List<String> items, int? newLevel});
+/// Was ein Sieg an Freundschaft gebracht hat.
+typedef FriendGain = ({String enemy, int points, int total, bool movedIn});
+
+/// Was ein Kampf oder eine Truhe eingebracht hat. [partnerLevel] ist die neue
+/// Stufe des Trainingspartners, falls er gerade aufgestiegen ist.
+typedef Reward = ({
+  int xp,
+  int gold,
+  List<String> items,
+  int? newLevel,
+  FriendGain? friend,
+  int? partnerLevel,
+});
 
 typedef Destination = ({Json route, String place, int steps, bool locked});
 
@@ -112,7 +123,17 @@ class Journey {
         winsWithoutItem = j['winsWithoutItem'] as int,
         fightDay = j['fightDay'] as String?,
         fightsToday = j['fightsToday'] as int,
-        _counter = j['counter'] as int;
+        partnerFights = {
+          ...?(j['partnerFights'] as Json?)?.cast<String, int>()
+        },
+        partner = j['partner'] as String?,
+        _counter = j['counter'] as int {
+    if (j['friendship'] case final Json saved) {
+      friendship = saved.cast<String, int>();
+    } else {
+      _creditOldWins();
+    }
+  }
 
   static Set<String> _set(Object? list) => {...(list! as List).cast<String>()};
 
@@ -137,6 +158,9 @@ class Journey {
         'winsWithoutItem': winsWithoutItem,
         'fightDay': fightDay,
         'fightsToday': fightsToday,
+        'friendship': friendship,
+        'partnerFights': partnerFights,
+        'partner': partner,
         'counter': _counter,
       };
 
@@ -182,6 +206,15 @@ class Journey {
   int winsWithoutItem = 0;
   String? fightDay;
   int fightsToday = 0;
+
+  /// Freundschaftspunkte je Gegner. Mit [pointsToMoveIn] zieht er ins Gym ein.
+  Map<String, int> friendship = {};
+
+  /// Gemeinsame Kämpfe je Trainingspartner.
+  Map<String, int> partnerFights = {};
+
+  /// Der gewählte Trainingspartner. Nur einer ist aktiv.
+  String? partner;
   int _counter = 0;
 
   // --- Nachschlagen -------------------------------------------------------
@@ -195,7 +228,14 @@ class Journey {
 
   int get level => rules.levelForXp(xp);
   List<Item> get gear => [for (final id in equipped.values) content.items[id]!];
-  double get maxLife => rules.maxLife(level, gear);
+
+  /// Alles, was gerade einen Bonus gibt: Ausrüstung und Trainingspartner.
+  List<Item> get boosts => [
+        ...gear,
+        if (partner case final id?)
+          Item.partner(content.enemies[id]!, partnerLevel(id)),
+      ];
+  double get maxLife => rules.maxLife(level, boosts);
 
   /// Erfahrung im aktuellen Level und bis zum nächsten, `null` auf dem höchsten.
   ({int have, int need})? get levelProgress {
@@ -230,7 +270,7 @@ class Journey {
     return (((t.forward ? steps - t.at : t.at) / _stride) - 1e-6).ceil();
   }
 
-  double get _stride => rules.distance(1, gear);
+  double get _stride => rules.distance(1, boosts);
 
   /// Der Wächter dieses Orts steht noch im Weg.
   bool get gateClosed =>
@@ -367,8 +407,7 @@ class Journey {
       // Schon im Laden gekauft: Dafür liegt der halbe Preis in der Truhe.
       _gain(id) ? items.add(id) : found += content.items[id]!.price ~/ 2;
     }
-    gold += found;
-    return (xp: 0, gold: found, items: items, newLevel: null);
+    return _reward(0, found, items);
   }
 
   /// Läden, die gerade erreichbar sind. Ein Händler vom Wegrand bleibt an
@@ -473,6 +512,84 @@ class Journey {
             (rule['minDaysBetween'] as int);
   }
 
+  // --- Gym und Trainingspartner -------------------------------------------
+
+  Json get _friendRules => content.rules['friendship'] as Json;
+
+  int get pointsToMoveIn => _friendRules['movesInAt'] as int;
+
+  int friendPoints(String enemy) => friendship[enemy] ?? 0;
+
+  bool isFriend(String enemy) => friendPoints(enemy) >= pointsToMoveIn;
+
+  /// Alle Monster, die im Gym wohnen.
+  List<Enemy> get friends => [
+        for (final e in content.enemies.values)
+          if (isFriend(e.id)) e,
+      ];
+
+  /// Dieses Monster ist schon einmal aufgetaucht.
+  bool hasMet(String enemy) =>
+      friendPoints(enemy) > 0 || fights.any((f) => f.enemy == enemy);
+
+  List<int> get _levelSteps =>
+      ((content.rules['partner'] as Json)['levelAtFights'] as List).cast<int>();
+
+  int partnerLevel(String enemy) {
+    final fought = partnerFights[enemy] ?? 0;
+    return _levelSteps.where((n) => n <= fought).length;
+  }
+
+  /// Gemeinsame Kämpfe bis zur nächsten Stufe, `null` auf der höchsten.
+  int? fightsToNextPartnerLevel(String enemy) {
+    final fought = partnerFights[enemy] ?? 0;
+    final next = _levelSteps.where((n) => n > fought).firstOrNull;
+    return next == null ? null : next - fought;
+  }
+
+  /// Wählt einen Freund aus dem Gym als Trainingspartner, `null` für keinen.
+  bool choosePartner(String? enemy) {
+    if (enemy != null && !isFriend(enemy)) return false;
+    partner = enemy;
+    return true;
+  }
+
+  FriendGain? _befriend(Enemy enemy, double averageGrade) {
+    if (!enemy.canBefriend || isFriend(enemy.id)) return null;
+    // Gerundet, wie die Note auch angezeigt wird.
+    final clean =
+        averageGrade.round() >= (_friendRules['cleanGradeAtLeast'] as num);
+    final points = _friendRules[clean ? 'perCleanWin' : 'perWin'] as int;
+    final total = min(pointsToMoveIn, friendPoints(enemy.id) + points);
+    friendship[enemy.id] = total;
+    final movedIn = isFriend(enemy.id);
+    // Der erste Freund kommt gleich mit.
+    if (movedIn) partner ??= enemy.id;
+    return (enemy: enemy.id, points: points, total: total, movedIn: movedIn);
+  }
+
+  /// Spielstände von vor dem Gym: Jeder gewonnene feste Kampf zählt nachträglich
+  /// einen Punkt. Noten und zufällige Kämpfe wurden damals nicht gespeichert.
+  void _creditOldWins() {
+    final beaten = [
+      for (final r in routes)
+        for (final (i, e) in _events(r).indexed)
+          if (e['type'] == 'fight' &&
+              met.contains('${r['id']}#$i') &&
+              !fights.any((f) => f.key == '${r['id']}#$i'))
+            e['enemy'] as String,
+      for (final id in cleared) placeData(id)['gate'] as String,
+    ];
+    for (final id in beaten) {
+      if (content.enemies[id]!.canBefriend) {
+        friendship[id] = min(
+          pointsToMoveIn,
+          friendPoints(id) + (_friendRules['perWin'] as int),
+        );
+      }
+    }
+  }
+
   // --- Kämpfe -------------------------------------------------------------
 
   int fightsLeft(String today) =>
@@ -501,13 +618,18 @@ class Journey {
         ..hero = fight.heroMode;
       // Ein sofortiger Rückzug bringt nichts und stellt auch nichts um.
       if (fight.round == 0 && fight.life > 0) {
-        return (xp: 0, gold: 0, items: const [], newLevel: null);
+        return _reward(0, 0, const []);
       }
       if (fitness[exercise] case final f?) {
         f.share = rules.shareAfterDefeat(f.share, f.tested, fight.averageGrade);
       }
       quickWins = 0;
-      return _reward(fight.xpGained, 0, const []);
+      return _reward(
+        fight.xpGained,
+        0,
+        const [],
+        partnerLevel: _trainWithPartner(),
+      );
     }
 
     fights.remove(open);
@@ -521,7 +643,7 @@ class Journey {
           if (!isUseful(i)) i.id,
       },
       winsWithoutItem: winsWithoutItem,
-      gear: gear,
+      gear: boosts,
       heroMode: fight.heroMode,
     );
     winsWithoutItem = loot.winsWithoutItem;
@@ -530,10 +652,34 @@ class Journey {
       cleared.add(id);
       _findPlaceChest(id);
     }
-    return _reward(fight.xpGained, loot.gold, loot.items);
+    // Erst zählt der Partner dieses Kampfs, dann zieht vielleicht jemand ein.
+    final partnerLevel = _trainWithPartner();
+    return _reward(
+      fight.xpGained,
+      loot.gold,
+      loot.items,
+      friend: _befriend(fight.enemy, fight.averageGrade),
+      partnerLevel: partnerLevel,
+    );
   }
 
-  Reward _reward(int gainedXp, int gainedGold, List<String> items) {
+  /// Zählt einen gemeinsamen Kampf und liefert die neue Stufe nach Aufstieg.
+  int? _trainWithPartner() {
+    final id = partner;
+    if (id == null) return null;
+    final before = partnerLevel(id);
+    partnerFights[id] = (partnerFights[id] ?? 0) + 1;
+    final now = partnerLevel(id);
+    return now > before ? now : null;
+  }
+
+  Reward _reward(
+    int gainedXp,
+    int gainedGold,
+    List<String> items, {
+    FriendGain? friend,
+    int? partnerLevel,
+  }) {
     final before = level;
     xp += gainedXp;
     gold += gainedGold;
@@ -543,6 +689,8 @@ class Journey {
       gold: gainedGold,
       items: items,
       newLevel: level > before ? level : null,
+      friend: friend,
+      partnerLevel: partnerLevel,
     );
   }
 }

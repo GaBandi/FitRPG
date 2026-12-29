@@ -26,15 +26,15 @@ void main() {
         r,
         r.content.enemies[open.enemy]!,
         shares: {'squat': j.share('squat')},
-        gear: j.gear,
+        gear: j.boosts,
         level: j.level,
         enemyLife: open.life,
         heroMode: hero,
       );
 
-  Reward win(Journey j, OpenFight open) {
+  Reward win(Journey j, OpenFight open, {double grade = 90}) {
     final f = fightFor(j, open)..enemyLife = 1;
-    f.rep('squat', seconds: 5, grade: 90);
+    f.rep('squat', seconds: 5, grade: grade);
     expect(f.state, FightState.won);
     return j.finishFight(
       open.key,
@@ -232,6 +232,112 @@ void main() {
     expect(j.offerRetest('2026-12-27'), isTrue);
   });
 
+  Reward beat(Journey j, String enemy, {double grade = 90}) {
+    final open = OpenFight('x${j.xp}', enemy);
+    j.fights.add(open);
+    return win(j, open, grade: grade);
+  }
+
+  group('Gym', () {
+    test('Siege bringen Freundschaft, saubere doppelt, bei 5 Einzug', () {
+      final j = start();
+      expect(beat(j, 'steintroll', grade: 80).friend, (
+        enemy: 'steintroll',
+        points: 1,
+        total: 1,
+        movedIn: false,
+      ));
+      expect(beat(j, 'steintroll', grade: 84.6).friend!.points, 2);
+      expect(j.friends, isEmpty);
+      expect(j.choosePartner('steintroll'), isFalse);
+      expect(beat(j, 'steintroll').friend!.movedIn, isTrue);
+      expect(j.friends.single.id, 'steintroll');
+      expect(j.partner, 'steintroll');
+      // Mehr als befreundet geht nicht.
+      expect(beat(j, 'steintroll').friend, isNull);
+    });
+
+    test('der Boss zieht noch nicht ein', () {
+      final j = start();
+      for (var i = 0; i < 5; i++) {
+        expect(beat(j, 'hohlkoenig').friend, isNull);
+      }
+      expect(j.friends, isEmpty);
+    });
+
+    test('Partner geben ihren Bonus nur, solange sie gewählt sind', () {
+      final j = start({'squat', 'pushup'});
+      for (final e in r.content.enemies.keys) {
+        j.friendship[e] = 5;
+      }
+      final (life, steps) = (j.maxLife, j.destinations.first.steps);
+      j.choosePartner('steintroll');
+      expect(j.maxLife, life + 10);
+      j.choosePartner('dornwolf');
+      expect(j.maxLife, life);
+      expect(j.destinations.first.steps, (steps / 1.05).ceil());
+      j.choosePartner('knochenwaechter');
+      expect(beat(j, 'moosling').xp, 44);
+      j.choosePartner('moosling');
+      double pct(String exercise) =>
+          r.equipmentDamagePct(j.boosts, exercise, 80) -
+          r.equipmentDamagePct(j.gear, exercise, 80);
+      expect((pct('pushup'), pct('squat')), (5, 0));
+      j.choosePartner(null);
+      expect(j.boosts, j.gear);
+    });
+
+    test('gemeinsame Kämpfe heben die Stufe, sofortiger Rückzug nicht', () {
+      final j = start()
+        ..friendship['steintroll'] = 5
+        ..choosePartner('steintroll');
+      final open = OpenFight('x', 'moosling');
+      j.fights.add(open);
+      j.finishFight(
+        'x',
+        fightFor(j, open),
+        exercise: 'squat',
+        today: today,
+        random: random,
+      );
+      expect(j.partnerFights, isEmpty);
+      for (var i = 1; i < 10; i++) {
+        expect(beat(j, 'moosling').partnerLevel, isNull);
+      }
+      expect(j.fightsToNextPartnerLevel('steintroll'), 1);
+      expect(beat(j, 'moosling').partnerLevel, 2);
+      expect(j.boosts.last.effects.single['value'], 15);
+      j.partnerFights['steintroll'] = 25;
+      expect(j.partnerLevel('steintroll'), 3);
+      expect(j.fightsToNextPartnerLevel('steintroll'), isNull);
+    });
+
+    test('alter Spielstand ohne Gym: feste Siege zählen nachträglich', () {
+      final j = start()
+        ..addSteps(9000, random)
+        ..travelTo('birkenweiler', random)
+        ..travelTo('moosbruch', random)
+        ..travelTo('wolfsschlucht', random);
+      // Offen bleibt nur der zweite Moosling im Moosbruch.
+      for (final f in [...j.fights]) {
+        if (f.key != 'birkenweiler__moosbruch#1') win(j, f);
+      }
+      final old = j.toJson()
+        ..remove('friendship')
+        ..remove('partnerFights')
+        ..remove('partner');
+      final loaded = Journey.fromJson(
+        r,
+        jsonDecode(jsonEncode(old)) as Json,
+        exercises: j.exercises,
+      );
+      expect(loaded.friendship, {'moosling': 2, 'dornwolf': 2});
+      expect(loaded.partner, isNull);
+      // Nur einmal, nicht bei jedem Laden.
+      expect(reload(loaded).friendship, loaded.friendship);
+    });
+  });
+
   test('Speichern und Laden ändert nichts', () {
     final j = start()
       ..addSteps(9000, random)
@@ -268,5 +374,7 @@ void main() {
     expect(j.owned, containsAll(['koenigsklinge', 'hammer_der_tiefe']));
     expect(j.shops, ['wanderhaendler']);
     expect(j.level, greaterThanOrEqualTo(7));
+    // Wer sauber trainiert, hat nach einem Durchgang alle im Gym.
+    expect(j.friends, hasLength(4));
   });
 }

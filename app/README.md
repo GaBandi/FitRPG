@@ -26,6 +26,7 @@ Der Workflow `.github/workflows/app.yml` macht dasselbe bei jedem Pull Request u
 | `lib/features/training/` | Der Kampf vor der Kamera, Einstieg `TrainingScreen` |
 | `lib/features/world/` | Karte, offene Kämpfe, Truhen. `WorldController` verbucht Schritte und speichert den Fortschritt |
 | `lib/features/hero/` | Level, Ausrüstung, Läden |
+| `lib/features/gym/` | Gym mit eingezogenen Monstern, Wahl des Trainingspartners |
 | `lib/features/fitness_test/` | Einstiegstest mit Sicherheitsfragen und Messung |
 | `lib/core/comic.dart` | Farben und Bausteine im Comic-Stil |
 | `assets/enemies/` | Platz für Gegnerbilder, Namen und Maße stehen dort in der README |
@@ -53,7 +54,7 @@ final document = await ref.read(stepLedgerProvider).claim('world', (current, ste
 
 ## Das Abenteuer
 
-Alle Spielregeln für Reise, Beute, Level und Einstufung stehen ohne Oberfläche in `content/lib/src/journey.dart`. `WorldController` lädt den Stand, ruft dort eine Methode auf und speichert ihn, immer eins nach dem anderen. `adventure_fight.dart` übergibt dem Kampf über `FightSetup` Einstufung, Ausrüstung und Level und verbucht das Ergebnis.
+Alle Spielregeln für Reise, Beute, Level und Einstufung stehen ohne Oberfläche in `content/lib/src/journey.dart`. `WorldController` lädt den Stand, ruft dort eine Methode auf und speichert ihn, immer eins nach dem anderen. `adventure_fight.dart` übergibt dem Kampf über `FightSetup` Einstufung, Ausrüstung, Trainingspartner und Level und verbucht das Ergebnis.
 
 Jede Übung aus `exercises` gehört automatisch zum Abenteuer: Die App fragt den Test für sie nach, bietet sie vor jedem Kampf an und lässt Ausrüstung dafür als Beute zu.
 

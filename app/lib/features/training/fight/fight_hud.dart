@@ -22,6 +22,7 @@ class FightHud extends StatelessWidget {
     required this.enemyName,
     required this.hint,
     required this.flash,
+    this.cheer,
     required this.hurt,
     required this.attack,
     required this.heroHurt,
@@ -35,6 +36,9 @@ class FightHud extends StatelessWidget {
   final String enemyName;
   final String hint;
   final FightFlash? flash;
+
+  /// Zuspruch in der Pause, `null` ohne Trainingspartner.
+  final Widget? cheer;
   final double hurt, attack, heroHurt;
   final VoidCallback onClose;
   final VoidCallback? onTurn;
@@ -121,6 +125,7 @@ class FightHud extends StatelessWidget {
               'Pause vor Runde ${session.roundNumber}',
             ),
             const SizedBox(height: 16),
+            if (cheer case final cheer?) ...[cheer, const SizedBox(height: 16)],
             if (session.phaseLeft > 3)
               FilledButton(onPressed: onSkipRest, child: const Text('Weiter')),
           ],

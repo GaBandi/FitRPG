@@ -33,6 +33,8 @@
   "player": {"baseLife": 100},
   "block": {"goodRepWithinSec": 8, "damageFactor": 0.3},
   "defeat": {"woundsPersist": true, "maxStartLifePct": 75, "xpFactor": 0.4, "goldFactor": 0},
+  "friendship": {"perWin": 1, "perCleanWin": 2, "cleanGradeAtLeast": 85, "movesInAt": 5},
+  "partner": {"levelAtFights": [0, 10, 25]},
   "fightsPerDay": 4,
   "heroMode": {"unlockShareAtLeast": 0.9, "extraRoundSec": 10, "enemyLifeFactor": 1.45, "goldFactor": 1.25},
   "loot": {"skipOwnedItems": true, "guaranteedAfterWinsWithoutItem": 3}

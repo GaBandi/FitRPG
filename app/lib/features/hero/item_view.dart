@@ -99,11 +99,15 @@ class RewardPanel extends StatelessWidget {
     super.key,
     required this.content,
     required this.reward,
+    this.friendNews,
     this.note,
   });
 
   final WorldContent content;
   final Reward reward;
+
+  /// Freundschaft und Partner, nur nach einem Kampf.
+  final Widget? friendNews;
   final String? note;
 
   @override
@@ -138,6 +142,7 @@ class RewardPanel extends StatelessWidget {
           item: content.items[id]!,
           highlighted: true,
         ),
+      ?friendNews,
       if (note case final note?) Text(note, textAlign: TextAlign.center),
     ],
   );

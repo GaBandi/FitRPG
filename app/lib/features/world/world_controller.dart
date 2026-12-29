@@ -121,6 +121,9 @@ class WorldController extends AsyncNotifier<Journey> {
 
   Future<void> unequip(String slot) => _change((j) => j.unequip(slot));
 
+  Future<bool> choosePartner(String? enemy) =>
+      _change((j) => j.choosePartner(enemy));
+
   Future<void> saveTest(Map<String, Fitness> results) =>
       _change((j) => j.setFitness(results, today));
 
