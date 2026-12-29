@@ -51,7 +51,7 @@ Dort läuft er in jedem aktuellen Browser ohne Konto. Die Seite lädt nichts von
 
 ## Quermodus
 
-Unter „Bild“ wählbar, für Liegestütze voreingestellt. Dreht sich der Bildschirm mit, passt sich nur die Aufteilung an. Ist die Bildschirmdrehung gesperrt, dreht die App Kamerabild und Oberfläche selbst. Die richtige Seite erkennt sie an den gestreckten Armen in der Stützposition, sonst hilft der Knopf „Drehen“. Die Kamera läuft im Format 4:3, weil 16:9 hochkant links und rechts Bild abschneidet.
+Unter „Bild“ wählbar, für Liegestütze voreingestellt. Dreht sich der Bildschirm mit, passt sich nur die Aufteilung an. Ist die Bildschirmdrehung gesperrt, dreht die App Kamerabild und Oberfläche selbst. Statt der Zielkurve gibt es quer eine Tiefenanzeige über die ganze Bildhöhe, damit sie vom Boden aus lesbar ist: Der Ball ist die eigene Tiefe, der Ring das Zieltempo, bei voller Tiefe wird alles gold. Die richtige Seite erkennt sie an den gestreckten Armen in der Stützposition, sonst hilft der Knopf „Drehen“. Die Kamera läuft im Format 4:3, weil 16:9 hochkant links und rechts Bild abschneidet.
 
 ## Bisher geprüft
 
