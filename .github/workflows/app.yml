@@ -3,9 +3,9 @@ name: App
 on:
   push:
     branches: [main]
-    paths: ['app/**', '.github/workflows/app.yml']
+    paths: ['app/**', 'content/**', '.github/workflows/app.yml']
   pull_request:
-    paths: ['app/**', '.github/workflows/app.yml']
+    paths: ['app/**', 'content/**', '.github/workflows/app.yml']
   workflow_dispatch:
 
 permissions:
@@ -38,7 +38,10 @@ jobs:
       # Das Plugin hat eigene Entwicklungspakete, die sonst bei der Analyse fehlen.
       - run: flutter pub get
         working-directory: app/packages/step_history
-      - run: dart format --output=none --set-exit-if-changed lib test
+      - name: Spielwelt testen
+        run: dart pub get && dart test
+        working-directory: content
+      - run: dart format --output=none --set-exit-if-changed lib test tool
       - run: flutter analyze
       - run: flutter test
 
@@ -54,6 +57,7 @@ jobs:
           git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
       - run: flutter pub get --enforce-lockfile
+      - run: dart run tool/fetch_pose_model.dart
       # Ohne Signatur. Unterschrieben wird beim Installieren mit dem eigenen Apple-Account.
       - run: flutter build ios --release --no-codesign --build-number "$GITHUB_RUN_NUMBER"
       - name: Als IPA verpacken
