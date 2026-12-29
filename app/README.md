@@ -65,7 +65,7 @@ final document = await ref.read(stepLedgerProvider).claim('world', (current, ste
 
 ## Online-Testversion
 
-`lib/main_web.dart` zeigt nur den Kampf und läuft mit der Kamera des Browsers. `.github/workflows/prototype.yml` veröffentlicht ihn bei jeder Änderung auf `main` unter [gabandi.github.io/FitRPG/kampf](https://gabandi.github.io/FitRPG/kampf/). Kampf, Zählung und Anzeige sind derselbe Code wie auf dem iPhone. Nur Kamera, Ton und Speicher kommen aus `lib/web/` und `web/kampf.js`, die Erkennung aus `prototype/pose.js`.
+`lib/main_web.dart` zeigt nur den Kampf und läuft mit der Kamera des Browsers. `.github/workflows/prototype.yml` veröffentlicht ihn bei jeder Änderung auf `main` unter [gabandi.github.io/FitRPG/kampf](https://gabandi.github.io/FitRPG/kampf/). Kampf, Zählung und Anzeige sind derselbe Code wie auf dem iPhone. Nur Kamera, Ton und Speicher kommen aus `lib/web/` und `web/kampf.js`, die Erkennung aus `prototype/pose.js`. In Safari gibt es keine Ansagen, weil sie dort die Kamera anhalten ([WebKit-Fehler 218815](https://bugs.webkit.org/show_bug.cgi?id=218815)).
 
 ## Android
 
