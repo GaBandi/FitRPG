@@ -21,7 +21,10 @@
   },
   "enemies": {
     "moosling": {"name": "Moosling", "text": "Klein, zäh und beleidigt, weil du auf ihn getreten bist.", "cheer": "Noch eine! Ich zähle auch mit!"},
+    "beinhard": {"name": "Beinhard", "text": "Trainiert nur Beine. Türen öffnet er mit dem Fuß. „Jeder Tag ist Beintag!“", "cheer": "Tiefer! Jeder Tag ist Beintag!"},
     "dornwolf": {"name": "Dornwolf", "text": "Greift oft an. Wer im Rhythmus bleibt, wehrt ihn ab.", "cheer": "Tief durchatmen, gleich geht es weiter!"},
+    "muskelkater": {"name": "Muskelkater", "text": "Kommt immer erst am Tag danach, und ihm tut selbst alles weh. „Miau-tsch.“", "cheer": "Kurz kühlen, dann weiter. Miau-tsch!"},
+    "plankenstein": {"name": "Plankenstein", "text": "Hält den Unterarmstütz seit hundert Jahren. „Nur … noch … zehn … Sekunden …“", "cheer": "Nur … noch … zehn … Sekunden …"},
     "knochenwaechter": {"name": "Knochenwächter", "text": "Hält noch immer Wache, obwohl ihn keiner mehr ablöst.", "cheer": "Haltung bewahren, du machst das gut!"},
     "steintroll": {"name": "Steintroll", "text": "Langsam, aber jeder Schlag sitzt.", "cheer": "Langsam ist stark. Lass dir Zeit!"},
     "hohlkoenig": {"name": "Der Hohlkönig", "text": "Unter der Krone ist nichts als Dunkelheit."}

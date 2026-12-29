@@ -16,7 +16,7 @@ void main() {
   group('Inhalte', () {
     test('Umfang wie im Konzept', () {
       expect(list('places'), hasLength(10));
-      expect(c.enemies, hasLength(5));
+      expect(c.enemies, hasLength(8));
       expect(c.items, hasLength(20));
     });
 

@@ -138,8 +138,9 @@ void main() {
     );
     await tap(tester, find.text('Weiter'));
 
-    // Zurück auf der Karte ist der Kampf verschwunden.
-    expect(find.text('Offene Kämpfe', skipOffstage: false), findsNothing);
+    // Zurück auf der Karte ist der Kampf verschwunden, Beinhard wartet noch.
+    expect(find.text('Moosling', skipOffstage: false), findsNothing);
+    expect(find.text('Beinhard', skipOffstage: false), findsOneWidget);
     await tap(tester, find.text('Dorfschmied'));
     expect(find.text('Lederwams'), findsOneWidget);
     expect(find.text('Jagdspeer', skipOffstage: false), findsOneWidget);
@@ -208,7 +209,7 @@ void main() {
   ) async {
     await saveWithFriends(tester);
     await open(tester);
-    await tap(tester, find.text('1 von 4 Monstern eingezogen'));
+    await tap(tester, find.text('1 von 7 Monstern eingezogen'));
     expect(find.text('Freundschaft 4 von 5'), findsOneWidget);
     await tap(tester, find.text('Mitnehmen'));
     expect(find.text('Bleibt im Gym'), findsOneWidget);
