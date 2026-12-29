@@ -26,6 +26,7 @@ class FightHud extends StatelessWidget {
     this.cheer,
     required this.hurt,
     required this.attack,
+    required this.blocked,
     required this.power,
     required this.mock,
     required this.time,
@@ -45,6 +46,9 @@ class FightHud extends StatelessWidget {
   /// Zuspruch in der Pause, `null` ohne Trainingspartner.
   final Widget? cheer;
   final double hurt, attack, heroHurt;
+
+  /// Der letzte Angriff ist an dir abgeprallt.
+  final bool blocked;
 
   /// Wucht des letzten Treffers und Spott über eine, die nicht zählt.
   final double power, mock;
@@ -97,7 +101,7 @@ class FightHud extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox.square(dimension: 72, child: _art),
+                SizedBox.square(dimension: 72, child: _art()),
                 const SizedBox(width: 8),
                 Expanded(
                   child: _EnemyLife(session: session, name: enemyName),
@@ -128,10 +132,18 @@ class FightHud extends StatelessWidget {
     ),
   );
 
-  Widget get _art => EnemyArt(
+  /// Holt in der letzten Sekunde vor dem Angriff aus.
+  double get _windUp => session.phase != FightPhase.round || session.paused
+      ? 0
+      : (1 - session.fight.secondsToAttack / 1.1).clamp(0, 1);
+
+  Widget _art([Offset toHero = const Offset(1, 0)]) => EnemyArt(
     session.enemy.id,
     hurt: hurt,
     attack: attack,
+    windUp: attack > 0 ? 0 : _windUp,
+    blocked: blocked,
+    toHero: toHero,
     power: power,
     mock: mock,
     breath: time,
@@ -154,6 +166,7 @@ class FightHud extends StatelessWidget {
             picture.top - top - 4,
             picture.top - top - 4,
           );
+    final toHero = wide ? const Offset(1, 0) : const Offset(0, 1);
     final life = _EnemyLife(session: session, name: enemyName);
     final clock = _Clock(session: session, onClose: onClose);
     final call = session.phaseCall;
@@ -161,7 +174,6 @@ class FightHud extends StatelessWidget {
       color: FightColors.blood.withValues(alpha: heroHurt * .35),
       child: Stack(
         children: [
-          Positioned.fromRect(rect: enemy, child: _art),
           if (wide) ...[
             Positioned.fromRect(
               rect: Rect.fromLTRB(left, top, picture.left - edge, enemy.top),
@@ -181,6 +193,18 @@ class FightHud extends StatelessWidget {
                 ],
               ),
             ),
+          Positioned.fromRect(
+            rect: picture,
+            child: CustomPaint(
+              painter: StrikePainter(
+                attack: attack,
+                blocked: blocked,
+                toHero: toHero,
+              ),
+            ),
+          ),
+          // Springt beim Angriff bis über dein Bild.
+          Positioned.fromRect(rect: enemy, child: _art(toHero)),
           Positioned.fromRect(
             rect: Rect.fromLTRB(
               wide ? picture.left : left,

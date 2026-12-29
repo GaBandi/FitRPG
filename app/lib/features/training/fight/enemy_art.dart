@@ -20,6 +20,40 @@ final enemyImagesProvider = FutureProvider<Map<String, String>>((ref) async {
   };
 });
 
+/// Gegner ohne eigenes Bild leihen sich vorerst eines und bekommen eine andere
+/// Färbung. Sobald `<id>.webp` da ist, gilt das.
+final _borrowed = <String, (String, ColorFilter)>{
+  'dornwolf': ('muskelkater', _tint(.12, .8, .95, 1.25)),
+  'knochenwaechter': ('plankenstein', _tint(.1, 1.5, 1.4, 1.15)),
+  'steintroll': ('beinhard', _tint(.12, 1.05, 1.02, .95)),
+  'hohlkoenig': ('beinhard', _tint(.2, .85, .45, 1.3)),
+};
+
+/// Farben auf den Anteil [keep] ausbleichen, dann je Kanal verstärken.
+ColorFilter _tint(double keep, double r, double g, double b) {
+  final grey = [
+    for (final l in [.3, .59, .11]) l * (1 - keep),
+  ];
+  return ColorFilter.matrix([
+    for (final (row, gain) in [(0, r), (1, g), (2, b)]) ...[
+      for (var i = 0; i < 3; i++) gain * (grey[i] + (i == row ? keep : 0)),
+      0,
+      0,
+    ],
+    0, 0, 0, 1, 0, //
+  ]);
+}
+
+/// Kennung des Bilds, mit dem [id] gezeigt wird.
+String _look(Map<String, String> images, String id) =>
+    images.containsKey(id) ? id : _borrowed[id]?.$1 ?? id;
+
+/// Eigene Bilder für Angriff und Treffer, falls es sie gibt.
+List<String> actionImages(Map<String, String> images, String id) => [
+  for (final action in ['angriff', 'treffer'])
+    ?images['${_look(images, id)}_$action'],
+];
+
 /// Ein Gegner: sein Bild aus `assets/enemies/`, sonst eine Zeichnung.
 ///
 /// Alle Bewegungen entstehen aus dem einen Bild. [hurt], [attack] und [mock]
@@ -30,6 +64,9 @@ class EnemyArt extends ConsumerWidget {
     super.key,
     this.hurt = 0,
     this.attack = 0,
+    this.windUp = 0,
+    this.blocked = false,
+    this.toHero = const Offset(1, 0),
     this.beaten = false,
     this.power = .5,
     this.mock = 0,
@@ -38,6 +75,15 @@ class EnemyArt extends ConsumerWidget {
 
   final String id;
   final double hurt, attack;
+
+  /// Ausholen, wächst vor dem Angriff von 0 auf 1.
+  final double windUp;
+
+  /// Der Angriff prallt an dir ab.
+  final bool blocked;
+
+  /// Richtung, in der du stehst.
+  final Offset toHero;
 
   /// Wucht des Treffers von 0 bis 1.
   final double power;
@@ -51,36 +97,55 @@ class EnemyArt extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final figure = _figure(ref.watch(enemyImagesProvider).value ?? const {});
+    final images = ref.watch(enemyImagesProvider).value;
+    if (images == null) return const SizedBox.expand();
+    final figure = _figure(images);
     final breath = this.breath;
     if (breath == null) return figure;
     // Langsam wie ruhiger Atem: ein Zug dauert gut drei Sekunden.
     final air = sin(breath * 2 * pi / 3.2);
     final wag = sin(mock * pi * 6) * mock;
+    // Der Schlag trifft schnell und klingt langsam aus.
+    final past = 1 - attack;
+    final strike = attack == 0
+        ? 0.0
+        : (past < .18 ? past / .18 : pow(1 - (past - .18) / .82, 2)) *
+              (blocked ? .55 : 1.0);
+    final shiver = windUp > .5 ? sin(breath * 70) * .012 * windUp : 0.0;
+    final side = toHero.dx == 0 ? 0 : 1;
     return Stack(
       fit: StackFit.expand,
+      clipBehavior: Clip.none,
       children: [
+        if (windUp > 0) CustomPaint(painter: _RagePainter(windUp)),
         if (hurt > 0)
           CustomPaint(
             painter: _ImpactPainter(hurt: hurt, power: power),
           ),
         FractionalTranslation(
-          translation: Offset(
-            -.14 * power * hurt,
-            -.07 * (sin(mock * pi * 3) * mock).abs(),
-          ),
+          translation:
+              toHero * (.38 * strike - .09 * windUp - .14 * power * hurt) +
+              Offset(shiver, -.07 * (sin(mock * pi * 3) * mock).abs()),
           child: Transform(
             alignment: Alignment.bottomCenter,
             transform:
                 Matrix4.rotationZ(
                   .025 * sin(breath * 2 * pi / 6.4) +
                       .13 * wag -
-                      .22 * power * hurt,
+                      .22 * power * hurt +
+                      side * (.2 * strike - .13 * windUp),
                 )..multiply(
-                  Matrix4.diagonal3Values(1 - .02 * air, 1 + .045 * air, 1),
+                  Matrix4.diagonal3Values(
+                    1 - .02 * air + .05 * windUp + .3 * strike,
+                    1 + .045 * air - .1 * windUp + .3 * strike,
+                    1,
+                  ),
                 ),
             // Der helle Rand muss so nur bei neuem Aussehen neu entstehen.
-            child: RepaintBoundary(child: figure),
+            // Die Bilder schauen nach links, du stehst quer aber rechts.
+            child: RepaintBoundary(
+              child: Transform.flip(flipX: side == 1, child: figure),
+            ),
           ),
         ),
       ],
@@ -88,17 +153,20 @@ class EnemyArt extends ConsumerWidget {
   }
 
   Widget _figure(Map<String, String> images) {
-    final fallen = beaten ? images['${id}_besiegt'] : null;
-    // Ein eigenes Trefferbild ist möglich, aber nicht nötig.
-    final hit = hurt > .15 ? images['${id}_treffer'] : null;
-    final path = fallen ?? hit ?? images[id];
+    final look = _look(images, id);
+    final fallen = beaten ? images['${look}_besiegt'] : null;
+    // Eigene Bilder für Treffer und Angriff sind möglich, aber nicht nötig.
+    final action = hurt > .15
+        ? images['${look}_treffer']
+        : windUp > .5 || attack > .15
+        ? images['${look}_angriff']
+        : null;
+    final path = fallen ?? action ?? images[look];
     if (path == null) {
       return _RimLight(
         CustomPaint(
           size: Size.infinite,
-          painter: id == 'moosling'
-              ? MooslingPainter(hurt: hurt, attack: attack, beaten: beaten)
-              : _StandInPainter(id, hurt: hurt, attack: attack, beaten: beaten),
+          painter: MooslingPainter(hurt: hurt, attack: attack, beaten: beaten),
         ),
       );
     }
@@ -110,14 +178,12 @@ class EnemyArt extends ConsumerWidget {
       color: hurt > 0 ? Colors.white.withValues(alpha: hurt * .55) : null,
       colorBlendMode: BlendMode.srcATop,
     );
+    if (look != id) {
+      image = ColorFiltered(colorFilter: _borrowed[id]!.$2, child: image);
+    }
     if (beaten && fallen == null) {
       image = ColorFiltered(
-        colorFilter: const ColorFilter.matrix([
-          .3, .5, .1, 0, 0, //
-          .3, .5, .1, 0, 0,
-          .3, .5, .1, 0, 0,
-          0, 0, 0, 1, 0,
-        ]),
+        colorFilter: _tint(0, 1, 1, 1),
         child: Transform.rotate(angle: .35, child: image),
       );
     }
@@ -126,13 +192,116 @@ class EnemyArt extends ConsumerWidget {
         offset: Offset(sin(hurt * pi * 5) * 8 * hurt, 0),
         child: Transform.scale(
           alignment: Alignment.bottomCenter,
-          scaleX: 1 + .1 * hurt + .16 * attack,
-          scaleY: 1 - .1 * hurt + .16 * attack,
+          scaleX: 1 + .1 * hurt,
+          scaleY: 1 - .1 * hurt,
           child: _RimLight(image),
         ),
       ),
     );
   }
+}
+
+/// Roter Schein, solange der Gegner ausholt.
+class _RagePainter extends CustomPainter {
+  const _RagePainter(this.windUp);
+
+  final double windUp;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final area = Rect.fromCircle(
+      center: size.center(Offset.zero),
+      radius: size.shortestSide * (.45 + .3 * windUp),
+    );
+    canvas.drawOval(
+      area,
+      Paint()
+        ..shader = RadialGradient(
+          stops: const [.3, 1],
+          colors: [
+            FightColors.blood.withValues(alpha: .85 * windUp),
+            FightColors.blood.withValues(alpha: 0),
+          ],
+        ).createShader(area),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RagePainter old) => old.windUp != windUp;
+}
+
+/// Was der Angriff bei dir anrichtet: Kratzer über deinem Bild oder ein Schild,
+/// an dem er abprallt. [attack] läuft von 1 auf 0, der Angriff kommt aus
+/// der Gegenrichtung von [toHero].
+class StrikePainter extends CustomPainter {
+  const StrikePainter({
+    required this.attack,
+    required this.blocked,
+    required this.toHero,
+  });
+
+  final double attack;
+  final bool blocked;
+  final Offset toHero;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final past = 1 - attack;
+    if (attack == 0 || past < .1) return;
+    final fade = min(1.0, attack * 1.6), s = size.shortestSide;
+    if (blocked) {
+      final pulse = 1 + .12 * past;
+      final center = size.center(Offset.zero) + toHero * s * .08;
+      final from = toHero.direction + pi - .9;
+      for (final (width, color) in [
+        (.13, FightColors.moss.withValues(alpha: .45 * fade)),
+        (.05, FightColors.text.withValues(alpha: fade)),
+      ]) {
+        canvas.drawArc(
+          Rect.fromCircle(center: center, radius: s * .42 * pulse),
+          from,
+          1.8,
+          false,
+          Paint()
+            ..color = color
+            ..style = PaintingStyle.stroke
+            ..strokeCap = StrokeCap.round
+            ..strokeWidth = s * width,
+        );
+      }
+      return;
+    }
+    // Drei Kratzer, die schnell nach unten gezogen werden.
+    final drawn = min(1.0, (past - .1) / .2);
+    for (final i in [-1, 0, 1]) {
+      final start = Offset(size.width / 2 + (i * .22 + .16) * s, s * .14);
+      final end = start + Offset(-.3 * s, size.height - s * .28);
+      final tip = Offset.lerp(start, end, drawn)!;
+      final along = (tip - start) / 2, middle = start + along;
+      final thick = Offset(-along.dy, along.dx) / along.distance * s * .035;
+      canvas.drawPath(
+        Path()
+          ..moveTo(start.dx, start.dy)
+          ..quadraticBezierTo(
+            middle.dx + thick.dx * 2,
+            middle.dy + thick.dy * 2,
+            tip.dx,
+            tip.dy,
+          )
+          ..quadraticBezierTo(
+            middle.dx - thick.dx * 2,
+            middle.dy - thick.dy * 2,
+            start.dx,
+            start.dy,
+          ),
+        Paint()..color = FightColors.blood.withValues(alpha: fade),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(StrikePainter old) =>
+      old.attack != attack || old.blocked != blocked;
 }
 
 /// Zacken hinter dem Gegner, größer bei mehr Wucht.
@@ -223,169 +392,4 @@ class _HaloPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_HaloPainter old) => false;
-}
-
-/// Einfacher Muskelprotz, bis es ein Bild gibt. Farbe und Kopfschmuck
-/// unterscheiden die Gegner.
-class _StandInPainter extends CustomPainter {
-  const _StandInPainter(
-    this.id, {
-    required this.hurt,
-    required this.attack,
-    required this.beaten,
-  });
-
-  final String id;
-  final double hurt, attack;
-  final bool beaten;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final s = size.shortestSide;
-    canvas
-      ..save()
-      ..translate(size.width / 2, size.height - s * .04)
-      ..scale(
-        s * (1 + .1 * hurt + .14 * attack),
-        s * (1 - .12 * hurt + .14 * attack) * (beaten ? .7 : 1),
-      )
-      ..translate(sin(hurt * pi * 5) * .05 * hurt, 0);
-
-    const ink = Color(0xFF1B1B2F);
-    final base = switch (id) {
-      'dornwolf' => const Color(0xFF7D8597),
-      'knochenwaechter' => const Color(0xFFF1E9D2),
-      'steintroll' => const Color(0xFF6C9A8B),
-      _ => const Color(0xFF8E5BD0),
-    };
-    final outline = Paint()
-      ..color = ink
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = .025;
-    void shape(Path path, Color color) => canvas
-      ..drawPath(
-        path,
-        Paint()..color = Color.lerp(color, Colors.white, hurt * .55)!,
-      )
-      ..drawPath(path, outline);
-    Path oval(double x, double y, double w, double h) =>
-        Path()
-          ..addOval(Rect.fromCenter(center: Offset(x, y), width: w, height: h));
-    Path poly(List<Offset> points) => Path()..addPolygon(points, true);
-
-    canvas.drawOval(
-      const Rect.fromLTRB(-.4, -.04, .4, .04),
-      Paint()..color = const Color(0x55000000),
-    );
-    for (final side in [-1.0, 1.0]) {
-      shape(oval(side * .11, -.09, .13, .19), base);
-    }
-    // Hose, dann ein viel zu breiter Oberkörper
-    shape(
-      poly(const [
-        Offset(-.19, -.26),
-        Offset(.19, -.26),
-        Offset(.15, -.13),
-        Offset(-.15, -.13),
-      ]),
-      const Color(0xFFE63946),
-    );
-    shape(
-      poly(const [
-        Offset(-.33, -.6),
-        Offset(.33, -.6),
-        Offset(.17, -.24),
-        Offset(-.17, -.24),
-      ]),
-      base,
-    );
-    canvas
-      ..drawLine(const Offset(0, -.55), const Offset(0, -.3), outline)
-      ..drawLine(const Offset(-.17, -.45), const Offset(.17, -.45), outline)
-      ..drawLine(const Offset(-.1, -.36), const Offset(.1, -.36), outline);
-    for (final side in [-1.0, 1.0]) {
-      shape(oval(side * .37, -.52, .19, .23), base);
-      shape(oval(side * .42, -.66 - attack * .08, .15, .17), base);
-    }
-
-    // Kopfschmuck hinter dem Gesicht
-    switch (id) {
-      case 'dornwolf':
-        for (final side in [-1.0, 1.0]) {
-          shape(
-            poly([
-              Offset(side * .16, -.76),
-              Offset(side * .17, -.97),
-              Offset(side * .03, -.85),
-            ]),
-            base,
-          );
-        }
-      case 'steintroll':
-        for (final side in [-1.0, 1.0]) {
-          shape(oval(side * .19, -.75, .12, .1), base);
-        }
-      case 'hohlkoenig':
-        shape(
-          poly(const [
-            Offset(-.15, -.82),
-            Offset(-.17, -.98),
-            Offset(-.07, -.91),
-            Offset(0, -1),
-            Offset(.07, -.91),
-            Offset(.17, -.98),
-            Offset(.15, -.82),
-          ]),
-          const Color(0xFFFFD23F),
-        );
-    }
-    shape(oval(0, -.73, .32, .28), base);
-    for (final side in [-1.0, 1.0]) {
-      final eye = Offset(side * .07, -.75);
-      if (beaten) {
-        canvas
-          ..drawLine(
-            eye.translate(-.03, -.03),
-            eye.translate(.03, .03),
-            outline,
-          )
-          ..drawLine(
-            eye.translate(.03, -.03),
-            eye.translate(-.03, .03),
-            outline,
-          );
-        continue;
-      }
-      canvas
-        ..drawCircle(eye, .04, Paint()..color = Colors.white)
-        ..drawCircle(eye.translate(0, .005), .02, Paint()..color = ink)
-        ..drawLine(
-          eye.translate(side * .05, -.06),
-          eye.translate(-side * .035, -.03),
-          outline,
-        );
-    }
-    canvas
-      ..drawArc(
-        Rect.fromCenter(
-          center: const Offset(0, -.63),
-          width: .13,
-          height: .05 + .06 * attack,
-        ),
-        pi,
-        pi,
-        attack > 0,
-        attack > 0 ? (Paint()..color = ink) : outline,
-      )
-      ..restore();
-  }
-
-  @override
-  bool shouldRepaint(_StandInPainter old) =>
-      old.id != id ||
-      old.hurt != hurt ||
-      old.attack != attack ||
-      old.beaten != beaten;
 }
