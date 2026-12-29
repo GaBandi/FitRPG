@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 
+import '../../../core/comic.dart';
 import '../motion/exercise.dart';
 import '../motion/pose.dart';
 import 'fight_colors.dart';
@@ -310,7 +311,12 @@ class TrackPainter extends CustomPainter {
         canvas,
         mark.label,
         Offset(x(mark.ms), head + 2),
-        TextStyle(color: mark.color, fontSize: 20, fontWeight: FontWeight.w800),
+        TextStyle(
+          fontFamily: displayFont,
+          color: mark.color,
+          fontSize: 24,
+          fontWeight: FontWeight.w800,
+        ),
       );
     }
     _head(canvas, Size(size.width, head));
@@ -384,15 +390,16 @@ class TrackPainter extends CustomPainter {
         Rect.fromLTWH(0, size.height - bar, size.width * pacer.left, bar),
         Paint()..color = now ? FightColors.text : color,
       );
-    var fontSize = (size.height - bar) * .78;
+    var fontSize = (size.height - bar) * .94;
     final style = TextStyle(
+      fontFamily: displayFont,
       color: now ? FightColors.night : color,
-      height: 1.1,
-      fontWeight: FontWeight.w900,
+      height: 1,
+      fontWeight: FontWeight.w800,
     );
     final painter = TextPainter(
       text: TextSpan(
-        text: word,
+        text: word.toUpperCase(),
         style: style.copyWith(fontSize: fontSize),
       ),
       textDirection: TextDirection.ltr,
@@ -401,7 +408,7 @@ class TrackPainter extends CustomPainter {
       fontSize *= (size.width - 20) / painter.width;
       painter
         ..text = TextSpan(
-          text: word,
+          text: word.toUpperCase(),
           style: style.copyWith(fontSize: fontSize),
         )
         ..layout();

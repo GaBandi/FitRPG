@@ -3,19 +3,19 @@ import 'dart:ui';
 /// Farben des Kampfs. Dunkel und kontrastreich, weil man aus zwei bis drei
 /// Metern aufs Handy schaut.
 abstract final class FightColors {
-  static const night = Color(0xFF0D0B12);
-  static const panel = Color(0xFF1E1A28);
-  static const line = Color(0xFF4F465F);
-  static const text = Color(0xFFF4EEDF);
-  static const muted = Color(0xFFBDB4C8);
+  static const night = Color(0xFF101114);
+  static const panel = Color(0xFF1A1C21);
+  static const line = Color(0xFF454954);
+  static const text = Color(0xFFF4F2EE);
+  static const muted = Color(0xFFA9ABB3);
   static const gold = Color(0xFFFFC94A);
-  static const ember = Color(0xFFFF8C42);
-  static const blood = Color(0xFFF0564D);
-  static const moss = Color(0xFF7DBB5C);
+  static const ember = Color(0xFFFF9A5C);
+  static const blood = Color(0xFFF03A4A);
+  static const moss = Color(0xFF5FCE7A);
 
   /// Der Takt: Weg runter und Weg hoch.
-  static const down = Color(0xFF5CC8FF);
-  static const up = gold;
+  static const down = Color(0xFF55C2FF);
+  static const up = Color(0xFFFF7A3C);
 
   static Color tier(String tier) => switch (tier) {
     'perfect' => gold,

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/comic.dart';
 import 'enemy_art.dart';
 import 'fight_colors.dart';
 import 'fight_session.dart';
@@ -41,8 +42,10 @@ class FightResultView extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: session.won ? FightColors.gold : FightColors.text,
-              fontSize: 48,
-              fontWeight: FontWeight.w900,
+              fontFamily: displayFont,
+              fontSize: 64,
+              height: 1.15,
+              fontWeight: FontWeight.w800,
             ),
           ),
           Text(
@@ -106,7 +109,7 @@ class _Stat extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: FightColors.panel,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -116,7 +119,9 @@ class _Stat extends StatelessWidget {
             value,
             style: const TextStyle(
               color: FightColors.text,
-              fontSize: 28,
+              fontFamily: displayFont,
+              fontSize: 36,
+              height: 1.1,
               fontWeight: FontWeight.w800,
             ),
           ),

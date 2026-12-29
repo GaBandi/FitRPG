@@ -84,10 +84,8 @@ class _Content extends ConsumerWidget {
           ),
         ],
         StepAccess.granted => [
-          Text('Heute', style: text.titleMedium),
-          Text(formatSteps(state.today), style: text.displayMedium),
-          const Text('Schritte'),
-          const SizedBox(height: 20),
+          Text('Deine Woche', style: text.titleLarge),
+          const SizedBox(height: 16),
           _Week(state.week),
           if (state.syncedAt case final time?) ...[
             const SizedBox(height: 12),

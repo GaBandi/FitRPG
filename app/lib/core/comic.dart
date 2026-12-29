@@ -1,122 +1,138 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Look der Spielwelt: düsterer Comic. Fast schwarze Nacht, knochenhelle
-/// Schrift, dazu Fackelgold und Blutrot als Akzente.
+/// Schrift für Überschriften, Zahlen und Knöpfe.
+const displayFont = 'Barlow Condensed';
+
+/// Look „Glut und Eisen“: moderne Fitness-App in Graphit mit glühendem Orange,
+/// dazu Schilde, Nieten und die gezeichneten Figuren mit schwarzer Kontur.
 abstract final class ComicColors {
-  /// Schwarze Kontur und Schlagschatten, auch Schrift auf [yellow]. Für
-  /// normale Schrift ist es zu dunkel, dafür gibt es [text].
-  static const ink = Color(0xFF07060A);
-  static const text = Color(0xFFEFE8D8);
-  static const muted = Color(0xFFB0A7BC);
+  /// Schwarze Kontur, auch Schrift auf [ember] und [yellow]. Für normale
+  /// Schrift ist es zu dunkel, dafür gibt es [text].
+  static const ink = Color(0xFF0B0C0E);
+  static const text = Color(0xFFF4F2EE);
+  static const muted = Color(0xFFA9ABB3);
 
-  /// Hintergrund, Kasten und der Rand darum.
-  static const paper = Color(0xFF121018);
-  static const card = Color(0xFF211D2B);
-  static const line = Color(0xFF4F465F);
-  static const grey = Color(0xFF38324A);
+  /// Hintergrund, Kachel und feine Linien.
+  static const paper = Color(0xFF101114);
+  static const card = Color(0xFF212329);
+  static const line = Color(0xFF454954);
+  static const grey = Color(0xFF30333B);
 
-  static const yellow = Color(0xFFE9AE3F);
-  static const red = Color(0xFFF0605F);
-  static const blue = Color(0xFF5B8FD9);
-  static const purple = Color(0xFFA474DC);
-  static const green = Color(0xFF6BA85A);
+  /// Die eine Akzentfarbe: Knöpfe, Fortschritt, Auswahl.
+  static const ember = Color(0xFFFF7A3C);
 
-  /// Getönte Kästen. [lit] hebt die aktuelle Wahl hervor.
-  static const lit = Color(0xFF43331A);
-  static const amber = Color(0xFF33291A);
-  static const violet = Color(0xFF2D2242);
-  static const moss = Color(0xFF1E3029);
-  static const blood = Color(0xFF3A1B23);
+  /// Nur für Gold und Belohnungen.
+  static const yellow = Color(0xFFFFC94A);
+  static const red = Color(0xFFFF5C5C);
+  static const blue = Color(0xFF55C2FF);
+  static const purple = Color(0xFFB08AF0);
+  static const green = Color(0xFF5FCE7A);
+
+  /// Getönte Kacheln. [lit] hebt die aktuelle Wahl hervor.
+  static const lit = Color(0xFF3E261B);
+  static const amber = Color(0xFF332B1C);
+  static const violet = Color(0xFF292636);
+  static const moss = Color(0xFF1D2D28);
+  static const blood = Color(0xFF371D20);
 
   static Color rarity(String id) => switch (id) {
-    'epic' => const Color(0xFF8348C4),
-    'rare' => const Color(0xFF2F68B5),
-    _ => const Color(0xFF666072),
+    'epic' => const Color(0xFF7A4CC0),
+    'rare' => const Color(0xFF2B6CA8),
+    _ => const Color(0xFF50545F),
   };
 
   /// Lesbare Schrift auf [background].
   static Color on(Color background) =>
       background.computeLuminance() > .2 ? ink : text;
-
-  static Color _edge(Color background) => switch (background) {
-    card => line,
-    lit => yellow,
-    _ => Color.lerp(background, text, .28)!,
-  };
 }
 
-const _outline = BorderSide(color: ComicColors.ink, width: 2.5);
-const _edge = BorderSide(color: ComicColors.line, width: 2);
+/// Kleine Überschrift in Versalien, wie auf einem Trainingsgerät.
+class Eyebrow extends StatelessWidget {
+  const Eyebrow(this.text, {super.key, this.color = ComicColors.muted});
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text.toUpperCase(),
+    semanticsLabel: text,
+    style: TextStyle(
+      fontFamily: displayFont,
+      color: color,
+      fontSize: 14,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 1.2,
+    ),
+  );
+}
 
 ThemeData comicTheme() {
   final colors = ColorScheme.fromSeed(
-    seedColor: ComicColors.yellow,
+    seedColor: ComicColors.ember,
     brightness: Brightness.dark,
-    primary: ComicColors.yellow,
+    primary: ComicColors.ember,
     onPrimary: ComicColors.ink,
     secondaryContainer: ComicColors.lit,
-    onSecondaryContainer: ComicColors.yellow,
+    onSecondaryContainer: ComicColors.ember,
     surface: ComicColors.paper,
     onSurface: ComicColors.text,
     onSurfaceVariant: ComicColors.muted,
     outline: ComicColors.line,
     error: ComicColors.red,
   );
-  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
-  final box = RoundedRectangleBorder(
-    side: _edge,
-    borderRadius: BorderRadius.circular(16),
-  );
+  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
+  final box = RoundedRectangleBorder(borderRadius: BorderRadius.circular(22));
   const label = TextStyle(
-    fontFamily: 'Roboto',
-    fontSize: 16,
-    fontWeight: FontWeight.w900,
+    fontFamily: displayFont,
+    fontSize: 21,
+    height: 1.1,
+    fontWeight: FontWeight.w800,
+    letterSpacing: .3,
   );
-  final base = ThemeData(colorScheme: colors);
+  final base = ThemeData(colorScheme: colors, fontFamily: 'Barlow');
   final text = base.textTheme;
-  final titleLarge = text.titleLarge!.copyWith(fontWeight: FontWeight.w900);
-  ButtonStyle button({
-    required Color background,
-    required Color foreground,
-    required BorderSide side,
-  }) => ButtonStyle(
+  TextStyle display(TextStyle? style, double size) => style!.copyWith(
+    fontFamily: displayFont,
+    fontSize: size,
+    height: 1.05,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+  );
+  final titleLarge = display(text.titleLarge, 26);
+  ButtonStyle button(Color background, Color foreground) => ButtonStyle(
     backgroundColor: WidgetStateProperty.resolveWith(
-      (s) => s.contains(WidgetState.disabled) ? ComicColors.paper : background,
+      (s) => s.contains(WidgetState.disabled) ? ComicColors.card : background,
     ),
     foregroundColor: WidgetStateProperty.resolveWith(
       (s) => s.contains(WidgetState.disabled) ? ComicColors.muted : foreground,
     ),
-    side: WidgetStateProperty.resolveWith(
-      (s) => s.contains(WidgetState.disabled) ? _edge : side,
-    ),
+    side: const WidgetStatePropertyAll(BorderSide.none),
     shape: WidgetStatePropertyAll(shape),
     textStyle: const WidgetStatePropertyAll(label),
-    minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
+    minimumSize: const WidgetStatePropertyAll(Size(48, 50)),
     padding: const WidgetStatePropertyAll(
-      EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      EdgeInsets.symmetric(horizontal: 18, vertical: 11),
     ),
   );
   return base.copyWith(
     scaffoldBackgroundColor: ComicColors.paper,
-    appBarTheme: const AppBarTheme(
-      backgroundColor: ComicColors.ink,
+    appBarTheme: AppBarTheme(
+      backgroundColor: ComicColors.paper,
       foregroundColor: ComicColors.text,
       centerTitle: false,
       scrolledUnderElevation: 0,
-      shape: Border(bottom: BorderSide(color: Color(0xFF8E2430), width: 2.5)),
-      titleTextStyle: TextStyle(
-        fontFamily: 'Roboto',
+      titleTextStyle: titleLarge.copyWith(
         color: ComicColors.text,
-        fontSize: 24,
-        fontWeight: FontWeight.w900,
+        fontSize: 32,
       ),
     ),
     textTheme: text.copyWith(
-      headlineMedium: text.headlineMedium!.copyWith(
-        fontWeight: FontWeight.w900,
-      ),
+      displayMedium: display(text.displayMedium, 64),
+      headlineMedium: display(text.headlineMedium, 36),
       titleLarge: titleLarge,
-      titleMedium: text.titleMedium!.copyWith(fontWeight: FontWeight.w900),
+      titleMedium: display(text.titleMedium, 21),
+      bodyMedium: text.bodyMedium!.copyWith(fontSize: 15),
     ),
     cardTheme: CardThemeData(
       color: ComicColors.card,
@@ -132,29 +148,67 @@ ThemeData comicTheme() {
     snackBarTheme: const SnackBarThemeData(
       backgroundColor: ComicColors.grey,
       contentTextStyle: TextStyle(
-        fontFamily: 'Roboto',
+        fontFamily: 'Barlow',
         color: ComicColors.text,
         fontSize: 15,
       ),
     ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: const Color(0xFF17181C),
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: ComicColors.lit,
+      height: 68,
+      iconTheme: WidgetStateProperty.resolveWith(
+        (s) => IconThemeData(
+          size: 26,
+          color: s.contains(WidgetState.selected)
+              ? ComicColors.ember
+              : ComicColors.muted,
+        ),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (s) => TextStyle(
+          fontFamily: 'Barlow',
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+          color: s.contains(WidgetState.selected)
+              ? ComicColors.ember
+              : ComicColors.muted,
+        ),
+      ),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        side: const WidgetStatePropertyAll(BorderSide(color: ComicColors.line)),
+        shape: WidgetStatePropertyAll(shape),
+      ),
+    ),
     filledButtonTheme: FilledButtonThemeData(
-      style: button(
-        background: ComicColors.yellow,
-        foreground: ComicColors.ink,
-        side: _outline,
+      style: button(ComicColors.ember, ComicColors.ink).copyWith(
+        backgroundBuilder: (_, states, child) => DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            gradient: states.contains(WidgetState.disabled)
+                ? null
+                : emberGradient,
+          ),
+          child: child,
+        ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: button(
-        background: ComicColors.card,
-        foreground: ComicColors.text,
-        side: const BorderSide(color: Color(0xFF7C7090), width: 2),
-      ),
+      style: button(ComicColors.grey, ComicColors.text),
     ),
   );
 }
 
-/// Kasten wie ein Comic-Panel.
+const emberGradient = LinearGradient(
+  begin: Alignment.topCenter,
+  end: Alignment.bottomCenter,
+  colors: [Color(0xFFFF8A4C), Color(0xFFF05A26)],
+);
+
+/// Kachel mit weichem Verlauf.
 class ComicPanel extends StatelessWidget {
   const ComicPanel({
     super.key,
@@ -171,29 +225,32 @@ class ComicPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(14);
-    return Padding(
-      padding: const EdgeInsets.only(right: 4, bottom: 4),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          boxShadow: const [
-            BoxShadow(color: ComicColors.ink, offset: Offset(4, 4)),
-          ],
+    final radius = BorderRadius.circular(22);
+    final lit = color == ComicColors.lit;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color.lerp(color, Colors.white, .045)!, color],
         ),
-        child: Material(
-          color: color,
-          shape: RoundedRectangleBorder(
-            side: BorderSide(color: ComicColors._edge(color), width: 2),
-            borderRadius: radius,
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(
+            color: lit ? ComicColors.ember : const Color(0x14FFFFFF),
+            width: lit ? 2 : 1,
           ),
-          clipBehavior: Clip.antiAlias,
-          textStyle: Theme.of(context).textTheme.bodyMedium!
-              .copyWith(color: ComicColors.text),
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(padding: padding, child: child),
-          ),
+          borderRadius: radius,
+        ),
+        clipBehavior: Clip.antiAlias,
+        textStyle: Theme.of(context).textTheme.bodyMedium!
+            .copyWith(color: ComicColors.text),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(padding: padding, child: child),
         ),
       ),
     );
@@ -206,7 +263,7 @@ class ComicBar extends StatelessWidget {
     required this.value,
     required this.label,
     this.color = ComicColors.green,
-    this.height = 18,
+    this.height = 12,
   });
 
   final double value;
@@ -228,13 +285,17 @@ class ComicBar extends StatelessWidget {
         alignment: Alignment.centerLeft,
         decoration: BoxDecoration(
           color: ComicColors.ink,
-          border: Border.all(color: ComicColors.line, width: 2),
           borderRadius: BorderRadius.circular(height / 2),
         ),
         child: FractionallySizedBox(
           widthFactor: part,
           heightFactor: 1,
-          child: ColoredBox(color: color),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(height / 2),
+            ),
+          ),
         ),
       ),
     );
@@ -254,10 +315,9 @@ class ComicTag extends StatelessWidget {
     final fill = color ?? ComicColors.grey;
     final ink = ComicColors.on(fill);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       decoration: BoxDecoration(
         color: fill,
-        border: Border.all(color: ComicColors.ink, width: 2),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -270,7 +330,13 @@ class ComicTag extends StatelessWidget {
           Flexible(
             child: Text(
               text,
-              style: TextStyle(color: ink, fontWeight: FontWeight.w900),
+              style: TextStyle(
+                fontFamily: displayFont,
+                color: ink,
+                fontSize: 18,
+                height: 1.15,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
         ],
@@ -292,7 +358,7 @@ class IconLine extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon),
+        Icon(icon, color: ComicColors.ember),
         const SizedBox(width: 12),
         Expanded(child: Text(text)),
       ],

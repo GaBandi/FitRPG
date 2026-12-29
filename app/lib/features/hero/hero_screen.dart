@@ -152,7 +152,7 @@ class LevelPanel extends StatelessWidget {
               ComicTag(
                 'Level ${journey.level}',
                 icon: Icons.star,
-                color: ComicColors.yellow,
+                color: ComicColors.ember,
               ),
               ComicTag('${journey.gold} Gold', icon: Icons.paid),
               ComicTag(
@@ -165,7 +165,7 @@ class LevelPanel extends StatelessWidget {
           ComicBar(
             value: progress == null ? 1 : progress.have / progress.need,
             label: 'Erfahrung',
-            color: ComicColors.blue,
+            color: ComicColors.text,
           ),
           const SizedBox(height: 4),
           Text(
