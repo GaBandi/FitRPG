@@ -17,7 +17,10 @@ class PosePoint {
 
   final double x, y, z, visibility;
 
-  bool get inFrame => x > -0.02 && x < 1.02 && y > -0.02 && y < 1.02;
+  bool get inFrame => within(0.02);
+
+  /// Liegt der Punkt im Bild oder höchstens [pad] (Anteil des Bilds) daneben?
+  bool within(double pad) => x > -pad && x < 1 + pad && y > -pad && y < 1 + pad;
 }
 
 /// Ein erkannter Körper: [image] in Bildanteilen von 0 bis 1, [world] in

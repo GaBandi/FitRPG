@@ -1,17 +1,26 @@
 // Kamera, Erkennung, Ton und Stimme für den Kampf im Browser. Das Dart-Gegenstück ist lib/web/browser_bridge.dart.
 // Die Pose-Erkennung kommt vom Kamera-Prototyp, neben dem diese Seite veröffentlicht wird.
 import { createPose } from '../pose.js';
+import { imageTurn, drawUpright } from '../view.js';
 
 const video = Object.assign(document.createElement('video'), { muted: true, playsInline: true });
 video.setAttribute('playsinline', '');
-video.style.cssText = 'width:100%;height:100%;object-fit:fill;pointer-events:none';
+// Liegt das Handy quer und ist die Bildschirmdrehung gesperrt, kommt das Bild liegend an.
+// Dann verdeckt eine Leinwand mit dem aufrechten Bild das Video.
+const upright = document.createElement('canvas'), view = document.createElement('div');
+view.style.cssText = 'position:relative;width:100%;height:100%;pointer-events:none';
+for (const e of [video, upright]) e.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:fill';
+upright.style.display = 'none';
+view.append(video, upright);
+let uiTurn = 0;
 
 let engine = null, stream = null, run = 0;
 
 const stopStream = () => { stream?.getTracks().forEach(t => t.stop()); stream = null; };
 
 async function openStream(kind) {
-  const size = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
+  // 4:3 nutzt den ganzen Sensor, 16:9 schneidet an der kurzen Seite ab.
+  const size = { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } };
   const open = v => navigator.mediaDevices.getUserMedia({ audio: false, video: { ...size, ...v } });
   const first = await open({ facingMode: kind === 'front' ? 'user' : 'environment' });
   if (kind !== 'wide') return first;
@@ -41,7 +50,8 @@ async function open(kind, onFrame, onError) {
   if (me !== run) { opened.getTracks().forEach(t => t.stop()); return; }
   stream = opened;
   const mirror = kind === 'front';
-  video.style.transform = mirror ? 'scaleX(-1)' : '';
+  view.style.transform = mirror ? 'scaleX(-1)' : '';
+  document.body.classList.add('camera');
   video.srcObject = stream;
   await video.play();
   engine ??= await createPose({});
@@ -57,8 +67,11 @@ async function open(kind, onFrame, onError) {
         const now = performance.now();
         if (video.readyState >= 2 && video.videoWidth && now > last) {
           last = now;
-          const pose = engine.detect(video, now);
-          onFrame(now, video.videoWidth / video.videoHeight, pose ? pack(pose, mirror) : null);
+          const turned = uiTurn !== 0 && video.videoHeight > video.videoWidth;
+          if (turned) drawUpright(upright, video, imageTurn(uiTurn, mirror));
+          upright.style.display = turned ? '' : 'none';
+          const pose = engine.detect(turned ? upright : video, now);
+          onFrame(now, turned ? upright.width / upright.height : video.videoWidth / video.videoHeight, pose ? pack(pose, mirror) : null);
           alive = performance.now(); tries = 0;
         }
       } catch (e) { fail(e); return; }
@@ -91,7 +104,9 @@ async function open(kind, onFrame, onError) {
   }, 500);
   watch();
 }
-function close() { run++; stopStream(); video.srcObject = null; }
+function close() { run++; stopStream(); video.srcObject = null; document.body.classList.remove('camera'); }
+/** Um wie viel Grad die Oberfläche im Uhrzeigersinn gedreht ist: 0, 90 oder 270. */
+function turn(degrees) { uiTurn = degrees; }
 
 // ---------- Ton ----------
 let ctx, tone, toneGain, wake = null, active = false;
@@ -143,4 +158,4 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && active) { keepAwake(); if (stream) video.play().catch(() => {}); }
 });
 
-window.kampf = { video, open, close, begin, end, follow, play, say };
+window.kampf = { video, view, turn, open, close, begin, end, follow, play, say };

@@ -8,6 +8,7 @@ import 'package:mediapipe_vision/mediapipe_vision.dart';
 
 import '../motion/pose.dart';
 import 'pose_source.dart';
+import 'rotate_pixels.dart';
 
 /// Kamera des iPhones mit Googles Pose-Erkennung, alles auf dem Gerät.
 ///
@@ -23,6 +24,7 @@ class CameraPoseSource implements PoseSource {
   PoseLandmarker? _landmarker;
   int _lastMs = -1;
   bool _closed = false;
+  int _imageTurn = 0;
 
   @override
   Stream<PoseFrame> get frames => _frames.stream;
@@ -36,10 +38,21 @@ class CameraPoseSource implements PoseSource {
   ];
 
   @override
-  double get aspect => 1 / (_camera?.value.aspectRatio ?? 16 / 9);
+  double get aspect {
+    final wide = _camera?.value.aspectRatio ?? 4 / 3;
+    return _imageTurn == 0 ? 1 / wide : wide;
+  }
+
+  // Die Kamera liefert weiter Hochkantbilder. Dreht sich die Oberfläche, dreht
+  // sich das Bild genau entgegengesetzt.
+  @override
+  void turn(int degrees) => _imageTurn = (360 - degrees) % 360;
 
   @override
-  Widget buildPreview() => _camera!.buildPreview();
+  Widget buildPreview() => RotatedBox(
+    quarterTurns: _imageTurn ~/ 90,
+    child: _camera!.buildPreview(),
+  );
 
   @override
   Future<void> open({String? cameraId}) async {
@@ -62,7 +75,8 @@ class CameraPoseSource implements PoseSource {
       await previous?.dispose();
       final camera = CameraController(
         chosen,
-        ResolutionPreset.high,
+        // 4:3 nutzt den ganzen Sensor, 16:9 schneidet Ränder ab.
+        ResolutionPreset.medium,
         enableAudio: false,
         fps: 30,
         imageFormatGroup: ImageFormatGroup.bgra8888,
@@ -169,16 +183,30 @@ class CameraPoseSource implements PoseSource {
     // MediaPipe verlangt streng steigende Zeitstempel.
     final now = _clock.elapsedMilliseconds;
     _lastMs = now > _lastMs ? now : _lastMs + 1;
-    final plane = image.planes.single;
+    final plane = image.planes.single, turn = _imageTurn;
     _landmarker?.detectAsync(
       VisionImage.deferred(
-        () => VisionImage.fromPixels(
-          pixels: plane.bytes,
-          width: image.width,
-          height: image.height,
-          bytesPerRow: plane.bytesPerRow,
-          format: VisionPixelFormat.bgra,
-        ),
+        () => turn == 0
+            ? VisionImage.fromPixels(
+                pixels: plane.bytes,
+                width: image.width,
+                height: image.height,
+                bytesPerRow: plane.bytesPerRow,
+                format: VisionPixelFormat.bgra,
+              )
+            // Die Drehung der Erkennung selbst liefert ungenaue Punkte.
+            : VisionImage.fromPixels(
+                pixels: rotatePixels(
+                  plane.bytes,
+                  width: image.width,
+                  height: image.height,
+                  bytesPerRow: plane.bytesPerRow,
+                  degrees: turn,
+                ),
+                width: image.height,
+                height: image.width,
+                format: VisionPixelFormat.bgra,
+              ),
       ),
       timestampMilliseconds: _lastMs,
     );

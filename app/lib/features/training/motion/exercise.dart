@@ -11,6 +11,8 @@ class Measure {
     required this.startPose,
     required this.lostPose,
     this.kneeRatio,
+    this.line,
+    this.sag = 0,
   });
 
   /// Sichtbarkeit der nötigen Gelenke von 0 bis 1.
@@ -30,6 +32,12 @@ class Measure {
 
   /// Knieabstand durch Knöchelabstand, nur von vorn messbar.
   final double? kneeRatio;
+
+  /// Knick in der Körperlinie in Grad, nur von der Seite messbar.
+  final double? line;
+
+  /// Positiv, wenn die Hüfte unter der Körperlinie hängt.
+  final double sag;
 }
 
 /// Ein Bild innerhalb einer Wiederholung. [p] ist 0 in der Startposition und
@@ -40,7 +48,8 @@ typedef Posture = ({double score, String hint});
 
 /// Eine Übung, die `RepTracker` zählen kann.
 ///
-/// Eine weitere Übung braucht nur eine neue Unterklasse. Die Messung für Liegestütze steht in `prototype/core/exercises.js`.
+/// Eine weitere Übung braucht nur eine neue Unterklasse und einen Platz in
+/// [exercises].
 abstract class Exercise {
   const Exercise();
 
@@ -57,8 +66,21 @@ abstract class Exercise {
   /// Anteil des Wegs, ab dem es ein Treffer ist.
   double get minDepth;
 
+  /// Das Handy soll quer stehen.
+  bool get landscape => false;
+
+  /// Wohin mit dem Handy, für die Seite vor dem Start.
+  String get placeHint;
+
   String get setupHint;
   String get startHint;
+  String get unclearHint;
+
+  /// Gelenke, die im Bild sein müssen.
+  List<int> get needed;
+
+  /// So weit dürfen sie über den Bildrand ragen, als Anteil des Bilds.
+  double get edge => 0.02;
 
   Measure measure(Pose pose);
 
@@ -66,16 +88,30 @@ abstract class Exercise {
   Posture? posture(List<RepFrame> frames);
 }
 
-typedef _Side = ({int shoulder, int hip, int knee, int ankle});
+/// Alle Übungen, die die Kamera zählt.
+const List<Exercise> exercises = [Squat(), Pushup()];
+
+typedef _Side = ({
+  int shoulder,
+  int elbow,
+  int wrist,
+  int hip,
+  int knee,
+  int ankle,
+});
 
 const _Side _left = (
   shoulder: Joint.shoulderL,
+  elbow: Joint.elbowL,
+  wrist: Joint.wristL,
   hip: Joint.hipL,
   knee: Joint.kneeL,
   ankle: Joint.ankleL,
 );
 const _Side _right = (
   shoulder: Joint.shoulderR,
+  elbow: Joint.elbowR,
+  wrist: Joint.wristR,
   hip: Joint.hipR,
   knee: Joint.kneeR,
   ankle: Joint.ankleR,
@@ -98,8 +134,8 @@ double _bothSides(
 }
 
 /// Sichtbarkeit einer Seite, 0 wenn eins ihrer Gelenke aus dem Bild ragt.
-double _quality(Pose pose, List<int> joints) => joints
-    .map((i) => pose.image[i].inFrame ? pose.image[i].visibility : 0.0)
+double _quality(Pose pose, List<int> joints, [double pad = 0.02]) => joints
+    .map((i) => pose.image[i].within(pad) ? pose.image[i].visibility : 0.0)
     .reduce(min);
 
 class Squat extends Exercise {
@@ -121,6 +157,17 @@ class Squat extends Exercise {
       'Stell dich so hin, dass Schultern bis Knie im Bild sind.';
   @override
   String get startHint => 'Stell dich aufrecht hin.';
+  @override
+  String get unclearHint => 'Nicht alles im Bild. Geh etwas zurück.';
+  @override
+  String get placeHint =>
+      'Stell das Handy hochkant auf Hüfthöhe und geh zurück, bis Schultern bis '
+      'Knie im Bild sind.';
+  @override
+  List<int> get needed => const [
+    Joint.shoulderL, Joint.shoulderR, Joint.hipL, Joint.hipR, //
+    Joint.kneeL, Joint.kneeR,
+  ];
 
   @override
   Measure measure(Pose pose) {
@@ -193,5 +240,129 @@ class Squat extends Exercise {
     return knees < lean
         ? (score: knees, hint: 'Knie nach außen drücken')
         : (score: lean, hint: 'Oberkörper aufrechter halten');
+  }
+}
+
+class Pushup extends Exercise {
+  const Pushup();
+
+  @override
+  String get id => 'pushup';
+  @override
+  String get plural => 'Liegestütze';
+  @override
+  ({double init, double min, double max}) get top =>
+      (init: 155, min: 135, max: 178);
+  @override
+  double get full => 90;
+  @override
+  double get minDepth => 0.6;
+  @override
+  bool get landscape => true;
+  @override
+  String get placeHint =>
+      'Stell das Handy quer auf den Boden, vor dich oder neben dich. Schultern '
+      'und Hände müssen ins Bild. Von der Seite mit Beinen zählt auch deine '
+      'Haltung.';
+  @override
+  String get setupHint =>
+      'Stell das Handy quer hin, Schultern und Hände ins Bild.';
+  @override
+  String get startHint => 'Geh in die Stützposition, Arme gestreckt.';
+  @override
+  String get unclearHint => 'Schultern und Hände ins Bild. Geh etwas zurück.';
+  @override
+  List<int> get needed => const [
+    Joint.shoulderL, Joint.shoulderR, Joint.elbowL, Joint.elbowR, //
+    Joint.wristL, Joint.wristR,
+  ];
+  @override
+  double get edge => 0.15;
+
+  static List<int> _arm(_Side s) => [s.shoulder, s.elbow, s.wrist];
+
+  /// Höhe der Schulter über der Hand, gemessen an der Armlänge.
+  ///
+  /// Von vorn zeigen die Ellbogen zur Kamera oder verdecken die Hände, dann
+  /// springt der gemessene Winkel. Die Höhe bleibt ruhig, weil die Hände am
+  /// Boden stehen.
+  static double _reach(Pose pose, _Side s) {
+    double gap(int i, int j) {
+      final a = pose.p3(i), b = pose.p3(j);
+      return sqrt(pow(a.x - b.x, 2) + pow(a.y - b.y, 2) + pow(a.z - b.z, 2));
+    }
+
+    return (pose.p3(s.wrist).y - pose.p3(s.shoulder).y) /
+        (gap(s.shoulder, s.elbow) + gap(s.elbow, s.wrist));
+  }
+
+  @override
+  Measure measure(Pose pose) {
+    // Nur Arme und Schultern sind nötig, Hüfte und Beine dürfen fehlen.
+    final l = _quality(pose, _arm(_left), edge);
+    final r = _quality(pose, _arm(_right), edge);
+    final side = l > r ? _left : _right;
+    final front = 0.6 * ramp(pose.yaw, 60, 30);
+    final height = _bothSides(pose, _arm, (s) => _reach(pose, s));
+    final elbow = _bothSides(
+      pose,
+      _arm,
+      (s) =>
+          (angle(pose.p2(s.shoulder), pose.p2(s.elbow), pose.p2(s.wrist)) +
+              angle(pose.p3(s.shoulder), pose.p3(s.elbow), pose.p3(s.wrist))) /
+          2,
+    );
+    // 15 Grad mehr, weil die Ellbogen nach außen zeigen.
+    final fromHeight = 2 * asin(height.clamp(0.0, 1.0)) * 180 / pi + 15;
+    final lean = tilt(
+      midpoint(pose.p3(Joint.shoulderL), pose.p3(Joint.shoulderR)),
+      midpoint(pose.p3(Joint.hipL), pose.p3(Joint.hipR)),
+    );
+    // Körperlinie nur, wenn die Kamera genug von der Seite schaut. Auf Knien
+    // zählt das Knie statt des Knöchels.
+    double? line;
+    var sag = 0.0;
+    final knee = pose.image[side.knee], ankle = pose.image[side.ankle];
+    if (pose.yaw > 35 &&
+        pose.image[side.hip].inFrame &&
+        knee.inFrame &&
+        knee.visibility > 0.4) {
+      final onKnees =
+          angle(pose.p3(side.hip), pose.p3(side.knee), pose.p3(side.ankle)) <
+              125 ||
+          ankle.visibility < 0.4 ||
+          !ankle.inFrame;
+      final s = pose.p2(side.shoulder), h = pose.p2(side.hip);
+      final e = pose.p2(onKnees ? side.knee : side.ankle);
+      line = 180 - angle(s, h, e);
+      final k = (e.x - s.x).abs() > 1e-3 ? (h.x - s.x) / (e.x - s.x) : 0.5;
+      sag = h.y - (s.y + k * (e.y - s.y));
+    }
+    return Measure(
+      quality: max(l, r),
+      bend: (1 - front) * elbow + front * fromHeight,
+      lean: lean,
+      line: line,
+      sag: sag,
+      startPose: lean > 48 && height > 0.6,
+      lostPose: lean < 30,
+    );
+  }
+
+  @override
+  Posture? posture(List<RepFrame> frames) {
+    final seen = [
+      for (final f in frames)
+        if (f.m.line != null) f.m,
+    ];
+    // Von vorn nicht messbar, also nicht bestrafen.
+    if (seen.isEmpty || seen.length < frames.length / 2) return null;
+    final sag = seen.fold(0.0, (sum, m) => sum + m.sag);
+    return (
+      score: ramp(percentile(seen.map((m) => m.line!), 0.75), 38, 14),
+      hint: sag > 0
+          ? 'Hüfte hängt durch, Bauch anspannen'
+          : 'Hüfte tiefer, Körper gerade halten',
+    );
   }
 }

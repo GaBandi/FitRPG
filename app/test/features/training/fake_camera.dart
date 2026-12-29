@@ -19,8 +19,12 @@ class FakePoseSource implements PoseSource {
     _frames.add(PoseFrame(ms, pose));
   }
 
+  int degrees = 0;
+
   @override
-  double get aspect => 9 / 16;
+  double get aspect => degrees == 0 ? 3 / 4 : 4 / 3;
+  @override
+  void turn(int degrees) => this.degrees = degrees;
   @override
   String? cameraId = 'front';
   @override
@@ -75,5 +79,19 @@ extension Moves on FakePoseSource {
       show(squatPose(squatBend(i / 30, seconds)));
     }
     await stand(tester, 0.3);
+  }
+
+  Future<void> plank(WidgetTester tester, double seconds) async {
+    for (var i = 0; i < seconds * 30; i++) {
+      show(pushupPose(stretched));
+    }
+    await tester.pump();
+  }
+
+  Future<void> pushup(WidgetTester tester, double seconds) async {
+    for (var i = 0; i <= seconds * 30; i++) {
+      show(pushupPose(squatBend(i / 30, seconds)));
+    }
+    await plank(tester, 0.3);
   }
 }

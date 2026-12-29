@@ -225,7 +225,7 @@ void main() {
     expect(j.share('squat'), .5);
     j.holdForSafety('2026-12-20');
     expect(j.safetyHold, isTrue);
-    expect(j.fitness['pushup']!.variant, 'wall');
+    expect(j.fitness['pushup']!.variant, 'knee');
     expect(j.share('squat'), .3);
     j.quickWins = 4;
     expect(j.offerRetest('2026-12-26'), isFalse);

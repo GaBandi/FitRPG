@@ -1,6 +1,7 @@
 import 'package:fitness_rpg/core/providers.dart';
 import 'package:fitness_rpg/features/training/audio/coach_audio.dart';
 import 'package:fitness_rpg/features/training/camera/pose_source.dart';
+import 'package:fitness_rpg/features/training/motion/pose.dart';
 import 'package:fitness_rpg/features/training/training_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,7 +27,7 @@ void main() {
   });
   tearDown(() => database.close());
 
-  Future<void> openFight(WidgetTester tester) async {
+  Future<void> openFight(WidgetTester tester, {String? exercise}) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -46,6 +47,15 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
       await tester.pump();
+    }
+    if (exercise != null) {
+      await tester.tap(find.text(exercise));
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
     }
     await tester.scrollUntilVisible(find.text('Kampf starten'), 200);
     await tester.tap(find.text('Kampf starten'));
@@ -117,5 +127,60 @@ void main() {
     source.show(null);
     await tester.pump();
     expect(find.text('Aufstellen'), findsOneWidget);
+  });
+
+  testWidgets('Liegestütze laufen quer und finden die Lage selbst', (
+    tester,
+  ) async {
+    await openFight(tester, exercise: 'Liegestütze');
+    expect(source.degrees, 90);
+    source.show(null);
+    await tester.pump();
+    expect(audio.said.last, contains('quer'));
+    final box = tester.renderObject<RenderBox>(find.text('Aufstellen'));
+    final along =
+        box.localToGlobal(const Offset(10, 0)) - box.localToGlobal(Offset.zero);
+    expect(along.dx.abs(), lessThan(.01), reason: 'Text läuft quer');
+    expect(along.dy, greaterThan(0));
+
+    // Handy liegt andersherum.
+    final upsideDown = Pose(
+      image: pushupPose(stretched, turn: 180).image,
+      world: [
+        for (final p in pushupPose(stretched).world) PosePoint(-p.x, -p.y, p.z),
+      ],
+      aspect: 4 / 3,
+    );
+    for (var i = 0; i < 45; i++) {
+      source.show(upsideDown);
+    }
+    await tester.pump();
+    expect(source.degrees, 270);
+
+    await source.plank(tester, 5);
+    expect(find.text('Runde 1/3'), findsOneWidget);
+    await source.pushup(tester, 5);
+    expect(find.text('Perfekt'), findsOneWidget);
+    expect(audio.played, contains(Cue.perfect));
+    // Bis in die Pause: Auch dort muss alles in die geringe Höhe passen.
+    await source.plank(tester, 30);
+    expect(find.text('Pause vor Runde 2'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('dreht auf Knopfdruck, außer der Browser liegt schon quer', (
+    tester,
+  ) async {
+    await openFight(tester);
+    expect(source.degrees, 0);
+    for (final next in [90, 270, 0, 90]) {
+      await tester.tap(find.byTooltip('Handy drehen'));
+      await tester.pump();
+      expect(source.degrees, next);
+    }
+    tester.view.physicalSize = const Size(844 * 3, 390 * 3);
+    await tester.pump();
+    expect(source.degrees, 0);
+    expect(find.byTooltip('Handy drehen'), findsNothing);
   });
 }

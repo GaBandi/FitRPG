@@ -34,7 +34,18 @@ class _FitnessTestScreenState extends ConsumerState<FitnessTestScreen> {
   Timer? _timer;
   int _left = 0;
 
-  Exercise get _exercise => gameExercises[_index];
+  /// Fehlt nur eine Einstufung, wird auch nur sie gemessen.
+  late final List<Exercise> _exercises = () {
+    final untested = ref.read(worldProvider).value!.untested;
+    return untested.isEmpty
+        ? gameExercises
+        : [
+            for (final e in gameExercises)
+              if (untested.contains(e.id)) e,
+          ];
+  }();
+
+  Exercise get _exercise => _exercises[_index];
 
   @override
   void dispose() {
@@ -90,7 +101,7 @@ class _FitnessTestScreenState extends ConsumerState<FitnessTestScreen> {
       _title('Wie fit bist du gerade?'),
       const SizedBox(height: 8),
       Text(
-        gameExercises.length == 1
+        _exercises.length == 1
             ? 'Eine kurze Übung stellt die Kämpfe auf dich ein. Es gibt kein '
                   'gutes oder schlechtes Ergebnis.'
             : _text(journey, 'intro'),
@@ -202,11 +213,7 @@ class _FitnessTestScreenState extends ConsumerState<FitnessTestScreen> {
           ),
         ),
       const SizedBox(height: 8),
-      const IconLine(
-        Icons.phone_iphone,
-        'Stell das Handy hochkant auf Hüfthöhe und geh zurück, bis Schultern '
-        'bis Knie im Bild sind.',
-      ),
+      IconLine(Icons.phone_iphone, _exercise.placeHint),
       IconLine(Icons.front_hand_outlined, _text(journey, 'two_in_reserve')),
       const SizedBox(height: 16),
       FilledButton(
@@ -320,7 +327,7 @@ class _FitnessTestScreenState extends ConsumerState<FitnessTestScreen> {
       ];
     }
     final suggestion = _suggestion(journey);
-    final last = _index == gameExercises.length - 1;
+    final last = _index == _exercises.length - 1;
     return [
       _title(last ? 'Geschafft!' : 'Gut gemacht!'),
       const SizedBox(height: 12),
@@ -380,7 +387,7 @@ class _FitnessTestScreenState extends ConsumerState<FitnessTestScreen> {
 
   Future<void> _accept(Journey journey, String variant, double share) async {
     _results[_exercise.id] = Fitness(share, variant);
-    if (_index < gameExercises.length - 1) {
+    if (_index < _exercises.length - 1) {
       _index++;
       _begin(journey);
       return;

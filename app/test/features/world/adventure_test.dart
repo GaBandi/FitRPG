@@ -106,6 +106,19 @@ void main() {
     await tap(tester, find.text('Ich höre auf'));
     expect(find.text('7 Kniebeugen'), findsOneWidget);
     expect(find.textContaining('Einstufung 8'), findsOneWidget);
+    await tap(tester, find.text('Nächste Übung'));
+
+    // An der Wand kann die Kamera nicht messen.
+    expect(find.text('An der Wand'), findsNothing);
+    await tap(tester, find.text('Weiter'));
+    await tap(tester, find.text('Weiter'));
+    expect(camera.degrees, 90);
+    await camera.plank(tester, 4.5);
+    for (var i = 0; i < 6; i++) {
+      await camera.pushup(tester, 5);
+    }
+    await tap(tester, find.text('Ich höre auf'));
+    expect(find.text('6 Liegestütze'), findsOneWidget);
     await tap(tester, find.text('Fertig'));
 
     expect(find.text('Heute noch 4 Kämpfe'), findsOneWidget);
@@ -124,7 +137,7 @@ void main() {
     expect(find.text('Offene Kämpfe', skipOffstage: false), findsNothing);
     await tap(tester, find.text('Dorfschmied'));
     expect(find.text('Lederwams'), findsOneWidget);
-    expect(find.text('Jagdspeer', skipOffstage: false), findsNothing);
+    expect(find.text('Jagdspeer', skipOffstage: false), findsOneWidget);
   });
 
   testWidgets('Ja bei der Sicherheit rät zum Arzt statt zur Messung', (

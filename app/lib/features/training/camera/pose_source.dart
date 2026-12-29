@@ -20,6 +20,10 @@ abstract class PoseSource {
   /// Breite durch Höhe des aufrechten Bilds.
   double get aspect;
 
+  /// Um wie viel Grad die Oberfläche im Uhrzeigersinn gedreht ist: 0 hochkant,
+  /// 90 oder 270 quer. Bild, Bildpunkte und [aspect] drehen sich mit.
+  void turn(int degrees);
+
   /// Live-Bild, deckungsgleich mit den Bildpunkten aus [frames].
   Widget buildPreview();
 

@@ -5,7 +5,7 @@
     "skipTest": true,
     "showText": "safety_advice",
     "share": 0.3,
-    "variants": {"squat": "chair", "pushup": "wall"}
+    "variants": {"squat": "chair", "pushup": "knee"}
   },
   "warmupSec": 60,
   "measureSec": 40,

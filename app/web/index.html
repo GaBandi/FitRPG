@@ -10,7 +10,7 @@
     html, body { height: 100%; margin: 0; background: #0d1a15; color: #f1f5e6; font: 18px/1.4 system-ui, sans-serif; }
     .note { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; background: #0d1a15; }
     #turn { display: none; z-index: 10; }
-    @media (orientation: landscape) and (max-height: 500px) { #turn { display: flex; } }
+    @media (orientation: landscape) and (max-height: 500px) { body:not(.camera) #turn { display: flex; } }
   </style>
   <script type="module" src="kampf.js"></script>
 </head>

@@ -332,14 +332,11 @@ String sightHint(Exercise exercise, SightProblem? problem, Pose? pose) {
     case SightProblem.position:
       return exercise.startHint;
     case SightProblem.unclear:
-      final needed = [
-        Joint.shoulderL, Joint.shoulderR, Joint.hipL, Joint.hipR, //
-        Joint.kneeL, Joint.kneeR,
-      ];
-      return pose != null && needed.any((i) => !pose.image[i].inFrame)
-          ? 'Nicht alles im Bild. Geh etwas zurück.'
+      return pose != null &&
+              exercise.needed.any((i) => !pose.image[i].within(exercise.edge))
+          ? exercise.unclearHint
           : 'Ich sehe dich nicht gut. Mach mehr Licht oder dreh dich etwas.';
     case null:
-      return 'Gut so, bleib stehen.';
+      return 'Gut so, bleib so.';
   }
 }

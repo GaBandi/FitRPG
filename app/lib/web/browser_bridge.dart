@@ -7,12 +7,13 @@ import 'package:web/web.dart';
 external Bridge get bridge;
 
 extension type Bridge(JSObject _) implements JSObject {
-  external HTMLVideoElement get video;
+  external HTMLElement get view;
   external JSPromise<JSAny?> open(
     String kind,
     JSFunction onFrame,
     JSFunction onError,
   );
+  external void turn(int degrees);
   external void close();
   external void begin();
   external void end();

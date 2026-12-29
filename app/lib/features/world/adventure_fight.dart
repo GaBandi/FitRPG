@@ -127,11 +127,7 @@ class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
                       'In $weakRounds von ${enemy.rounds.length} Runden ist er '
                       'gegen ${_exercise.plural} besonders schwach.',
                     ),
-                  const IconLine(
-                    Icons.phone_iphone,
-                    'Stell das Handy hochkant auf Hüfthöhe und geh zurück, bis '
-                    'Schultern bis Knie im Bild sind.',
-                  ),
+                  IconLine(Icons.phone_iphone, _exercise.placeHint),
                   const IconLine(
                     Icons.favorite_outline,
                     'Wärm dich kurz auf. Bei Schmerzen oder Schwindel hör '

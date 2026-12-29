@@ -64,7 +64,10 @@ Eine weitere Übung kommt in `gameExercises` in `world_controller.dart`. Danach 
 | `motion/` | Körperpunkte messen, Wiederholungen zählen. Reines Dart, übertragen aus `prototype/core/` |
 | `fight/fight_session.dart` | Ablauf: aufstellen, Countdown, Runden, Pausen, Ergebnis. Rechnet mit den Regeln aus `content/` |
 | `fight/` (Rest) | Bildschirm, Skelett, Zielkurve, Gegner |
+| `fight/camera_stage.dart` | Kamerabild mit Skelett, hochkant und quer, für Kampf und Einstiegstest |
 | `camera/` | Kamera und MediaPipe hinter `PoseSource` |
+
+Eine neue Übung ist eine Unterklasse von `Exercise` in der Liste `exercises`. Liegestütze laufen quer: Die App bleibt für das System hochkant und dreht Bild und Anzeige selbst, deshalb klappt es auch mit gesperrter Bildschirmdrehung. Liegt das Handy andersherum, merkt sie das an den gestreckten Armen. Die Variante „An der Wand“ ist in `content/` ausgeblendet (`"camera": false`), weil die Messung dafür nicht passt.
 | `audio/` | Führungston, Klänge und Ansagen. `FightCoach` legt fest, was wann zu hören ist |
 
 - Die Zeit im Kampf kommt nur aus den Kamerabildern. Fehlt die Sicht länger als 0,7 Sekunden, stehen Uhr und Gegner still, und die angefangene Wiederholung wird weder gewertet noch bestraft.

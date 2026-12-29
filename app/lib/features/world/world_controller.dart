@@ -11,9 +11,9 @@ import '../steps/step_ledger.dart';
 import '../steps/step_providers.dart';
 import '../training/motion/exercise.dart';
 
-/// Übungen, die im Abenteuer und im Einstiegstest vorkommen. Eine weitere
-/// Übung braucht nur ihre [Exercise] in dieser Liste.
-const List<Exercise> gameExercises = [Squat()];
+/// Übungen, die im Abenteuer und im Einstiegstest vorkommen. Zurzeit
+/// alle, die die Kamera zählt.
+const List<Exercise> gameExercises = exercises;
 
 final Set<String> _exerciseIds = {for (final e in gameExercises) e.id};
 

@@ -15,7 +15,7 @@ class BrowserPoseSource implements PoseSource {
       _registered = true;
       ui_web.platformViewRegistry.registerViewFactory(
         _viewType,
-        (_) => bridge.video,
+        (_) => bridge.view,
       );
     }
   }
@@ -36,10 +36,13 @@ class BrowserPoseSource implements PoseSource {
   String? cameraId;
 
   @override
-  double aspect = 9 / 16;
+  double aspect = 3 / 4;
 
   @override
   Stream<PoseFrame> get frames => _frames.stream;
+
+  @override
+  void turn(int degrees) => bridge.turn(degrees);
 
   @override
   Widget buildPreview() => const HtmlElementView(viewType: _viewType);
