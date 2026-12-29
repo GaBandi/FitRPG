@@ -1,6 +1,6 @@
 # Kamera-Prototyp (Phase 1)
 
-Web-App für iPhone (Safari) und Android (Chrome): Live-Kamera mit Skelett, zählt Kniebeugen und Liegestütze und bewertet jede Wiederholung nach Umfang, Tempo und Haltung. Das Kamerabild verlässt das Gerät nicht.
+Web-App für iPhone (Safari) und Android (Chrome): Live-Kamera mit Skelett, zählt Kniebeugen und Liegestütze, bewertet jede Wiederholung nach Umfang, Tempo und Haltung und misst im Dehnmodus, wie ruhig eine Position gehalten wird. Das Kamerabild verlässt das Gerät nicht.
 
 ## Starten
 
@@ -23,6 +23,8 @@ Dort läuft er in jedem aktuellen Browser ohne Konto. Die Seite lädt nichts von
 | `core/geometry.js` | Winkel und Neigung aus Körperpunkten |
 | `core/exercises.js` | Messung und Schwellen je Übung |
 | `core/tracker.js` | Zustände, Zählung, Umgang mit schlechter Sicht |
+| `core/stretches.js` | Messung, Schwellen und Texte je Dehnübung |
+| `core/hold.js` | ruhiges Halten, Seitenwechsel, Atemvorgabe |
 | `core/scoring.js` | Note, Schaden, Kombo |
 | `core/demo.js` | künstlicher Körper für Menü und Tests |
 | `view.js` | Bildlage: dreht Kamerabild und Oberfläche bei gesperrter Bildschirmdrehung |
@@ -48,6 +50,18 @@ Dort läuft er in jedem aktuellen Browser ohne Konto. Die Seite lädt nichts von
 - **Umfang**: volle Punkte ab 95° Kniewinkel oder 90° Ellbogenwinkel, Treffer ab 60 % des Wegs. Wer oben nicht ausstreckt, verliert Umfang.
 - **Tempo**: 0 Punkte bei 1 Sekunde, volle Punkte ab 5 Sekunden. Pausen unten zählen höchstens 1 Sekunde.
 - **Haltung**: beim Liegestütz die Linie Schulter, Hüfte, Knöchel (auf Knien bis zum Knie), bei der Kniebeuge Vorlage und von vorn die Knieposition. Ist sie nicht messbar, zählen nur Umfang und Tempo.
+
+## Dehnmodus
+
+Zum Testen gibt es Seitbeuge (von vorn) und Hüftbeuger im Ausfallschritt (von der Seite), je 20 Sekunden auf zwei Seiten.
+
+- Der Kreis läuft, wenn die Position stimmt und sich die Haltung 0,8 Sekunden lang um höchstens 6° ändert. Beim Wackeln, Verlassen der Position oder bei fehlender Sicht wartet er und springt nie zurück.
+- **Ruhe** ist der Anteil der ruhigen Zeit in der Position. Mehr Tiefe bringt nichts, damit niemand über die eigene Grenze geht.
+- Bei der Seitbeuge muss die zweite Seite die andere Richtung sein. Beim Hüftbeuger verwechselt die Erkennung von der Seite leicht die Beine. Dort reicht es, die Position zu verlassen und neu einzunehmen. Ob wirklich das andere Bein vorn ist, wird nicht geprüft.
+- Vorn ist das Bein mit dem aufrechteren Unterschenkel. Das hängt nicht davon ab, welches Bein die Erkennung links nennt.
+- Geführt wird mit Tönen und Anzeige, ohne Sprachausgabe, weil sie in Safari die Kamera anhält.
+
+Die Schwellen sind Startwerte und noch nicht mit echten Dehnungen abgeglichen.
 
 ## Quermodus
 

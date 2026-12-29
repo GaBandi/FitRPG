@@ -29,6 +29,9 @@ button,select,.file{font:inherit;color:inherit;min-height:48px;border-radius:6px
 .actions{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:12px}
 #notice{background:var(--ink);color:var(--deep);padding:14px 16px;border-radius:6px;font-weight:700}
 
+.modes{display:grid;grid-template-columns:1fr 1fr;background:var(--deep);border-radius:6px;padding:4px}
+.modes button{background:none;font-weight:800;border-radius:4px}
+.modes button[aria-pressed=true]{background:var(--soft);color:var(--deep)}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .choices button{display:grid;grid-template-rows:auto auto auto;text-align:left;padding:0 16px 14px;background:var(--deep);overflow:hidden}
 .choices button[aria-checked=true]{background:var(--ink);color:var(--deep)}
@@ -67,6 +70,12 @@ select{background:var(--deep);padding:0 14px;width:100%;font-size:17px}
 #loading b{font-size:26px;font-weight:800}
 #loading div{width:min(70vw,320px);height:14px;border-radius:7px;background:var(--deep);overflow:hidden}
 #loading i{display:block;height:100%;width:0;background:var(--gold)}
+/* Dehnen hochkant: größeres Feld, damit der Haltekreis aus zwei Metern lesbar ist */
+#stage.hold:not(.wide) :is(#video,#view,#overlay){height:calc(62% - var(--b))}
+#stage.hold:not(.wide) #track{height:calc(38% + var(--b))}
+#stage.hold:not(.wide) #hint{bottom:calc(40% + var(--b))}
+#stage.hold:not(.wide) #debug{bottom:calc(38% + var(--b) + 4px)}
+#stage.hold:not(.wide) #flash{top:26%}
 /* Quer: links das Bild mit Zähler und Knöpfen, rechts die Tiefenanzeige über die ganze Höhe */
 #stage.wide{--panel:calc(clamp(230px,30%,280px) + var(--r))}
 #stage.wide #video,#stage.wide #view,#stage.wide #overlay{left:var(--l);width:calc(100% - var(--panel) - var(--l));height:100%}
