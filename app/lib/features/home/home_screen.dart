@@ -13,6 +13,8 @@ import '../settings/settings_screen.dart';
 import '../steps/step_providers.dart';
 import '../steps/steps_card.dart';
 import '../steps/test_steps.dart';
+import '../stretch/stretch_painters.dart';
+import '../stretch/stretch_screen.dart';
 import '../training/fight/enemy_art.dart';
 import '../training/training_screen.dart';
 import '../world/world_controller.dart';
@@ -87,6 +89,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ..._adventure(journey)
             else if (world is AsyncError)
               const Text('Das Abenteuer lässt sich gerade nicht laden.'),
+            const SizedBox(height: 16),
+            _StretchPanel(
+              onTap: () => Navigator.of(context).push(StretchScreen.route()),
+            ),
             const SizedBox(height: 16),
             const StepsCard(),
             if (addSteps != null) ...[
@@ -205,4 +211,37 @@ class _GymPanel extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Dehnen geht jederzeit. Gold gibt es nur am Rastplatz, damit es sich nicht
+/// beliebig oft sammeln lässt.
+class _StretchPanel extends StatelessWidget {
+  const _StretchPanel({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ComicPanel(
+    padding: const EdgeInsets.all(12),
+    onTap: onTap,
+    child: Row(
+      children: [
+        const SizedBox.square(
+          dimension: 56,
+          child: CustomPaint(painter: StretchFigure('sidebend')),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Dehnen', style: Theme.of(context).textTheme.titleLarge),
+              const Text('Seitbeuge und Hüftbeuger, etwa eine Minute'),
+            ],
+          ),
+        ),
+        const Icon(Icons.chevron_right),
+      ],
+    ),
+  );
 }
