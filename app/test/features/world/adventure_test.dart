@@ -6,6 +6,7 @@ import 'package:fitness_rpg/core/save_store.dart';
 import 'package:fitness_rpg/features/steps/step_ledger.dart';
 import 'package:fitness_rpg/features/steps/step_providers.dart';
 import 'package:fitness_rpg/features/steps/test_steps.dart';
+import 'package:fitness_rpg/features/stretch/stretch.dart';
 import 'package:fitness_rpg/features/training/audio/coach_audio.dart';
 import 'package:fitness_rpg/features/training/camera/pose_source.dart';
 import 'package:fitness_rpg/features/world/world_controller.dart';
@@ -16,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../../fakes.dart';
+import '../stretch/stretch_body.dart';
 import '../training/fake_camera.dart';
 
 void main() {
@@ -319,10 +321,47 @@ void main() {
 
       await toTop(tester);
       await tap(tester, find.text('Ruhige Wiese'));
-      await tap(tester, find.text('Kurz auflockern'));
+      await tap(tester, find.text('Ohne Kamera auflockern'));
       for (var i = 0; i < 46; i++) {
         await tester.pump(const Duration(seconds: 1));
       }
+      await settle(tester);
+      expect(find.text('Gut erholt'), findsOneWidget);
+      await tap(tester, find.text('Einpacken'));
+      expect(find.text('Ruhige Wiese'), findsNothing);
+    });
+
+    testWidgets('am Rastplatz vor der Kamera dehnen, Schrift $scale', (
+      tester,
+    ) async {
+      Future<void> hold(double seconds, double depth, BodySide side) async {
+        for (var i = 0; i < seconds * 30; i++) {
+          camera.show(stretchPose('sidebend', depth, side: side));
+        }
+        await settle(tester);
+      }
+
+      await open(tester, scale: scale, testTools: true);
+      await tap(tester, find.text('Alle Ereignisse herbeiholen'));
+      await tester.pump(const Duration(seconds: 5));
+      await settle(tester);
+
+      // Abbrechen lässt den Rastplatz offen.
+      await toTop(tester);
+      await tap(tester, find.text('Ruhige Wiese'));
+      await tap(tester, find.text('Dehnen'));
+      await tester.pageBack();
+      await settle(tester);
+      expect(find.text('Gut erholt'), findsNothing);
+
+      await toTop(tester);
+      await tap(tester, find.text('Ruhige Wiese'));
+      await tap(tester, find.text('Dehnen'));
+      await tap(tester, find.text('Dehnen starten'));
+      await hold(22, .8, BodySide.left);
+      await hold(1, 0, BodySide.left);
+      await hold(22, .8, BodySide.right);
+      await tester.pump(const Duration(seconds: 2));
       await settle(tester);
       expect(find.text('Gut erholt'), findsOneWidget);
       await tap(tester, find.text('Einpacken'));
