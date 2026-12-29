@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "safetyQuestions": ["heart_or_chest", "dizziness", "pain_or_injury"],
+  "ifAnyYes": {
+    "skipTest": true,
+    "showText": "safety_advice",
+    "share": 0.3,
+    "variants": {"squat": "chair", "pushup": "wall"}
+  },
+  "warmupSec": 60,
+  "measureSec": 40,
+  "restSec": 90,
+  "exercises": [{"exercise": "squat", "chooseVariant": true}, {"exercise": "pushup", "chooseVariant": true}],
+  "stopHint": "two_in_reserve",
+  "result": {
+    "formula": "share = sum(min(repSec, 6)) / measureSec, clamped to rules.fitness",
+    "countsOnlyValidReps": true
+  },
+  "easierVariantIfRepsBelow": 3,
+  "harderVariantIfShareAtLeast": 0.95,
+  "variantChange": {"easierShareFactor": 1.3, "harderShareFactor": 0.6}
+}

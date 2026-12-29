@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "startItems": ["knueppel"],
+  "startGold": 20,
+  "levels": [
+    {"level": 1, "totalXp": 0, "lifeBonus": 0},
+    {"level": 2, "totalXp": 60, "lifeBonus": 5},
+    {"level": 3, "totalXp": 150, "lifeBonus": 10},
+    {"level": 4, "totalXp": 270, "lifeBonus": 15},
+    {"level": 5, "totalXp": 420, "lifeBonus": 20},
+    {"level": 6, "totalXp": 600, "lifeBonus": 25},
+    {"level": 7, "totalXp": 820, "lifeBonus": 30},
+    {"level": 8, "totalXp": 1080, "lifeBonus": 35},
+    {"level": 9, "totalXp": 1380, "lifeBonus": 40},
+    {"level": 10, "totalXp": 1720, "lifeBonus": 45}
+  ]
+}
