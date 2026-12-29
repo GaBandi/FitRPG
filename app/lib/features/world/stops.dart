@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/comic.dart';
 import '../hero/item_view.dart';
 import '../steps/steps_card.dart';
+import '../stretch/stretch_screen.dart';
 import '../training/fight/enemy_art.dart';
 import 'world_controller.dart';
 
@@ -153,31 +154,43 @@ class StopPanel extends ConsumerWidget {
   }
 
   Future<void> _rest(BuildContext context, WidgetRef ref) async {
-    final rest = await _sheet<bool>(context, [
-      Text(
-        '${RestScreen.moves.length} lockere Bewegungen, zusammen '
-        '${RestScreen.moves.length * RestScreen.seconds} Sekunden. Ohne Kamera '
-        'und freiwillig, dafür gibt es etwas Gold.',
+    final choice = await _sheet<_Rest>(context, [
+      const Text(
+        'Dehn dich vor der Kamera, je Seite 20 Sekunden. Oder lockere dich '
+        '${RestScreen.total} Sekunden ohne Kamera auf. Beides ist freiwillig '
+        'und bringt gleich viel Gold.',
       ),
       const SizedBox(height: 16),
       Builder(
         builder: (context) => FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: const Text('Kurz auflockern'),
+          onPressed: () => Navigator.pop(context, _Rest.stretch),
+          child: const Text('Dehnen'),
         ),
       ),
       const SizedBox(height: 8),
       Builder(
         builder: (context) => OutlinedButton(
-          onPressed: () => Navigator.pop(context, false),
+          onPressed: () => Navigator.pop(context, _Rest.loosen),
+          child: const Text('Ohne Kamera auflockern'),
+        ),
+      ),
+      const SizedBox(height: 8),
+      Builder(
+        builder: (context) => OutlinedButton(
+          onPressed: () => Navigator.pop(context, _Rest.skip),
           child: const Text('Ohne Pause weitergehen'),
         ),
       ),
     ]);
-    if (rest == null || !context.mounted) return;
-    if (!rest) return ref.read(worldProvider.notifier).skipStop(stop.key);
-    final done = await Navigator.of(context)
-        .push(MaterialPageRoute<bool>(builder: (_) => RestScreen(_name)));
+    if (choice == null || !context.mounted) return;
+    if (choice == _Rest.skip) {
+      return ref.read(worldProvider.notifier).skipStop(stop.key);
+    }
+    final done = await Navigator.of(context).push<bool>(
+      choice == _Rest.stretch
+          ? StretchScreen.route()
+          : MaterialPageRoute(builder: (_) => RestScreen(_name)),
+    );
     if (done != true || !context.mounted) return;
     await _finish(context, ref, 'Gut erholt');
   }
@@ -195,14 +208,15 @@ class StopPanel extends ConsumerWidget {
   }
 }
 
-/// Kurze Lockerung mit Uhr. Platzhalter, bis das Dehnen vor der Kamera fertig
-/// ist.
+enum _Rest { stretch, loosen, skip }
+
+/// Kurze Lockerung mit Uhr für alle, die gerade keine Kamera nutzen wollen.
 class RestScreen extends StatefulWidget {
   const RestScreen(this.title, {super.key});
 
   final String title;
 
-  static const seconds = 15;
+  static const seconds = 15, total = 45;
   static const moves = [
     (Icons.refresh, 'Schultern kreisen', 'Große, langsame Kreise nach hinten.'),
     (
@@ -225,14 +239,12 @@ class _RestScreenState extends State<RestScreen> {
   late final Timer _timer;
   int _elapsed = 0;
 
-  static final _total = RestScreen.moves.length * RestScreen.seconds;
-
   @override
   void initState() {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       setState(() => _elapsed++);
-      if (_elapsed < _total) return;
+      if (_elapsed < RestScreen.total) return;
       _timer.cancel();
       Navigator.of(context).pop(true);
     });
@@ -279,7 +291,7 @@ class _RestScreenState extends State<RestScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                ComicBar(value: _elapsed / _total, label: 'Pause'),
+                ComicBar(value: _elapsed / RestScreen.total, label: 'Pause'),
                 const SizedBox(height: 8),
                 Text(
                   'Übung ${at + 1} von ${RestScreen.moves.length}. '
