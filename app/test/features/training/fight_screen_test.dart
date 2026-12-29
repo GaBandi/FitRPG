@@ -160,22 +160,28 @@ void main() {
 
     await source.plank(tester, 5);
     expect(find.text('Runde 1/3'), findsOneWidget);
-    String? command() => DepthGaugePainter.command(
-      tester
+    String? command() {
+      final track = tester
           .widgetList<CustomPaint>(find.byType(CustomPaint))
           .map((w) => w.painter)
-          .whereType<DepthGaugePainter>()
-          .single
-          .track,
-    );
-    expect(command(), 'Runter');
-    for (var i = 0; i < 80; i++) {
+          .whereType<TrackPainter>()
+          .single;
+      expect(track.large, isTrue);
+      return TrackPainter.command(track.pacer);
+    }
+
+    expect(command(), 'Bereit');
+    for (var i = 0; i < 95; i++) {
       source.show(pushupPose(squatBend(i / 30, 5)));
     }
     await tester.pump();
     expect(command(), 'Hoch!');
-    await source.plank(tester, 1);
-    expect(command(), 'Runter');
+    expect(
+      audio.played.skip(audio.played.lastIndexOf(Cue.go) + 1),
+      containsAllInOrder([Cue.soon, Cue.soon, Cue.up]),
+    );
+    await source.plank(tester, .4);
+    expect(command(), 'Bereit');
     await source.pushup(tester, 5);
     expect(find.text('Perfekt'), findsOneWidget);
     expect(audio.played, contains(Cue.perfect));

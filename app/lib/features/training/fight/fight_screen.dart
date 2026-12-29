@@ -16,6 +16,7 @@ import 'fight_hud.dart';
 import 'fight_painters.dart';
 import 'fight_result.dart';
 import 'fight_session.dart';
+import 'pacer.dart';
 
 /// Womit ein Kampf im Abenteuer beginnt.
 class FightSetup {
@@ -96,6 +97,7 @@ class _FightScreenState extends ConsumerState<FightScreen>
   PoseFrame _frame = const PoseFrame(0, null);
   final List<TracePoint> _trace = [];
   final List<TraceMark> _marks = [];
+  final _pacer = Pacer();
   FightFlash? _flash;
   Timer? _flashTimer;
 
@@ -219,6 +221,15 @@ class _FightScreenState extends ConsumerState<FightScreen>
       tracker.p,
       active: _session.phase == FightPhase.round && _session.repStartMs != null,
     );
+    _pacer
+        .update(
+          frame.ms,
+          running: _session.phase == FightPhase.round && !_session.paused,
+          repStartMs: _session.repStartMs,
+          depth: tracker.p,
+          brisk: _session.fight.wantsBrisk,
+        )
+        .forEach(_audio.play);
     _trace
       ..add((ms: frame.ms, depth: tracker.visible ? tracker.p : null))
       ..removeWhere((p) => frame.ms - p.ms > 5000);
@@ -386,10 +397,8 @@ class _FightScreenState extends ConsumerState<FightScreen>
         nowMs: _frame.ms,
         trace: _trace,
         marks: _marks,
-        repStartMs: _session.repStartMs,
+        pacer: _pacer,
         exercise: exercise,
-        showTarget: phase == FightPhase.round && !_session.paused,
-        repMs: _session.fight.wantsBrisk == true ? 2400 : targetRepMs,
       ),
     );
   }

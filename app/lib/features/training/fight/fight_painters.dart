@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../motion/exercise.dart';
 import '../motion/pose.dart';
 import 'fight_colors.dart';
+import 'pacer.dart';
 
 const _bones = [
   (Joint.shoulderL, Joint.shoulderR), (Joint.hipL, Joint.hipR), //
@@ -171,88 +172,82 @@ class PlankPainter extends CustomPainter {
   bool shouldRepaint(PlankPainter old) => old.good != good;
 }
 
-/// Dauer einer idealen Wiederholung in der Zielkurve.
-const targetRepMs = 5000.0;
-
-/// Zieltiefe [ms] nach Beginn der Wiederholung.
-double targetDepth(double ms, [double length = targetRepMs]) =>
-    ms < 0 || ms > length ? 0 : (1 - cos(2 * pi * ms / length)) / 2;
-
 typedef TracePoint = ({double ms, double? depth});
 typedef TraceMark = ({double ms, String label, Color color});
 
-/// Zielkurve wie bei Guitar Hero: Die breite Bahn ist das Ziel, die Linie bist
-/// du. Unten ist tief.
+/// Zielkurve wie bei Guitar Hero: Sie läuft von rechts auf die feste Linie zu
+/// und zeigt damit vorher, wann es runter und wann es wieder hoch geht. Der
+/// Ball bist du, unten ist tief.
+///
+/// [large] ist die Fassung fürs Querformat, die man auch vom Boden aus liest.
 class TrackPainter extends CustomPainter {
   TrackPainter({
     required this.nowMs,
     required this.trace,
     required this.marks,
-    required this.repStartMs,
+    required this.pacer,
     required this.exercise,
-    required this.showTarget,
-    this.repMs = targetRepMs,
+    this.large = false,
   });
-
-  static const _windowMs = 8000.0;
 
   final double nowMs;
   final List<TracePoint> trace;
   final List<TraceMark> marks;
-  final double? repStartMs;
+  final Pacer pacer;
   final Exercise exercise;
-  final bool showTarget;
+  final bool large;
 
-  /// So lange soll die Wiederholung dauern.
-  final double repMs;
+  TrackPainter get enlarged => TrackPainter(
+    nowMs: nowMs,
+    trace: trace,
+    marks: marks,
+    pacer: pacer,
+    exercise: exercise,
+    large: true,
+  );
+
+  /// Was gerade zu tun ist, `null` ohne laufende Runde.
+  static String? command(Pacer pacer) => switch (pacer.pace) {
+    null => null,
+    Pace.ready => 'Bereit',
+    Pace.soonDown => 'Gleich runter',
+    Pace.down => 'Runter',
+    Pace.soonUp => 'Gleich hoch',
+    Pace.up => 'Hoch!',
+  };
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.clipRect(Offset.zero & size);
-    final nowX = size.width * 0.5;
-    double x(double ms) => nowX + (ms - nowMs) * size.width / _windowMs;
-    const top = 34.0;
-    final bottom = size.height - 26;
-    double y(double depth) => top + depth.clamp(-0.08, 1.12) * (bottom - top);
+    final head = large ? size.height * .24 : 40.0;
+    final ball = large ? size.width * .085 : 12.0;
+    final nowX = size.width * (large ? .27 : .3);
+    final pxPerMs = (size.width - nowX) / (large ? 3600 : 5000);
+    final top = head + ball * (large ? 1.3 : 1.8);
+    final bottom = size.height - ball * 1.6;
+    double x(double ms) => nowX + (ms - nowMs) * pxPerMs;
+    double y(double depth) => top + depth.clamp(-.08, 1.08) * (bottom - top);
+    final depth = trace.lastOrNull?.depth;
 
-    canvas.drawRect(
-      Rect.fromLTRB(0, y(exercise.minDepth), size.width, y(1)),
-      Paint()..color = FightColors.gold.withValues(alpha: .12),
-    );
-    canvas.drawLine(
-      Offset(0, y(1)),
-      Offset(size.width, y(1)),
-      Paint()
-        ..color = FightColors.gold
-        ..strokeWidth = 2,
-    );
-    _label(
-      canvas,
-      'Volle Tiefe',
-      Offset(12, y(1) + 4),
-      const TextStyle(
-        color: FightColors.gold,
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
-      ),
-    );
-
-    if (showTarget) {
-      // Ohne laufende Wiederholung wartet die Bahn rechts von der Jetzt-Linie.
-      final from = repStartMs ?? nowMs + 250;
-      final path = Path()..moveTo(x(from), y(0));
-      for (var ms = 0.0; ms <= repMs; ms += 80) {
-        path.lineTo(x(from + ms), y(targetDepth(ms, repMs)));
-      }
-      canvas.drawPath(
-        path,
+    canvas
+      ..drawRect(
+        Rect.fromLTRB(0, y(exercise.minDepth), size.width, size.height),
         Paint()
-          ..color = FightColors.text.withValues(alpha: .28)
-          ..style = PaintingStyle.stroke
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round
-          ..strokeWidth = 22,
+          ..color = FightColors.text.withValues(
+            alpha: (depth ?? 0) >= 1 ? .3 : .1,
+          ),
+      )
+      ..drawLine(
+        Offset(0, y(1)),
+        Offset(size.width, y(1)),
+        Paint()
+          ..color = FightColors.text.withValues(alpha: .6)
+          ..strokeWidth = 2,
       );
+
+    if (pacer.running) {
+      _target(canvas, pacer.startMs, x, y, ball);
+      if (pacer.nextMs case final next?) _target(canvas, next, x, y, ball);
     }
 
     final line = Path();
@@ -270,160 +265,144 @@ class TrackPainter extends CustomPainter {
     canvas.drawPath(
       line,
       Paint()
-        ..color = FightColors.ember
+        ..color = FightColors.text
         ..style = PaintingStyle.stroke
         ..strokeJoin = StrokeJoin.round
-        ..strokeWidth = 6,
+        ..strokeWidth = ball * .4,
     );
-
+    canvas.drawRect(
+      Rect.fromLTRB(nowX - 2, head, nowX + 2, size.height),
+      Paint()..color = FightColors.text,
+    );
+    if (depth != null) {
+      final at = Offset(nowX, y(depth));
+      canvas
+        ..drawCircle(at, ball * 1.25, Paint()..color = FightColors.night)
+        ..drawCircle(at, ball, Paint()..color = FightColors.text);
+    }
     for (final mark in marks) {
       _label(
         canvas,
         mark.label,
-        Offset(x(mark.ms), 4),
+        Offset(x(mark.ms), head + 2),
         TextStyle(color: mark.color, fontSize: 20, fontWeight: FontWeight.w800),
-        centered: true,
       );
     }
-
-    canvas.drawRect(
-      Rect.fromLTWH(nowX - 1.5, 28, 3, size.height),
-      Paint()..color = FightColors.text,
-    );
-    if (trace.lastOrNull?.depth case final depth?) {
-      canvas.drawCircle(
-        Offset(nowX, y(depth)),
-        12,
-        Paint()..color = FightColors.text,
-      );
-    }
+    _head(canvas, Size(size.width, head));
   }
 
-  static void _label(
+  /// Eine Wiederholung: der Weg runter und der Weg hoch in eigener Farbe, an
+  /// jedem Wechsel ein Pfeil in die neue Richtung.
+  void _target(
     Canvas canvas,
-    String text,
-    Offset at,
-    TextStyle style, {
-    bool centered = false,
-  }) {
+    double start,
+    double Function(double) x,
+    double Function(double) y,
+    double ball,
+  ) {
+    final length = pacer.length, half = length / 2;
+    void way(double from, Color color) {
+      final path = Path()
+        ..moveTo(x(start + from), y(targetDepth(from, length)));
+      for (var i = 1; i <= 32; i++) {
+        final ms = from + half * i / 32;
+        path.lineTo(x(start + ms), y(targetDepth(ms, length)));
+      }
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = ball * 1.7,
+      );
+    }
+
+    void arrow(double ms, double depth, double way) {
+      final c = Offset(x(start + ms), y(depth)), r = ball * .55;
+      canvas.drawPath(
+        Path()
+          ..moveTo(c.dx - r, c.dy - r * .6 * way)
+          ..lineTo(c.dx + r, c.dy - r * .6 * way)
+          ..lineTo(c.dx, c.dy + r * .8 * way)
+          ..close(),
+        Paint()..color = FightColors.night,
+      );
+    }
+
+    way(0, FightColors.down);
+    way(half, FightColors.up);
+    arrow(0, 0, 1);
+    arrow(half, 1, -1);
+  }
+
+  /// Die Ansage mit einem Balken, der bis zum nächsten Wechsel abläuft. In der
+  /// Vorwarnung trägt sie schon die Farbe der neuen Richtung.
+  void _head(Canvas canvas, Size size) {
+    final word = command(pacer);
+    if (word == null) return;
+    final color = switch (pacer.pace!) {
+      Pace.ready => FightColors.muted,
+      Pace.soonDown || Pace.down => FightColors.down,
+      Pace.soonUp || Pace.up => FightColors.up,
+    };
+    final now = pacer.pace == Pace.down || pacer.pace == Pace.up;
+    final bar = size.height * .16;
+    canvas
+      ..drawRect(
+        Offset.zero & size,
+        Paint()..color = now ? color : FightColors.night,
+      )
+      ..drawRect(
+        Rect.fromLTWH(0, size.height - bar, size.width * pacer.left, bar),
+        Paint()..color = now ? FightColors.text : color,
+      );
+    var fontSize = (size.height - bar) * .78;
+    final style = TextStyle(
+      color: now ? FightColors.night : color,
+      height: 1.1,
+      fontWeight: FontWeight.w900,
+    );
+    final painter = TextPainter(
+      text: TextSpan(
+        text: word,
+        style: style.copyWith(fontSize: fontSize),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    if (painter.width > size.width - 20) {
+      fontSize *= (size.width - 20) / painter.width;
+      painter
+        ..text = TextSpan(
+          text: word,
+          style: style.copyWith(fontSize: fontSize),
+        )
+        ..layout();
+    }
+    painter
+      ..paint(
+        canvas,
+        Offset(
+          (size.width - painter.width) / 2,
+          (size.height - bar - painter.height) / 2,
+        ),
+      )
+      ..dispose();
+  }
+
+  static void _label(Canvas canvas, String text, Offset at, TextStyle style) {
     final painter = TextPainter(
       text: TextSpan(text: text, style: style),
       textDirection: TextDirection.ltr,
     )..layout();
     painter
-      ..paint(canvas, centered ? at.translate(-painter.width / 2, 0) : at)
+      ..paint(canvas, at.translate(-painter.width / 2, 0))
       ..dispose();
   }
 
   @override
   bool shouldRepaint(TrackPainter old) => true;
-}
-
-/// Dieselben Angaben wie [TrackPainter] als große Säule für das Querformat, die
-/// man auch vom Boden aus erkennt: oben die Startposition, unten volle Tiefe.
-/// Der Ball bist du, der Ring gibt das Tempo vor.
-class DepthGaugePainter extends CustomPainter {
-  const DepthGaugePainter(this.track);
-
-  final TrackPainter track;
-
-  /// Was gerade zu tun ist, null ohne laufende Runde.
-  static String? command(TrackPainter track) {
-    if (!track.showTarget) return null;
-    final start = track.repStartMs;
-    if (start == null) return 'Runter';
-    // Hoch geht es nach voller Tiefe, beim Umkehren und nach der halben Zeit.
-    final deepest = track.trace
-        .where((p) => p.ms >= start)
-        .fold(0.0, (most, p) => max(most, p.depth ?? 0));
-    final up =
-        deepest >= 1 ||
-        track.nowMs - start > track.repMs / 2 ||
-        (track.trace.lastOrNull?.depth ?? deepest) < deepest - .15;
-    return up ? 'Hoch!' : 'Runter';
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.clipRect(Offset.zero & size);
-    final word = command(track);
-    final depth = track.trace.lastOrNull?.depth;
-    final full = (depth ?? 0) >= 1;
-    final ball = size.width * .13, middle = size.width / 2;
-    final top = 62 + ball, bottom = size.height - ball - 12;
-    double y(double depth) => top + depth.clamp(-.08, 1.08) * (bottom - top);
-
-    if (word != null) {
-      final up = word == 'Hoch!';
-      TrackPainter._label(
-        canvas,
-        word,
-        Offset(middle, 4),
-        TextStyle(
-          color: up ? FightColors.gold : FightColors.text,
-          fontSize: size.width * .2,
-          height: 1.1,
-          fontWeight: FontWeight.w900,
-        ),
-        centered: true,
-      );
-    }
-    // Trefferzone bis zum unteren Rand, damit das Ziel groß genug ist.
-    canvas
-      ..drawRect(
-        Rect.fromLTRB(0, y(track.exercise.minDepth), size.width, size.height),
-        Paint()..color = FightColors.gold.withValues(alpha: full ? .75 : .28),
-      )
-      ..drawRect(
-        Rect.fromLTRB(0, y(1) - 4, size.width, y(1) + 4),
-        Paint()..color = FightColors.gold,
-      );
-    final column = Paint()
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = ball * 1.3;
-    canvas.drawLine(
-      Offset(middle, y(0)),
-      Offset(middle, y(1)),
-      column..color = FightColors.night.withValues(alpha: .7),
-    );
-    if (depth != null) {
-      canvas.drawLine(
-        Offset(middle, y(0)),
-        Offset(middle, y(depth)),
-        column..color = full ? FightColors.gold : FightColors.ember,
-      );
-    }
-    if (track.showTarget) {
-      final start = track.repStartMs;
-      final goal = start == null
-          ? 0.0
-          : targetDepth(track.nowMs - start, track.repMs);
-      canvas.drawCircle(
-        Offset(middle, y(goal)),
-        ball * 1.45,
-        Paint()
-          ..color = FightColors.text
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = ball * .28,
-      );
-    }
-    if (depth != null) {
-      canvas
-        ..drawCircle(
-          Offset(middle, y(depth)),
-          ball * 1.08,
-          Paint()..color = FightColors.night,
-        )
-        ..drawCircle(
-          Offset(middle, y(depth)),
-          ball * .95,
-          Paint()..color = FightColors.text,
-        );
-    }
-  }
-
-  @override
-  bool shouldRepaint(DepthGaugePainter old) => true;
 }
 
 /// Der Moosling: ein beleidigter Mooshügel mit Augen.
