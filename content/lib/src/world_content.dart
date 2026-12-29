@@ -83,6 +83,10 @@ class WorldContent {
   /// Einfacher Text ohne Beschreibung, z. B. `label('slots', 'weapon')`.
   String label(String group, String id) => (texts[group] as Json)[id] as String;
 
+  /// Womit [enemy] als Trainingspartner anfeuert.
+  String cheer(String enemy) =>
+      ((texts['enemies'] as Json)[enemy] as Json)['cheer'] as String;
+
   /// Wirkung eines Gegenstands in Worten.
   String effectText(Json effect) {
     final suffix =
@@ -114,7 +118,8 @@ class Enemy {
         itemChancePct = j['itemChancePct'] as int,
         itemWeights = (j['itemWeights'] as Json).cast<String, int>(),
         boss = j['boss'] as bool? ?? false,
-        firstWinItem = j['firstWinItem'] as String?;
+        firstWinItem = j['firstWinItem'] as String?,
+        _partner = j['partner'] as Json?;
 
   final String id;
   final int level;
@@ -129,6 +134,16 @@ class Enemy {
   final Map<String, int> itemWeights;
   final bool boss;
   final String? firstWinItem;
+  final Json? _partner;
+
+  /// Zieht dieser Gegner nach genug Siegen ins Gym ein?
+  bool get canBefriend => _partner != null;
+
+  /// Bonus als Trainingspartner auf Stufe 1, 2, …, im Format der Ausrüstung.
+  Json partnerEffect(int level) => {
+        ..._partner!,
+        'value': (_partner['values'] as List)[level - 1],
+      };
 }
 
 class Item {
@@ -139,6 +154,15 @@ class Item {
         minLevel = j['minLevel'] as int,
         price = j['price'] as int,
         effects = (j['effects'] as List).cast<Json>();
+
+  /// Ein Trainingspartner wirkt im Spiel wie ein zusätzliches Teil.
+  Item.partner(Enemy enemy, int partnerLevel)
+      : id = 'partner:${enemy.id}',
+        slot = 'partner',
+        rarity = 'common',
+        minLevel = 1,
+        price = 0,
+        effects = [enemy.partnerEffect(partnerLevel)];
 
   final String id;
   final String slot;

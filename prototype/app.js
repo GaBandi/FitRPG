@@ -2,7 +2,7 @@ import { RepTracker } from './core/tracker.js';
 import { EXERCISES } from './core/exercises.js';
 import { createPose } from './pose.js';
 import { Recorder } from './recorder.js';
-import { figure, skeleton, track, TIER_COLOR } from './draw.js';
+import { figure, skeleton, track, gauge, TIER_COLOR } from './draw.js';
 import { imageTurn, drawUpright, missingTurn, correctedTurn } from './view.js';
 import * as sound from './sound.js';
 
@@ -190,7 +190,7 @@ function step() {
   if (state === 'searching') run.repStart = null;
 
   skeleton($('overlay'), size, pose?.lm, { exercise, p, mirror: run.mirror });
-  track($('track'), { now: t, trace: run.trace, repStart: run.repStart, hits: run.hits, minDepth: EXERCISES[exercise].minDepth });
+  ($('stage').classList.contains('wide') ? gauge : track)($('track'), { now: t, trace: run.trace, repStart: run.repStart, hits: run.hits, minDepth: EXERCISES[exercise].minDepth });
   sound.follow(p, state === 'moving' && visible);
   $('hint').textContent = hintFor(state, problem);
 

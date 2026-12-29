@@ -26,6 +26,7 @@ class FightSetup {
     required this.onEnded,
     this.enemyLife,
     this.heroMode = false,
+    this.cheer,
   });
 
   final double share;
@@ -35,6 +36,9 @@ class FightSetup {
   /// Restleben eines schon verwundeten Gegners.
   final double? enemyLife;
   final bool heroMode;
+
+  /// Der Trainingspartner, zu sehen in den Pausen.
+  final Widget? cheer;
 
   /// Verbucht den Kampf genau einmal und liefert die Anzeige der Beute.
   final Future<Widget> Function(FightSession session) onEnded;
@@ -342,6 +346,7 @@ class _FightScreenState extends ConsumerState<FightScreen>
           enemyName: _coach.enemyName,
           hint: _hint(_frame),
           flash: _flash,
+          cheer: widget.setup?.cheer,
           hurt: _hurt.value,
           attack: _attack.value,
           heroHurt: _heroHurt.value,

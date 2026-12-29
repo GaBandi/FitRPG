@@ -44,7 +44,7 @@ export const ideal = (dt, period = GUIDE) => (dt < 0 || dt > period ? 0 : (1 - M
 /** Laufende Spur: unten ist tief. Die helle Bahn ist das Ziel, die Linie bist du. */
 export function track(canvas, { now, trace, repStart, hits, minDepth, full }) {
   const { c, w, h } = fit(canvas);
-  const px = w / (w < 320 ? 5500 : 8000), nowX = w * 0.55, X = t => nowX + (t - now) * px;
+  const px = w / 8000, nowX = w * 0.55, X = t => nowX + (t - now) * px;
   const top = 26, bot = h - 22 - (parseFloat(getComputedStyle(canvas).getPropertyValue('--b')) || 0), Y = p => top + Math.max(-0.08, Math.min(1.12, p)) * (bot - top);
   c.fillStyle = '#ffc1451f'; c.fillRect(0, Y(minDepth), w, Y(1) - Y(minDepth));
   c.font = '700 14px "Alegreya Sans",sans-serif'; c.fillStyle = '#e5b9a0'; c.textBaseline = 'middle';
@@ -69,6 +69,46 @@ export function track(canvas, { now, trace, repStart, hits, minDepth, full }) {
   c.fillStyle = INK; c.fillRect(nowX - 1.5, 0, 3, h);
   const last = trace.at(-1);
   if (last && last.p !== null && now - last.t < 500) { c.beginPath(); c.arc(nowX, Y(last.p), 11, 0, 7); c.fill(); }
+}
+
+/** Was gerade zu tun ist: runter, bis die volle Tiefe erreicht ist oder die Zielbewegung umkehrt, dann hoch. */
+export function callout({ now, trace, repStart }) {
+  const last = trace.at(-1);
+  if (!last || last.p === null) return '';
+  if (last.p >= 1) return 'Hoch!';
+  if (repStart === null) return 'Runter';
+  let max = 0;
+  for (const q of trace) if (q.t >= repStart && q.p !== null) max = Math.max(max, q.p);
+  return max >= 1 || last.p < max - 0.15 || now - repStart > GUIDE / 2 ? 'Hoch!' : 'Runter';
+}
+
+/** Große Tiefenanzeige fürs Querformat, lesbar vom Boden aus: Ball bist du, Ring ist das Zieltempo. */
+export function gauge(canvas, { now, trace, repStart, minDepth }) {
+  const { c, w, h } = fit(canvas), css = getComputedStyle(canvas), safe = k => parseFloat(css.getPropertyValue(k)) || 0;
+  const R = Math.max(24, Math.min(32, h * 0.085)), top = safe('--t') + R + 10, bot = h - safe('--b') - R - 10;
+  const x = 16, bw = 2 * R + 22, mid = x + bw / 2, right = x + bw + 14, textW = w - safe('--r') - right - 8;
+  const Y = p => top + Math.max(-0.1, Math.min(1.1, p)) * (bot - top);
+  const last = trace.at(-1), p = last && last.p !== null && now - last.t < 500 ? last.p : null, full = p !== null && p >= 1;
+  if (full) { c.fillStyle = '#ffc145'; c.fillRect(0, 0, w, h); }
+  const ink = full ? '#2b0710' : INK;
+
+  c.save(); c.beginPath(); c.roundRect(x, top - R - 4, bw, bot - top + 2 * R + 8, bw / 2); c.clip();
+  c.fillStyle = full ? '#2b071033' : '#160308'; c.fillRect(x, 0, bw, h);
+  c.fillStyle = full ? '#ffeed6' : '#ffc14599'; c.fillRect(x, Y(minDepth), bw, h);
+  if (p !== null && !full) { c.fillStyle = '#ff8a4c'; c.fillRect(x, 0, bw, Y(p)); }
+  c.restore();
+  c.fillStyle = full ? '#2b0710' : '#ffc145'; c.fillRect(x - 8, Y(1) - 4, w - x, 8); // volle Tiefe
+
+  c.textBaseline = 'middle'; c.fillStyle = ink;
+  const text = (s, y, size, font) => { c.font = `800 ${size}px ${font}`; const k = Math.min(1, textW / c.measureText(s).width); c.font = `800 ${size * k}px ${font}`; c.fillText(s, right, y); };
+  text(callout({ now, trace, repStart }), (Y(0) + Y(minDepth)) / 2, 64, '"Grenze",serif');
+  text('Treffer', (Y(minDepth) + Y(1)) / 2, 26, '"Alegreya Sans",sans-serif');
+
+  // Ring für das Zieltempo, Ball für die eigene Tiefe
+  if (p !== null) {
+    c.strokeStyle = ink; c.lineWidth = 7; c.beginPath(); c.arc(mid, Y(repStart === null ? 0 : ideal(now - repStart)), R + 4, 0, 7); c.stroke();
+    c.fillStyle = INK; c.strokeStyle = '#2b0710'; c.lineWidth = 4; c.beginPath(); c.arc(mid, Y(p), R - 4, 0, 7); c.fill(); c.stroke();
+  }
 }
 
 /** Kräftige Figur für das Menü. */
