@@ -64,10 +64,11 @@ class WorldRules {
   // --- Bewertung und Einstiegstest ----------------------------------------
 
   /// Note 0 bis 100. [rangeOfMotion] und [posture] liegen zwischen 0 und 1.
+  /// Ist die Haltung nicht messbar (`null`), zählen nur Umfang und Tempo.
   double grade({
     required double rangeOfMotion,
     required double seconds,
-    required double posture,
+    required double? posture,
   }) {
     final g = _r('grade');
     final w = g['weights'] as Json;
@@ -76,11 +77,17 @@ class WorldRules {
       0.0,
       1.0,
     );
-    return 100 *
-        (_d(w['rangeOfMotion']) * rangeOfMotion +
-            _d(w['tempo']) * tempo +
-            _d(w['posture']) * posture);
+    final (range, speed) = (_d(w['rangeOfMotion']), _d(w['tempo']));
+    final measured = range * rangeOfMotion + speed * tempo;
+    return posture == null
+        ? 100 * measured / (range + speed)
+        : 100 * (measured + _d(w['posture']) * posture);
   }
+
+  /// Trefferstufe einer Note, zum Beispiel `perfect`.
+  String tier(double grade) => (_r('grade')['tiers'] as List)
+      .cast<Json>()
+      .firstWhere((t) => grade >= _d(t['min']))['id'] as String;
 
   double _counted(double sec) => min(sec, _d(_r('damage')['maxCountedSec']));
 
@@ -237,11 +244,24 @@ class Fight {
       );
   double get averageGrade => reps == 0 ? 0 : _gradeSum / reps;
 
-  /// Übungszeit läuft weiter, Pausen zählen nicht mit.
-  void advance(double seconds) {
-    if (state != FightState.running) return;
-    final interval = enemy.attackEverySec *
-        (1 + rules.effect(gear, 'enemyAttackDelayPct') / 100);
+  double get _attackInterval =>
+      enemy.attackEverySec *
+      (1 + rules.effect(gear, 'enemyAttackDelayPct') / 100);
+
+  double get roundSecondsLeft => roundLength - _roundSec;
+  double get secondsToAttack => _attackInterval - _attackTimer;
+
+  /// Eine gute Wiederholung ist frisch genug, um den nächsten Angriff
+  /// abzuwehren.
+  bool get blocking =>
+      _roundSec - _lastGoodRep <= _d(_r('block')['goodRepWithinSec']);
+
+  /// Übungszeit läuft weiter, Pausen zählen nicht mit. Liefert die Angriffe
+  /// des Gegners in dieser Zeit.
+  List<({double damage, bool blocked})> advance(double seconds) {
+    final attacks = <({double damage, bool blocked})>[];
+    if (state != FightState.running) return attacks;
+    final interval = _attackInterval;
     var left = min(seconds, roundLength - _roundSec);
     while (left > 0) {
       final step = min(left, interval - _attackTimer);
@@ -250,13 +270,15 @@ class Fight {
       left -= step;
       if (_attackTimer < interval - 1e-9) continue;
       _attackTimer = 0;
-      final blocked =
-          _roundSec - _lastGoodRep <= _d(_r('block')['goodRepWithinSec']);
-      life -= enemy.attackDamage *
+      final blocked = blocking;
+      final damage = enemy.attackDamage *
           (1 + rules.effect(gear, 'damageTakenPct') / 100) *
           (blocked ? _d(_r('block')['damageFactor']) : 1);
-      if (life <= 0) return;
+      life -= damage;
+      attacks.add((damage: damage, blocked: blocked));
+      if (life <= 0) break;
     }
+    return attacks;
   }
 
   bool get roundTimeUp =>

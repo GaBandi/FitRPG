@@ -28,6 +28,8 @@
 	<true/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSCameraUsageDescription</key>
+	<string>Die Kamera zählt und bewertet deine Übungen im Kampf. Das Bild wird nur auf deinem Handy ausgewertet und nicht gespeichert.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Deine Schritte bringen dich auf der Karte voran. Sie bleiben auf deinem Handy.</string>
 	<key>UIApplicationSceneManifest</key>

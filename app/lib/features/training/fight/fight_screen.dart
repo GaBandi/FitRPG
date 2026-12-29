@@ -1,0 +1,357 @@
+import 'dart:async';
+
+import 'package:fitness_world/fitness_world.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../audio/coach_audio.dart';
+import '../camera/pose_source.dart';
+import '../motion/exercise.dart';
+import '../motion/pose.dart';
+import '../training_settings.dart';
+import 'fight_colors.dart';
+import 'fight_hud.dart';
+import 'fight_painters.dart';
+import 'fight_result.dart';
+import 'fight_session.dart';
+
+/// Ein Kampf vor der Kamera, vom Aufstellen bis zum Ergebnis.
+class FightScreen extends ConsumerStatefulWidget {
+  const FightScreen({
+    super.key,
+    required this.rules,
+    required this.enemy,
+    required this.exercise,
+  });
+
+  final WorldRules rules;
+  final Enemy enemy;
+  final Exercise exercise;
+
+  @override
+  ConsumerState<FightScreen> createState() => _FightScreenState();
+}
+
+class _FightScreenState extends ConsumerState<FightScreen>
+    with TickerProviderStateMixin {
+  late final PoseSource _source;
+  late final CoachAudio _audio;
+  late final FightCoach _coach;
+  late FightSession _session;
+  StreamSubscription<PoseFrame>? _frames;
+
+  /// Zeigt nach dem Ergebnis an, wie viel Leben dem Gegner noch bleibt.
+  double? _enemyLifeNextTime;
+
+  bool _ready = false;
+  String? _error;
+  PoseFrame _frame = const PoseFrame(0, null);
+  final List<TracePoint> _trace = [];
+  final List<TraceMark> _marks = [];
+  FightFlash? _flash;
+  Timer? _flashTimer;
+
+  late final _hurt = _pulse(350),
+      _attack = _pulse(600),
+      _heroHurt = _pulse(500);
+
+  AnimationController _pulse(int ms) => AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: ms),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    _source = ref.read(poseSourceProvider)();
+    _audio = ref.read(coachAudioProvider)();
+    _coach = FightCoach(
+      _audio,
+      widget.rules.content.name('enemies', widget.enemy.id),
+    );
+    _session = _newSession();
+    _frames = _source.frames.listen(
+      _onFrame,
+      onError: (Object e) => setState(() => _error = _message(e)),
+    );
+    unawaited(_audio.start());
+    unawaited(_open());
+  }
+
+  FightSession _newSession() {
+    final content = widget.rules.content;
+    return FightSession(
+      rules: widget.rules,
+      enemy: widget.enemy,
+      exercise: widget.exercise,
+      share:
+          (ref.read(trainingSettingsProvider).value ?? const TrainingSettings())
+              .intensity
+              .share,
+      gear: [for (final id in content.startItems) content.items[id]!],
+      enemyLife: _enemyLifeNextTime,
+    );
+  }
+
+  Future<void> _open({String? cameraId}) async {
+    setState(() {
+      _ready = false;
+      _error = null;
+    });
+    try {
+      await _source.open(
+        cameraId:
+            cameraId ?? ref.read(trainingSettingsProvider).value?.cameraId,
+      );
+      if (mounted) setState(() => _ready = true);
+    } on PoseSourceException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
+
+  static String _message(Object e) =>
+      e is PoseSourceException ? e.message : 'Die Kamera ist abgebrochen.';
+
+  Future<void> _switchCamera() async {
+    final cameras = _source.cameras;
+    if (cameras.length < 2) return;
+    final now = cameras.indexWhere((c) => c.id == _source.cameraId);
+    final next = cameras[(now + 1) % cameras.length];
+    await _open(cameraId: next.id);
+    if (!mounted || _error != null) return;
+    await ref.read(trainingSettingsProvider.notifier).save(cameraId: next.id);
+  }
+
+  @override
+  void dispose() {
+    _frames?.cancel();
+    _flashTimer?.cancel();
+    for (final c in [_hurt, _attack, _heroHurt]) {
+      c.dispose();
+    }
+    unawaited(_source.close());
+    unawaited(_audio.stop());
+    SystemChrome.setPreferredOrientations([]);
+    super.dispose();
+  }
+
+  void _onFrame(PoseFrame frame) {
+    if (!mounted || _session.phase == FightPhase.finished) return;
+    _frame = frame;
+    final tracker = _session.tracker;
+    final events = _session.onFrame(frame);
+    for (final event in events) {
+      _coach.onEvent(event);
+      _show(event);
+    }
+    final searching = _session.phase == FightPhase.setup || _session.paused;
+    if (searching && !tracker.visible) {
+      _coach.onHint(_hint(frame), frame.ms);
+    }
+    _audio.follow(
+      tracker.p,
+      active: _session.phase == FightPhase.round && _session.repStartMs != null,
+    );
+    _trace
+      ..add((ms: frame.ms, depth: tracker.visible ? tracker.p : null))
+      ..removeWhere((p) => frame.ms - p.ms > 5000);
+    _marks.removeWhere((m) => frame.ms - m.ms > 5000);
+    setState(() {});
+  }
+
+  String _hint(PoseFrame frame) =>
+      sightHint(widget.exercise, _session.tracker.problem, frame.pose);
+
+  void _show(FightEvent event) {
+    switch (event) {
+      case HeroHit(:final rep):
+        final color = FightColors.tier(rep.tier);
+        _hurt.reverse(from: 1);
+        _marks.add((ms: _frame.ms, label: '${rep.grade}', color: color));
+        _flashFor(
+          FightFlash(
+            (widget.rules.content.texts['tiers'] as Json)[rep.tier] as String,
+            '${rep.damage.round()} Schaden',
+            rep.hint,
+            color,
+          ),
+        );
+      case HeroMissed():
+        _marks.add((
+          ms: _frame.ms,
+          label: 'zu flach',
+          color: FightColors.muted,
+        ));
+        _flashFor(
+          const FightFlash('Zu flach', null, 'Geh tiefer', FightColors.muted),
+        );
+      case EnemyAttacked(:final damage, :final blocked):
+        _attack.reverse(from: 1);
+        if (!blocked) _heroHurt.reverse(from: 1);
+        if (_flash == null || !blocked) {
+          _flashFor(
+            blocked
+                ? const FightFlash('Abgewehrt', null, null, FightColors.moss)
+                : FightFlash(
+                    'Getroffen',
+                    '${damage.round()} Leben verloren',
+                    'Gute Wiederholungen wehren Angriffe ab',
+                    FightColors.blood,
+                  ),
+          );
+        }
+      case FightEnded():
+        _finish();
+      case RoundStarted():
+        _trace.clear();
+        _marks.clear();
+      default:
+        break;
+    }
+  }
+
+  void _flashFor(FightFlash flash) {
+    _flashTimer?.cancel();
+    _flash = flash;
+    _flashTimer = Timer(const Duration(milliseconds: 1600), () {
+      if (mounted) setState(() => _flash = null);
+    });
+  }
+
+  void _finish() {
+    _enemyLifeNextTime = _session.won ? null : _session.fight.enemyLifeNextTime;
+    _audio.follow(0, active: false);
+  }
+
+  void _retreat() {
+    if (_session.reps.isEmpty) {
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() {
+      _session.retreat();
+      _finish();
+    });
+  }
+
+  void _again() => setState(() {
+    _session = _newSession();
+    _trace.clear();
+    _marks.clear();
+    _flash = null;
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Theme(
+      data: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: FightColors.moss,
+          brightness: Brightness.dark,
+          surface: FightColors.night,
+        ),
+      ),
+      child: Scaffold(
+        backgroundColor: FightColors.night,
+        body: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.light,
+          child: switch ((_session.phase, _error, _ready)) {
+            (FightPhase.finished, _, _) => FightResultView(
+              session: _session,
+              enemyName: _coach.enemyName,
+              onAgain: _again,
+              onDone: () => Navigator.of(context).pop(),
+            ),
+            (_, final error?, _) => FightNotice(
+              text: error,
+              onRetry: _open,
+              onClose: () => Navigator.of(context).pop(),
+            ),
+            (_, _, false) => const FightNotice(text: 'Kamera startet …'),
+            _ => _arena(),
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _arena() {
+    final setup =
+        _session.phase == FightPhase.setup ||
+        _session.phase == FightPhase.countdown;
+    return Column(
+      children: [
+        Expanded(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Center(
+                child: AspectRatio(
+                  aspectRatio: _source.aspect,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _source.buildPreview(),
+                      if (setup)
+                        CustomPaint(
+                          painter: OutlinePainter(
+                            good: _session.tracker.visible,
+                          ),
+                        ),
+                      CustomPaint(
+                        painter: SkeletonPainter(
+                          pose: _frame.pose,
+                          depth: _session.tracker.p,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              AnimatedBuilder(
+                animation: Listenable.merge([_hurt, _attack, _heroHurt]),
+                builder: (context, _) => FightHud(
+                  session: _session,
+                  enemyName: _coach.enemyName,
+                  hint: _hint(_frame),
+                  flash: _flash,
+                  hurt: _hurt.value,
+                  attack: _attack.value,
+                  heroHurt: _heroHurt.value,
+                  onClose: _retreat,
+                  onSwitchCamera: _source.cameras.length > 1
+                      ? _switchCamera
+                      : null,
+                  onSkipRest: () => setState(_session.skipRest),
+                ),
+              ),
+            ],
+          ),
+        ),
+        ColoredBox(
+          color: FightColors.panel,
+          child: SafeArea(
+            top: false,
+            child: SizedBox(
+              height: MediaQuery.sizeOf(context).height < 720 ? 130 : 170,
+              width: double.infinity,
+              child: CustomPaint(
+                painter: TrackPainter(
+                  nowMs: _frame.ms,
+                  trace: _trace,
+                  marks: _marks,
+                  repStartMs: _session.repStartMs,
+                  exercise: widget.exercise,
+                  showTarget:
+                      _session.phase == FightPhase.round && !_session.paused,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

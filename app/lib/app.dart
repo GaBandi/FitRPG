@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'features/home/home_screen.dart';
 
 class FitnessRpgApp extends StatelessWidget {
-  const FitnessRpgApp({super.key});
+  const FitnessRpgApp({super.key, this.home = const HomeScreen()});
+
+  final Widget home;
 
   @override
   Widget build(BuildContext context) {
@@ -12,7 +14,7 @@ class FitnessRpgApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
-      home: const HomeScreen(),
+      home: home,
     );
   }
 
