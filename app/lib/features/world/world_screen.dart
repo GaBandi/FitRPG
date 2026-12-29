@@ -6,9 +6,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/art.dart';
 import '../../core/comic.dart';
-import '../hero/item_view.dart';
 import '../hero/shop_screen.dart';
 import '../steps/steps_card.dart';
+import '../story/story_view.dart';
 import '../training/fight/enemy_art.dart';
 import 'adventure_fight.dart';
 import 'clues.dart';
@@ -35,6 +35,8 @@ class WorldScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  StagePanel(value),
+                  const SizedBox(height: 16),
                   _Here(value),
                   const SizedBox(height: 16),
                   CluePanel(value),
@@ -217,7 +219,13 @@ class WorldMap extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   decoration: BoxDecoration(
                     color: ComicColors.card,
-                    border: Border.all(color: ComicColors.line, width: 1.5),
+                    // Das Ziel der Etappe leuchtet.
+                    border: Border.all(
+                      color: journey.stage?.places.contains(id) ?? false
+                          ? ComicColors.ember
+                          : ComicColors.line,
+                      width: 1.5,
+                    ),
                     borderRadius: BorderRadius.circular(5),
                   ),
                   child: Text(
@@ -392,15 +400,21 @@ class WaitingList extends ConsumerWidget {
               child: StopPanel(journey, stop),
             ),
         ],
-        if (journey.chests.isNotEmpty) ...[
+        if (journey.chests.isNotEmpty || journey.offers.isNotEmpty) ...[
           const SizedBox(height: 20),
           Text('Gefunden', style: text.titleLarge),
+          for (final offer in journey.offers.keys)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: OfferPanel(offer),
+            ),
           for (final MapEntry(:key, value: chest) in journey.chests.entries)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: ComicPanel(
                 color: ComicColors.amber,
-                onTap: () => unawaited(_openChest(context, ref, key, chest)),
+                onTap: () =>
+                    unawaited(openFoundChest(context, ref, key, chest)),
                 child: Row(
                   children: [
                     Art(
@@ -468,22 +482,6 @@ class WaitingList extends ConsumerWidget {
             ),
         ],
       ],
-    );
-  }
-
-  Future<void> _openChest(
-    BuildContext context,
-    WidgetRef ref,
-    String key,
-    String chest,
-  ) async {
-    final reward = await ref.read(worldProvider.notifier).openChest(key);
-    if (!context.mounted) return;
-    await showReward(
-      context,
-      journey.content,
-      journey.content.label('chests', chest),
-      reward,
     );
   }
 }

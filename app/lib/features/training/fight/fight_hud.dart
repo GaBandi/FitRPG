@@ -298,7 +298,7 @@ class FightHud extends StatelessWidget {
                     ? '${session.exercise.plural}: '
                           '${session.exercise.landscape ? 'Handy quer auf den Boden' : 'Handy hochkant auf Hüfthöhe'}.\n'
                           // Beim Wechsel sagt die neue Übung schon alles.
-                          '${session.exercise.id == session.switchTo?.exercise.id ? '' : rule}'
+                          '${session.fight.phase == null || session.exercise.id == session.switchTo?.exercise.id ? '' : rule}'
                     : rule,
               ),
               const SizedBox(height: 16),

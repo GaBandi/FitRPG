@@ -193,6 +193,23 @@
     "kapellentruhe": {"gold": [30, 50], "item": "metronom"},
     "hoehlentruhe": {"gold": [30, 50], "item": "hammer_der_tiefe"},
     "geldbeutel": {"gold": [6, 14]},
+    "etappe_1": {"gold": [10, 15], "choices": ["holzaxt", "jagdspeer"]},
+    "etappe_2": {"gold": [25, 35]},
+    "etappe_3": {"gold": [10, 20], "choices": ["absperrkeule", "breitschulterplatte", "gaesteliste"]},
+    "etappe_4": {"gold": [10, 20], "choices": ["schneckenhammer", "kriechpanzer", "sanduhr"]},
+    "etappe_5": {
+      "gold": [15, 25],
+      "choices": ["absperrkeule", "breitschulterplatte", "gaesteliste", "schneckenhammer", "kriechpanzer", "sanduhr"]
+    },
+    "etappe_6": {
+      "gold": [20, 30],
+      "choices": ["absperrkeule", "breitschulterplatte", "gaesteliste", "schneckenhammer", "kriechpanzer", "sanduhr"]
+    },
+    "etappe_6_troll": {
+      "gold": [20, 30],
+      "choices": ["plattenpanzer", "kampftrommel", "metronom", "klinge_des_schwurs", "wanderstiefel"]
+    },
+    "etappe_7": {"gold": [60, 90], "choices": ["hohlauge", "trollhaut", "siebenmeilenstiefel"]},
     "wochentruhe_2": {"gold": [16, 24]},
     "wochentruhe_3": {"gold": [26, 34]},
     "wochentruhe_4": {"gold": [36, 44]}

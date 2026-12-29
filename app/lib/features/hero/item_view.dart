@@ -71,6 +71,11 @@ class ItemPanel extends StatelessWidget {
                   '${content.label('rarities', item.rarity)}',
                   style: const TextStyle(color: ComicColors.muted),
                 ),
+                if (item.set case final set?)
+                  Text(
+                    'Set „${content.name('sets', set)}“',
+                    style: const TextStyle(color: ComicColors.ember),
+                  ),
                 const SizedBox(height: 4),
                 for (final effect in item.effects)
                   Text(
@@ -95,21 +100,28 @@ Future<void> showReward(
   BuildContext context,
   WorldContent content,
   String title,
-  Reward reward,
-) => showDialog<void>(
+  Reward reward, {
+  String? story,
+}) => showDialog<void>(
   context: context,
   builder: (context) => AlertDialog(
     title: Text(title),
     content: SizedBox(
       width: 400,
       child: SingleChildScrollView(
-        child: RewardPanel(content: content, reward: reward),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (story != null) ...[Text(story), const SizedBox(height: 16)],
+            RewardPanel(content: content, reward: reward),
+          ],
+        ),
       ),
     ),
     actions: [
       FilledButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Einpacken'),
+        child: Text(reward.offer == null ? 'Einpacken' : 'Beute aussuchen'),
       ),
     ],
   ),
@@ -149,6 +161,8 @@ class RewardPanel extends StatelessWidget {
               icon: Icons.paid,
               color: ComicColors.yellow,
             ),
+          if (reward.iron > 0)
+            ComicTag('+${reward.iron} Eisen', icon: Icons.hardware),
           if (reward.newLevel case final level?)
             ComicTag(
               'Level $level erreicht!',

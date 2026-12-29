@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:fitness_world/fitness_world.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,7 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/comic.dart';
 import '../fitness_test/fitness_test_screen.dart';
 import '../world/world_controller.dart';
-import 'item_view.dart';
+import 'forge_screen.dart';
+import 'gear_view.dart';
 
 /// Level, Werte und Ausrüstung.
 class HeroScreen extends ConsumerWidget {
@@ -29,16 +28,15 @@ class HeroScreen extends ConsumerWidget {
   }
 }
 
-class _Hero extends ConsumerWidget {
+class _Hero extends StatelessWidget {
   const _Hero(this.journey);
 
   final Journey journey;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final content = journey.content;
     final text = Theme.of(context).textTheme;
-    final slots = (content.texts['slots'] as Json).cast<String, String>();
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -80,53 +78,18 @@ class _Hero extends ConsumerWidget {
             ],
           ),
         ),
-        for (final MapEntry(key: slot, value: name) in slots.entries) ...[
-          const SizedBox(height: 20),
-          Text(name, style: text.titleLarge),
-          const SizedBox(height: 8),
-          ..._slot(ref, slot),
-        ],
+        const SizedBox(height: 16),
+        OutlinedButton.icon(
+          icon: Icon(journey.forgeOpen ? Icons.hardware : Icons.lock),
+          label: Text('Schmiede · ${journey.iron} Eisen'),
+          onPressed: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => const ForgeScreen())),
+        ),
+        const SizedBox(height: 16),
+        GearList(journey),
       ],
     );
-  }
-
-  List<Widget> _slot(WidgetRef ref, String slot) {
-    final controller = ref.read(worldProvider.notifier);
-    final items = [
-      for (final item in journey.content.items.values)
-        if (item.slot == slot && journey.owned.contains(item.id)) item,
-    ];
-    if (items.isEmpty) {
-      return const [
-        Text(
-          'Noch nichts gefunden.',
-          style: TextStyle(color: ComicColors.muted),
-        ),
-      ];
-    }
-    return [
-      for (final item in items)
-        ItemPanel(
-          content: journey.content,
-          item: item,
-          highlighted: journey.equipped[slot] == item.id,
-          action: journey.equipped[slot] == item.id
-              ? OutlinedButton(
-                  onPressed: () => unawaited(controller.unequip(slot)),
-                  child: const Text('Ablegen'),
-                )
-              : FilledButton(
-                  onPressed: item.minLevel > journey.level
-                      ? null
-                      : () => unawaited(controller.equip(item.id)),
-                  child: Text(
-                    item.minLevel > journey.level
-                        ? 'Ab Level ${item.minLevel}'
-                        : 'Anlegen',
-                  ),
-                ),
-        ),
-    ];
   }
 }
 

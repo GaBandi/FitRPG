@@ -51,5 +51,7 @@
       {"id": "beacon", "fromWeek": 12, "goldPct": 15}
     ]
   },
-  "loot": {"skipOwnedItems": true, "guaranteedAfterWinsWithoutItem": 3}
+  "loot": {"skipOwnedItems": true, "guaranteedAfterWinsWithoutItem": 3, "choices": 3, "ironInsteadOfChoice": 2},
+  "easeAfterLosses": 2,
+  "forge": {"iron": 4, "gold": 50, "smelt": {"common": 1, "rare": 2}}
 }

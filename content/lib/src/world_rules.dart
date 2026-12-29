@@ -35,16 +35,28 @@ class WorldRules {
       .where((e) => e['type'] == type)
       .fold(0, (sum, e) => sum + _d(e['value']));
 
+  /// Boni der Sets, von denen genug Teile angelegt sind.
+  List<Item> setBonuses(Iterable<Item> gear) => [
+        for (final s in content.sets)
+          for (final b in s.bonuses)
+            if (gear.where((i) => i.set == s.id).length >= b.pieces)
+              Item.setBonus(s.id, b.effects),
+      ];
+
+  /// [seconds] ist die Dauer der Wiederholung. Ohne sie zählen Boni für
+  /// langsames Tempo nicht mit.
   double equipmentDamagePct(
     Iterable<Item> gear,
     String exercise,
-    double grade,
-  ) {
+    double grade, {
+    double seconds = 0,
+  }) {
     var pct = 0.0;
     for (final e in gear.expand((i) => i.effects)) {
       final applies = switch (e['type']) {
         'damagePct' => e['exercise'] == 'any' || e['exercise'] == exercise,
         'damagePctMinGrade' => grade >= _d(e['minGrade']),
+        'damagePctMinSec' => seconds >= _d(e['minSec']),
         _ => false,
       };
       if (applies) pct += _d(e['value']);
@@ -140,8 +152,9 @@ class WorldRules {
   // --- Beute --------------------------------------------------------------
 
   /// Gold und höchstens ein Gegenstand nach einem Sieg. [winsWithoutItem]
-  /// zählt Siege in Folge ohne Fund, obwohl noch etwas zu finden war.
-  ({int gold, List<String> items, int winsWithoutItem}) loot(
+  /// zählt Siege in Folge ohne Fund, obwohl noch etwas zu finden war. Gehört
+  /// dem Spieler schon alles, wird aus einem Fund ein Stück Eisen.
+  ({int gold, List<String> items, int winsWithoutItem, int iron}) loot(
     Enemy enemy,
     Random random, {
     required Set<String> owned,
@@ -165,12 +178,22 @@ class WorldRules {
         if (!have.contains(e.key)) e.key: e.value,
     };
     if (open.isEmpty) {
-      return (gold: gold, items: items, winsWithoutItem: winsWithoutItem);
+      return (
+        gold: gold,
+        items: items,
+        winsWithoutItem: winsWithoutItem,
+        iron: random.nextInt(100) < enemy.itemChancePct ? 1 : 0,
+      );
     }
     final guaranteed =
         winsWithoutItem >= _d(_r('loot')['guaranteedAfterWinsWithoutItem']);
     if (!guaranteed && random.nextInt(100) >= enemy.itemChancePct) {
-      return (gold: gold, items: items, winsWithoutItem: winsWithoutItem + 1);
+      return (
+        gold: gold,
+        items: items,
+        winsWithoutItem: winsWithoutItem + 1,
+        iron: 0,
+      );
     }
     var roll = random.nextInt(open.values.reduce((a, b) => a + b));
     for (final e in open.entries) {
@@ -180,7 +203,7 @@ class WorldRules {
       }
       roll -= e.value;
     }
-    return (gold: gold, items: items, winsWithoutItem: 0);
+    return (gold: gold, items: items, winsWithoutItem: 0, iron: 0);
   }
 }
 
@@ -200,6 +223,7 @@ class Fight {
     this.heroMode = false,
     this.weakened = 0,
     this.tempoSwitch = false,
+    this.eased = false,
   }) {
     maxLife = life = rules.maxLife(level, gear);
     this.enemyLife = _startLife = enemyLife ?? enemyMaxLife;
@@ -221,6 +245,9 @@ class Fight {
   /// Nur eine Übung: In der Wechselphase wechselt stattdessen das Tempo.
   final bool tempoSwitch;
 
+  /// Die Macke des Gegners ist nach mehreren Niederlagen halbiert.
+  final bool eased;
+
   late final double maxLife;
   late final double _startLife;
   late double life;
@@ -238,11 +265,16 @@ class Fight {
   double _gradeSum = 0;
   int reps = 0;
   bool _wantsBrisk = false;
+  int _slowReps = 0;
+
+  /// Übung der letzten und der laufenden Runde, für die Wachablösung.
+  String? _lastExercise, _exercise;
 
   /// Saubere Wiederholungen in Folge im Endspurt.
   int streak = 0;
 
-  /// Die letzte Wiederholung ist an der Regel der Phase abgeprallt.
+  /// Die letzte Wiederholung ist an der Regel der Phase oder an der Macke
+  /// abgeprallt.
   bool bounced = false;
 
   /// Phase der laufenden Runde, `null` bei normalen Gegnern.
@@ -260,8 +292,7 @@ class Fight {
   double get _phaseFloor => phase == null || enemyLife < _phaseEnd - 1e-6
       ? double.negativeInfinity
       : _phaseEnd;
-  double get _phaseEnd =>
-      _startLife * (1 - (round + 1) / enemy.phases.length);
+  double get _phaseEnd => _startLife * (1 - (round + 1) / enemy.phases.length);
 
   /// Die Phase ist geschafft, die Runde endet vorzeitig.
   bool get phaseBroken =>
@@ -300,9 +331,12 @@ class Fight {
       _roundSec - _lastGoodRep <= _d(_r('block')['goodRepWithinSec']);
 
   /// Übungszeit läuft weiter, Pausen zählen nicht mit. Liefert die Angriffe
-  /// des Gegners in dieser Zeit.
-  List<({double damage, bool blocked})> advance(double seconds) {
-    final attacks = <({double damage, bool blocked})>[];
+  /// des Gegners in dieser Zeit. `reflected` ist der Schaden, den eine Abwehr
+  /// zurückgibt.
+  List<({double damage, bool blocked, double reflected})> advance(
+    double seconds,
+  ) {
+    final attacks = <({double damage, bool blocked, double reflected})>[];
     if (state != FightState.running) return attacks;
     final interval = _attackInterval;
     var left = min(seconds, roundLength - _roundSec);
@@ -317,10 +351,20 @@ class Fight {
       final damage = enemy.attackDamage *
           (1 + rules.effect(gear, 'damageTakenPct') / 100) *
           (phase?.attackFactor(isWeakened(round)) ?? 1) *
-          (blocked ? _d(_r('block')['damageFactor']) : 1);
+          (blocked
+              ? _d(_r('block')['damageFactor']) *
+                  max(0, 1 + rules.effect(gear, 'blockedDamagePct') / 100)
+              : 1);
+      final reflected = blocked
+          ? min(
+              rules.effect(gear, 'blockReflect'),
+              max(0.0, enemyLife - _phaseFloor),
+            )
+          : 0.0;
       life -= damage;
-      attacks.add((damage: damage, blocked: blocked));
-      if (life <= 0) break;
+      enemyLife -= reflected;
+      attacks.add((damage: damage, blocked: blocked, reflected: reflected));
+      if (life <= 0 || enemyLife <= 0) break;
     }
     return attacks;
   }
@@ -338,12 +382,18 @@ class Fight {
     if (state != FightState.running) return 0;
     final clean = grade >= _d(_r('combo')['minGrade']);
     final brisk = wantsBrisk;
-    final factor = _phaseFactor(seconds, clean);
+    final factor =
+        _phaseFactor(seconds, clean) * _quirkFactor(exercise, seconds);
     var dealt = rules.repDamage(
       seconds: seconds,
       grade: grade,
       fitness: rules.fitnessFactor(shares[exercise]!),
-      equipmentPct: rules.equipmentDamagePct(gear, exercise, grade),
+      equipmentPct: rules.equipmentDamagePct(
+        gear,
+        exercise,
+        grade,
+        seconds: seconds,
+      ),
       comboPct: comboPct,
       weakness: enemy.rounds[round].weakTo == exercise,
     );
@@ -354,6 +404,7 @@ class Fight {
     enemyLife -= dealt;
     reps++;
     _gradeSum += grade;
+    _delayAttack(seconds);
     // Wer wie verlangt zügig war, verliert dafür nicht die Kombo.
     if (clean || (brisk == true && !bounced)) {
       _comboSec += min(seconds, _d(_r('damage')['maxCountedSec']));
@@ -362,6 +413,34 @@ class Fight {
       miss();
     }
     return dealt;
+  }
+
+  /// Was die Macke des Gegners aus dem Schaden macht.
+  double _quirkFactor(String exercise, double seconds) {
+    _exercise = exercise;
+    final q = enemy.quirk;
+    switch (q?.type) {
+      case 'stone' when seconds < q!.slowSec(eased):
+        bounced = true;
+        return q.bounceFactor;
+      case 'guard' when repeats(exercise):
+        return q!.repeatFactor(eased);
+    }
+    return 1;
+  }
+
+  /// Der Gegner kennt diese Übung schon aus der letzten Runde.
+  bool repeats(String exercise) =>
+      enemy.quirk?.type == 'guard' && _lastExercise == exercise;
+
+  /// Langsame Wiederholungen halten mit dem passenden Set den Angriff auf.
+  void _delayAttack(double seconds) {
+    for (final e in gear.expand((i) => i.effects)) {
+      if (e['type'] != 'slowDelaySec' || seconds < _d(e['minSec'])) continue;
+      if (++_slowReps % (e['every'] as int) == 0) {
+        _attackTimer -= _d(e['value']);
+      }
+    }
   }
 
   /// Was die Regel der Phase aus dem Schaden macht.
@@ -403,6 +482,7 @@ class Fight {
   void endRound() {
     if (state != FightState.running) return;
     round++;
+    _lastExercise = _exercise;
     _roundSec = 0;
     _lastGoodRep = double.negativeInfinity;
     streak = 0;

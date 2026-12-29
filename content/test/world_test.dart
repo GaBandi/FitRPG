@@ -17,7 +17,8 @@ void main() {
     test('Umfang wie im Konzept', () {
       expect(list('places'), hasLength(10));
       expect(c.enemies, hasLength(8));
-      expect(c.items, hasLength(20));
+      expect(c.items, hasLength(26));
+      expect(c.stages, hasLength(7));
     });
 
     test('alle Verweise zeigen auf vorhandene Einträge', () {
@@ -80,11 +81,38 @@ void main() {
       }
       for (final ch in chests.values.cast<Json>()) {
         if (ch['item'] != null) expect(c.items.keys, contains(ch['item']));
+        expect(c.items.keys, containsAll(ch['choices'] as List? ?? []));
       }
       for (final e in c.enemies.values.where((e) => e.canBefriend)) {
         expect(c.cheer(e.id), isNotEmpty);
         for (var level = 1; level <= 3; level++) {
           expect(c.effectText(e.partnerEffect(level)), isNot(contains('{')));
+        }
+      }
+      for (final s in c.stages) {
+        expect(places, containsAll(s.places));
+        expect(c.enemies.keys, containsAll(s.enemies));
+        expect(chests.keys, containsAll(s.chests));
+        for (final key in ['name', 'text', 'done']) {
+          expect(((c.texts['stages'] as Json)[s.id] as Json)[key], isNotEmpty);
+        }
+        for (final chest in s.chests) {
+          expect(c.label('chests', chest), isNotEmpty);
+        }
+      }
+      for (final e in c.enemies.values.where((e) => e.quirk != null)) {
+        for (final key in ['name', 'text', 'tip']) {
+          expect(c.quirkText(e, key), isNot(contains('{')));
+        }
+      }
+      for (final s in c.sets) {
+        expect(c.name('sets', s.id), isNotEmpty);
+        expect(
+          c.items.values.where((i) => i.set == s.id).map((i) => i.slot),
+          unorderedEquals(['weapon', 'armor', 'talisman']),
+        );
+        for (final e in s.bonuses.expand((b) => b.effects)) {
+          expect(c.effectText(e), isNot(contains('{')));
         }
       }
       for (final e in c.enemies.values) {
@@ -111,8 +139,10 @@ void main() {
       final available = {
         ...c.startItems,
         for (final s in (c.area['shops'] as Json).values) ...(s as List),
-        for (final ch in (c.area['chests'] as Json).values)
-          (ch as Json)['item'],
+        for (final ch in (c.area['chests'] as Json).values.cast<Json>()) ...[
+          ch['item'],
+          ...?(ch['choices'] as List?),
+        ],
         for (final e in c.enemies.values) ...[
           ...e.itemWeights.keys,
           e.firstWinItem,
@@ -149,6 +179,112 @@ void main() {
         }
         expect(sum, lessThanOrEqualTo(50));
       }
+    });
+  });
+
+  group('Macken und Sets', () {
+    Fight against(String enemy, List<String> gear, {bool eased = false}) {
+      final items = [for (final id in gear) c.items[id]!];
+      return Fight(
+        r,
+        c.enemies[enemy]!,
+        shares: {'squat': .75, 'pushup': .75},
+        gear: [...items, ...r.setBonuses(items)],
+        level: 8,
+        eased: eased,
+      );
+    }
+
+    test('an der Steinhaut prallen schnelle Wiederholungen ab', () {
+      final slow = against('steintroll', [])
+        ..rep('squat', seconds: 4, grade: 80);
+      expect(slow.bounced, isFalse);
+      final fast = against('steintroll', []);
+      final dealt = fast.rep('squat', seconds: 3.9, grade: 80);
+      expect(fast.bounced, isTrue);
+      expect(dealt, closeTo(4 * 3.9 * .8 * .25, 1e-9));
+      final eased = against('steintroll', [], eased: true)
+        ..rep('squat', seconds: 3.9, grade: 80);
+      expect(eased.bounced, isFalse);
+    });
+
+    test('die Wachablösung bestraft dieselbe Übung in zwei Runden', () {
+      double second(String exercise, {bool eased = false}) {
+        final f = against('knochenwaechter', [], eased: eased)
+          ..rep('squat', seconds: 4, grade: 60)
+          ..endRound();
+        expect(f.repeats(exercise), exercise == 'squat');
+        return f.rep(exercise, seconds: 4, grade: 60);
+      }
+
+      // Liegestütze sind in Runde zwei außerdem seine Schwäche.
+      expect(second('pushup'), closeTo(4 * 4 * .6 * 1.2, 1e-9));
+      expect(second('squat'), closeTo(4 * 4 * .6 * .75, 1e-9));
+      expect(second('squat', eased: true), closeTo(4 * 4 * .6 * .9, 1e-9));
+    });
+
+    test('zwei Teile geben den ersten, drei den zweiten Bonus', () {
+      List<String> bonus(List<String> ids) => [
+            for (final b in r.setBonuses([for (final i in ids) c.items[i]!]))
+              b.effects.single['type'] as String,
+          ];
+      expect(bonus(['absperrkeule', 'kriechpanzer']), isEmpty);
+      expect(bonus(['absperrkeule', 'gaesteliste']), ['blockedDamagePct']);
+      expect(
+        bonus(['schneckenhammer', 'kriechpanzer', 'sanduhr']),
+        ['damagePctMinSec', 'slowDelaySec'],
+      );
+    });
+
+    test('Türsteher: Abwehr kostet nichts und schlägt zurück', () {
+      final f = against('dornwolf', [
+        'absperrkeule',
+        'breitschulterplatte',
+        'gaesteliste',
+      ])
+        ..rep('squat', seconds: 4, grade: 80);
+      final (life, enemy) = (f.life, f.enemyLife);
+      final attack = f.advance(7).single;
+      expect(attack, (damage: 0, blocked: true, reflected: 6));
+      expect(f.life, life);
+      expect(f.enemyLife, enemy - 6);
+      f.advance(7);
+      expect(f.life, life - 15);
+    });
+
+    test('Rückschlag beendet Kampf, aber keine Bossphase zu früh', () {
+      const set = ['absperrkeule', 'breitschulterplatte', 'gaesteliste'];
+      final f = against('dornwolf', set)
+        ..enemyLife = 20
+        ..rep('squat', seconds: 1.5, grade: 70)
+        ..enemyLife = 5
+        ..advance(7);
+      expect(f.state, FightState.won);
+      final boss = against('hohlkoenig', set);
+      boss
+        ..advance(10)
+        ..rep('squat', seconds: 5, grade: 70)
+        ..enemyLife = boss.enemyMaxLife * 2 / 3 + 1
+        ..advance(3);
+      expect(boss.phaseBroken, isTrue);
+      expect(boss.enemyLife, closeTo(boss.enemyMaxLife * 2 / 3, 1e-6));
+    });
+
+    test('Schneckentempo: mehr Schaden und späterer Angriff', () {
+      final f = against('steintroll', [
+        'schneckenhammer',
+        'kriechpanzer',
+        'sanduhr',
+      ]);
+      expect(r.equipmentDamagePct(f.gear, 'squat', 80, seconds: 4.4), 10);
+      expect(r.equipmentDamagePct(f.gear, 'squat', 80, seconds: 4.5), 25);
+      final before = f.secondsToAttack;
+      for (var i = 0; i < 2; i++) {
+        f.rep('squat', seconds: 5, grade: 80);
+      }
+      expect(f.secondsToAttack, before);
+      f.rep('squat', seconds: 5, grade: 80);
+      expect(f.secondsToAttack, before + 1);
     });
   });
 
@@ -238,20 +374,20 @@ void main() {
     });
 
     test('gute Wiederholung wehrt den nächsten Angriff ab', () {
-      final a = fight('dornwolf')..advance(10);
-      expect(a.life, 87);
+      final a = fight('dornwolf')..advance(7);
+      expect(a.life, 85);
       final b = fight('dornwolf')
-        ..advance(5)
+        ..advance(3)
         ..rep('pushup', seconds: 5, grade: 80)
-        ..advance(5);
-      expect(b.life, closeTo(100 - 13 * .3, 1e-9));
+        ..advance(4);
+      expect(b.life, closeTo(100 - 15 * .3, 1e-9));
     });
 
     test('Plattenpanzer verzögert den Angriff', () {
-      final f = fight('dornwolf', gear: ['plattenpanzer'])..advance(12);
+      final f = fight('dornwolf', gear: ['plattenpanzer'])..advance(8.7);
       expect(f.life, 100);
-      f.advance(.5);
-      expect(f.life, 87);
+      f.advance(.1);
+      expect(f.life, 85);
     });
 
     Fight boss({int weakened = 0, bool tempo = false, double? life}) => Fight(

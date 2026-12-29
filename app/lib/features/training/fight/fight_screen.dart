@@ -30,6 +30,7 @@ class FightSetup {
     required this.onEnded,
     this.enemyLife,
     this.heroMode = false,
+    this.eased = false,
     this.switchTo,
     this.weakened = 0,
     this.cheer,
@@ -42,6 +43,9 @@ class FightSetup {
   /// Restleben eines schon verwundeten Gegners.
   final double? enemyLife;
   final bool heroMode;
+
+  /// Die Macke des Gegners ist abgeschwächt.
+  final bool eased;
 
   /// Andere Übung in der Wechselphase eines Bosses. Ohne sie wechselt dort
   /// das Tempo.
@@ -162,6 +166,7 @@ class _FightScreenState extends ConsumerState<FightScreen>
         level: setup.level,
         enemyLife: setup.enemyLife,
         heroMode: setup.heroMode,
+        eased: setup.eased,
       );
     }
     final content = widget.rules.content;
@@ -295,14 +300,21 @@ class _FightScreenState extends ConsumerState<FightScreen>
         _flashFor(
           FightFlash('Zu flach', null, exercise.furtherHint, FightColors.muted),
         );
-      case EnemyAttacked(:final damage, :final blocked):
+      case EnemyAttacked(:final damage, :final blocked, :final reflected):
         _blocked = blocked;
         _attack.reverse(from: 1);
         if (!blocked) _heroHurt.reverse(from: 1);
         if (_flash == null || !blocked) {
           _flashFor(
             blocked
-                ? const FightFlash('Abgewehrt', null, null, FightColors.moss)
+                ? FightFlash(
+                    'Abgewehrt',
+                    reflected > 0
+                        ? '${reflected.round()} Schaden zurück'
+                        : null,
+                    null,
+                    FightColors.moss,
+                  )
                 : FightFlash(
                     'Getroffen',
                     '${damage.round()} Leben verloren',

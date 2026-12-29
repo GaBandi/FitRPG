@@ -8,7 +8,9 @@ import '../../core/comic.dart';
 import '../fire/fire_view.dart';
 import '../fitness_test/fitness_test_screen.dart';
 import '../gym/partner_view.dart';
+import '../hero/gear_view.dart';
 import '../hero/item_view.dart';
+import '../story/story_view.dart';
 import '../training/exercise_picker.dart';
 import '../training/fight/enemy_art.dart';
 import '../training/fight/fight_screen.dart';
@@ -47,7 +49,7 @@ class AdventureFightScreen extends ConsumerStatefulWidget {
 
 class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
   Exercise _exercise = gameExercises.first;
-  bool _hero = false;
+  bool _hero = false, _eased = false;
   BossPlan _plan = BossPlan.both;
 
   @override
@@ -72,6 +74,10 @@ class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
       shares: const {},
       heroMode: hero,
     );
+    // Beim Boss und bei der Wachablösung gehören zwei Übungen zum Kampf.
+    final planned = _planned(enemy);
+    final canEase = journey.canEase(open);
+    final eased = canEase && _eased;
     final variant = journey.fitness[_exercise.id]?.variant;
     final weakRounds = enemy.rounds
         .where((r) => r.weakTo == _exercise.id)
@@ -114,6 +120,19 @@ class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
                     const Text('Noch verwundet vom letzten Mal'),
                   ],
                   const SizedBox(height: 16),
+                  if (enemy.quirk != null) ...[
+                    QuirkPanel(
+                      content: content,
+                      enemy: enemy,
+                      eased: eased,
+                      onEased: canEase
+                          ? (on) => setState(() => _eased = on)
+                          : null,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  WornGearPanel(journey),
+                  const SizedBox(height: 16),
                   if (enemy.canBefriend && !journey.isFriend(enemy.id)) ...[
                     FriendshipBar(journey, enemy.id),
                     const SizedBox(height: 16),
@@ -131,6 +150,12 @@ class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
                       onPlan: (plan) => setState(() => _plan = plan),
                     ),
                     const SizedBox(height: 8),
+                  ] else if (planned) ...[
+                    PlanPicker(
+                      plan: _plan,
+                      onPlan: (plan) => setState(() => _plan = plan),
+                    ),
+                    const SizedBox(height: 8),
                   ] else if (gameExercises.length > 1) ...[
                     ExercisePicker(
                       selected: _exercise,
@@ -142,11 +167,11 @@ class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
                     Icons.sports_martial_arts,
                     '${enemy.rounds.length} Runden mit je '
                     '${preview.roundLength.round()} Sekunden '
-                    '${enemy.boss ? _plan.label : _exercise.plural}'
-                    '${enemy.boss || variant == null ? '' : ' (${content.label('variants', '${_exercise.id}.$variant')})'}. '
-                    '${enemy.boss ? _plan.first(enemy).advice : _exercise.advice}',
+                    '${planned ? _plan.label : _exercise.plural}'
+                    '${planned || variant == null ? '' : ' (${content.label('variants', '${_exercise.id}.$variant')})'}. '
+                    '${planned ? _plan.first(enemy).advice : _exercise.advice}',
                   ),
-                  if (weakRounds > 0 && !enemy.boss)
+                  if (weakRounds > 0 && !planned)
                     IconLine(
                       Icons.bolt,
                       'In $weakRounds von ${enemy.rounds.length} Runden ist er '
@@ -154,7 +179,7 @@ class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
                     ),
                   IconLine(
                     Icons.phone_iphone,
-                    enemy.boss
+                    planned
                         ? _plan.first(enemy).placeHint
                         : _exercise.placeHint,
                   ),
@@ -164,7 +189,7 @@ class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
                     'sofort auf.',
                   ),
                   if (journey.heroModeUnlocked(
-                    enemy.boss ? _plan.first(enemy).id : _exercise.id,
+                    planned ? _plan.first(enemy).id : _exercise.id,
                   ))
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
@@ -198,7 +223,7 @@ class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
                     icon: const Icon(Icons.play_arrow),
                     label: const Text('Kampf starten'),
                     onPressed: left > 0
-                        ? () => _start(journey, open, enemy, hero)
+                        ? () => _start(journey, open, enemy, hero, eased)
                         : null,
                   ),
                 ],
@@ -210,17 +235,21 @@ class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
     );
   }
 
+  static bool _planned(Enemy enemy) =>
+      enemy.boss || enemy.quirk?.type == 'guard';
+
   Future<void> _start(
     Journey journey,
     OpenFight open,
     Enemy enemy,
     bool hero,
+    bool eased,
   ) async {
     if (journey.safetyHold && !await _confirmSafety(journey)) return;
     if (!mounted) return;
     final controller = ref.read(worldProvider.notifier);
     final navigator = Navigator.of(context);
-    final exercise = enemy.boss ? _plan.first(enemy) : _exercise;
+    final exercise = _planned(enemy) ? _plan.first(enemy) : _exercise;
     var won = false;
     await navigator.push(
       MaterialPageRoute<void>(
@@ -230,12 +259,13 @@ class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
           exercise: exercise,
           setup: FightSetup(
             share: journey.share(exercise.id),
-            switchTo: enemy.boss ? _plan.switchTo(enemy, journey) : null,
+            switchTo: _planned(enemy) ? _plan.switchTo(enemy, journey) : null,
             weakened: enemy.boss ? journey.weakenedPhases : 0,
             gear: journey.boosts,
             level: journey.level,
             enemyLife: open.life,
             heroMode: hero,
+            eased: eased,
             cheer: journey.partner == null
                 ? null
                 : PartnerCheer(
@@ -256,6 +286,7 @@ class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
                 friendNews: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    StageNews(journey, after),
                     FriendNews(after, reward),
                     WeekNews(journey, after, controller.today),
                   ],

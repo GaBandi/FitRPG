@@ -90,9 +90,16 @@ class HeroMissed extends FightEvent {
 }
 
 class EnemyAttacked extends FightEvent {
-  const EnemyAttacked({required this.damage, required this.blocked});
+  const EnemyAttacked({
+    required this.damage,
+    required this.blocked,
+    this.reflected = 0,
+  });
   final double damage;
   final bool blocked;
+
+  /// Schaden, den die Abwehr zurückgibt.
+  final double reflected;
 }
 
 class SightLost extends FightEvent {
@@ -124,6 +131,7 @@ class FightSession {
     int level = 1,
     double? enemyLife,
     bool heroMode = false,
+    bool eased = false,
   }) : _first = exercise,
        tracker = RepTracker(exercise),
        fight = Fight(
@@ -139,6 +147,7 @@ class FightSession {
          level: level,
          enemyLife: enemyLife,
          heroMode: heroMode,
+         eased: eased,
        ) {
     enemyStartLife = fight.enemyLife;
   }
@@ -158,7 +167,8 @@ class FightSession {
   final Enemy enemy;
   final Exercise _first;
 
-  /// Die andere Übung für die Wechselphase eines Bosses.
+  /// Die andere Übung für die Wechselphase eines Bosses oder für jede zweite
+  /// Runde gegen eine Wachablösung.
   final ({Exercise exercise, double share})? switchTo;
   RepTracker tracker;
   final Fight fight;
@@ -186,7 +196,10 @@ class FightSession {
   Exercise get exercise => tracker.exercise;
 
   Exercise _exerciseFor(int round) => switch (switchTo) {
-    final other? when fight.phaseAt(round)?.type == 'switch' => other.exercise,
+    final other?
+        when fight.phaseAt(round)?.type == 'switch' ||
+            enemy.quirk?.type == 'guard' && round.isOdd =>
+      other.exercise,
     _ => _first,
   };
 
@@ -196,19 +209,28 @@ class FightSession {
   /// Die letzte Bossphase wurde vor Ablauf der Zeit geschafft.
   bool phaseBroken = false;
 
+  /// Macken mit einer eigenen Regel für den Schaden.
+  bool get _quirkRules => const {'stone', 'guard'}.contains(enemy.quirk?.type);
+
   String? phaseName(int round) => switch (fight.phaseAt(round)) {
     final p? =>
       ((rules.content.texts['phases'] as Json)[p.type] as Json)['name']
           as String,
+    null when _quirkRules => rules.content.quirkText(enemy, 'name'),
     null => null,
   };
 
-  /// Regel der Bossphase in dieser Runde.
+  /// Regel der Bossphase oder der Macke in dieser Runde.
   String? phaseRule(int round) => switch (fight.phaseAt(round)) {
     final p? => rules.content.phaseText(
       p,
       weakened: fight.isWeakened(round),
       tempo: switchTo == null,
+    ),
+    null when _quirkRules => rules.content.quirkText(
+      enemy,
+      'text',
+      eased: fight.eased,
     ),
     null => null,
   };
@@ -216,7 +238,7 @@ class FightSession {
   /// Die Regel so kurz, dass man sie beim Üben lesen kann.
   String? get phaseCall {
     final p = fight.phase;
-    if (p == null) return null;
+    if (p == null) return _quirkCall;
     final weak = fight.isWeakened(fight.round);
     return switch (p.type) {
       'armor' => 'Panzer: ab ${_sec(p.slowSec(weak))} s',
@@ -229,12 +251,24 @@ class FightSession {
     };
   }
 
-  static String _sec(double v) =>
-      v.toStringAsFixed(v == v.roundToDouble() ? 0 : 1).replaceAll('.', ',');
+  String? get _quirkCall {
+    final q = enemy.quirk;
+    return switch (q?.type) {
+      'stone' => 'Steinhaut: ab ${_sec(q!.slowSec(fight.eased))} s',
+      'guard' when fight.repeats(exercise.id) =>
+        'Kennt er schon: nur ${(q!.repeatFactor(fight.eased) * 100).round()} %',
+      _ => null,
+    };
+  }
+
+  static String _sec(double v) => WorldContent.decimal(v);
 
   int get roundNumber => min(fight.round + 1, enemy.rounds.length);
   bool get won => fight.state == FightState.won;
-  double get damageDealt => reps.fold(0, (sum, r) => sum + r.damage);
+
+  /// Schaden durch Abwehr, den manche Sets austeilen.
+  double _reflected = 0;
+  double get damageDealt => reps.fold(_reflected, (sum, r) => sum + r.damage);
 
   List<FightEvent> onFrame(PoseFrame frame) {
     final events = <FightEvent>[];
@@ -295,7 +329,14 @@ class FightSession {
     repStartMs = null;
     switched = false;
     events.add(
-      RoundStarted(roundNumber, exercise, rule: phaseRule(fight.round)),
+      RoundStarted(
+        roundNumber,
+        exercise,
+        // Die Macke ändert sich nicht, einmal ansagen reicht.
+        rule: fight.phase != null || fight.round == 0
+            ? phaseRule(fight.round)
+            : null,
+      ),
     );
     if (!_sighted) events.add(const SightLost());
   }
@@ -341,7 +382,14 @@ class FightSession {
 
     if (tracker.visible) {
       for (final a in fight.advance(dt)) {
-        events.add(EnemyAttacked(damage: a.damage, blocked: a.blocked));
+        _reflected += a.reflected;
+        events.add(
+          EnemyAttacked(
+            damage: a.damage,
+            blocked: a.blocked,
+            reflected: a.reflected,
+          ),
+        );
       }
     }
     if (fight.state == FightState.running) {

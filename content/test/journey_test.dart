@@ -135,12 +135,13 @@ void main() {
       ..addSteps(4500, random)
       ..travelTo('birkenweiler', random)
       ..travelTo('moosbruch', random);
-    expect(j.chests, {'place:moosbruch': 'moostruhe'});
+    expect(j.chests['place:moosbruch'], 'moostruhe');
+    expect(j.chests, hasLength(3));
     j.owned.add('lederwams');
     final reward = j.openChest('place:moosbruch', random);
     expect(reward.items, isEmpty);
     expect(reward.gold, inInclusiveRange(25, 35));
-    expect(j.chests, isEmpty);
+    expect(j.chests.keys, everyElement(startsWith('stage:')));
   });
 
   test('Sieg bringt Erfahrung, Gold und Level', () {
@@ -481,7 +482,10 @@ void main() {
     );
     expect(loaded.clues, ['wolfsschlucht', 'grauhoehle']);
     expect(loaded.fights.single.life, 100);
-    expect(loaded.toJson(), j.toJson());
+    // Die Truhen der geschafften Etappen gibt es nachträglich, aber nur einmal.
+    expect(loaded.stagesDone, {'1-3', '1-5'});
+    expect(loaded.chests.values, ['etappe_3', 'etappe_5']);
+    expect(reload(loaded).toJson(), loaded.toJson());
   });
 
   test('bekannte Wege bringen höchstens drei wartende Überraschungen', () {
@@ -494,7 +498,8 @@ void main() {
         ..travelTo(i.isEven ? 'grenzlager' : 'birkenweiler', random)
         ..addSteps(1500, random);
     }
-    expect(j.stops.length + j.chests.length, 3);
+    final waiting = [...j.stops.map((s) => s.key), ...j.chests.keys];
+    expect(waiting.where((key) => key.startsWith('surprise:')), hasLength(3));
   });
 
   test('Testereignisse: jede Art einmal, doppelt drücken stapelt nichts', () {
@@ -507,6 +512,138 @@ void main() {
     final before = j.toJson();
     j.addTestEncounters();
     expect(j.toJson(), before);
+  });
+
+  group('Kapitel 1', () {
+    /// Springt durch Etappen, bis [id] die nächste ist.
+    void skipTo(Journey j, String id) {
+      while (j.stage!.id != id) {
+        j.skipStage();
+      }
+    }
+
+    test('ein Ort schließt seine Etappe ab, der Wächter erst besiegt', () {
+      final j = start()
+        ..travelTo('birkenweiler', random)
+        ..addSteps(9000, random);
+      expect(j.stagesDone, {'1-1'});
+      expect(j.chests, containsPair('stage:1-1:etappe_1', 'etappe_1'));
+      expect(j.stage!.id, '1-2');
+      skipTo(j, '1-3');
+      expect(j.skipStage(), 'dornwolf');
+      expect(j.stage!.id, '1-3');
+      win(j, j.fights.firstWhere((f) => f.isGate));
+      expect(j.stage!.id, '1-4');
+      expect(j.chests, contains('stage:1-3:etappe_3'));
+    });
+
+    test('Beutewahl: eins von drei, übersteht das Speichern', () {
+      final j = start({'squat', 'pushup'});
+      skipTo(j, '1-4');
+      final key = j.chests.keys.firstWhere(
+        (k) => k.startsWith('stage:1-3'),
+      );
+      final reward = j.openChest(key, random);
+      expect(reward.offer, key);
+      expect(reward.items, isEmpty);
+      final loaded = reload(j);
+      final picks = loaded.offers[key]!;
+      expect(picks, hasLength(3));
+      expect(loaded.owned.intersection({...picks}), isEmpty);
+      expect(loaded.takeOffer(key, 'gibtsnicht'), isFalse);
+      expect(loaded.takeOffer(key, picks[1]), isTrue);
+      expect(loaded.owned, contains(picks[1]));
+      expect(loaded.owned, isNot(contains(picks[0])));
+      expect(loaded.offers, isEmpty);
+      expect(loaded.takeOffer(key, picks[0]), isFalse);
+    });
+
+    test('Beutewahl bietet ein Teil zum angefangenen Set an', () {
+      for (var seed = 0; seed < 20; seed++) {
+        final j = start({'squat', 'pushup'});
+        skipTo(j, '1-4');
+        j.owned.add('gaesteliste');
+        final key = j.chests.keys.firstWhere(
+          (k) => k.startsWith('stage:1-3'),
+        );
+        j.openChest(key, Random(seed));
+        final open = r.content.items.values.where(
+          (i) => i.set == 'tuersteher' && !j.owned.contains(i.id),
+        );
+        final pool = ((r.content.area['chests'] as Json)['etappe_3']
+            as Json)['choices'] as List;
+        if (open.any((i) => pool.contains(i.id))) {
+          expect(
+            j.offers[key]!.map((id) => r.content.items[id]!.set),
+            contains('tuersteher'),
+          );
+        }
+      }
+    });
+
+    test('wer alles hat, findet Eisen statt einer Auswahl', () {
+      final j = start({'squat', 'pushup'});
+      skipTo(j, '1-4');
+      j.owned.addAll(r.content.items.keys);
+      final key = j.chests.keys.firstWhere(
+        (k) => k.startsWith('stage:1-3'),
+      );
+      final reward = j.openChest(key, random);
+      expect((reward.offer, reward.iron), (null, 2));
+      expect(j.iron, 2);
+    });
+
+    test('Schmiede öffnet nach dem Kapitel und tauscht Altes gegen Sets', () {
+      final j = start({'squat', 'pushup'})
+        ..owned.addAll(['lederwams', 'plattenpanzer', 'jagdspeer'])
+        ..iron = 3
+        ..gold = 50;
+      expect(j.smelt('plattenpanzer'), isFalse);
+      while (j.stage != null) {
+        j.skipStage();
+      }
+      expect((j.bossBeaten, j.embers, j.forgeOpen), (true, 1, true));
+      expect(j.forge('sanduhr'), isFalse);
+      j.equipped['armor'] = 'plattenpanzer';
+      expect(j.smeltValue('plattenpanzer'), 0);
+      expect(j.smeltValue('knueppel'), 0);
+      final value = j.smeltValue('lederwams');
+      expect(value, greaterThan(0));
+      expect(j.smelt('lederwams'), isTrue);
+      expect(j.iron, 3 + value);
+      expect(j.owned, isNot(contains('lederwams')));
+      expect(j.forge('sanduhr'), isTrue);
+      expect((j.iron, j.gold), (value - 1, 0));
+      expect(j.owned, contains('sanduhr'));
+      expect(j.forgeable.map((i) => i.id), isNot(contains('sanduhr')));
+      expect(j.skipStage(), isNull);
+      expect(reload(j).toJson(), j.toJson());
+    });
+
+    test('nach zwei Niederlagen darf die Macke halbiert werden', () {
+      final j = start();
+      skipTo(j, '1-3');
+      j.skipStage();
+      final open = j.fights.firstWhere((f) => f.enemy == 'dornwolf');
+      for (var i = 0; i < 2; i++) {
+        expect(j.canEase(open), isFalse);
+        final f = fightFor(j, open)
+          ..rep('squat', seconds: 4, grade: 80)
+          ..endRound();
+        j.finishFight(
+          open.key,
+          f,
+          exercise: 'squat',
+          today: today,
+          random: random,
+        );
+      }
+      expect(open.losses, 2);
+      // Beim Dornwolf gibt es nichts zu halbieren, beim Troll schon.
+      final troll = OpenFight('x', 'steintroll', losses: 2);
+      expect(j.canEase(troll), isTrue);
+      expect(j.canEase(OpenFight('x', 'moosling', losses: 9)), isFalse);
+    });
   });
 
   test('die ganze Reise lässt sich durchspielen', () {
@@ -537,6 +674,7 @@ void main() {
       }
     }
     expect(j.cleared, contains('hohlfeste'));
+    expect(j.stage, isNull);
     expect(j.owned, containsAll(['koenigsklinge', 'hammer_der_tiefe']));
     expect(j.shops, ['wanderhaendler']);
     expect(j.level, greaterThanOrEqualTo(7));
