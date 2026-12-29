@@ -74,7 +74,7 @@ class _Resident extends ConsumerWidget {
           ? ComicColors.lit
           : friend
           ? ComicColors.card
-          : const Color(0xFF18151F),
+          : ComicColors.iron,
       padding: const EdgeInsets.all(12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

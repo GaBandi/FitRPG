@@ -13,4 +13,4 @@ Zum Austauschen einfach eine Datei mit demselben Namen ablegen, als `.webp` oder
 | `hero`, `guard` | Spielfigur und Zeichen für einen Wächter auf der Karte | quadratisch, durchsichtig |
 | `chest`, `purse`, `choice`, `rest`, `meeting`, `clue`, `gym`, `test` | Symbole auf Start- und Kartenseite | quadratisch, durchsichtig |
 
-Quadratische Bilder ab 256 × 256 Pixel, dicke schwarze Kontur, wenige Details.
+Quadratische Bilder ab 256 × 256 Pixel, dunkle Kontur, wenige Details. Stil: neutrales Eisengrau, Glut (#FF7A3C) als einziger Akzent, Gold nur für Belohnungen, Violett nur für epische Gegenstände. Verlauf und Glutkante ergänzt `render.mjs` von selbst.

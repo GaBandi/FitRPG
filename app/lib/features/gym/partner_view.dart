@@ -51,7 +51,7 @@ class PartnerPanel extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final partner = journey.partner;
     return ComicPanel(
-      color: ComicColors.violet,
+      color: ComicColors.iron,
       padding: const EdgeInsets.all(10),
       onTap: () => unawaited(_choose(context, ref)),
       child: Row(
@@ -192,7 +192,7 @@ class FriendNews extends StatelessWidget {
         if (friend != null) ...[
           const SizedBox(height: 12),
           ComicPanel(
-            color: ComicColors.violet,
+            color: ComicColors.iron,
             child: friend.movedIn
                 ? Row(
                     children: [
@@ -229,7 +229,7 @@ class FriendNews extends StatelessWidget {
         if (level != null && partner != null) ...[
           const SizedBox(height: 12),
           ComicPanel(
-            color: ComicColors.violet,
+            color: ComicColors.iron,
             child: Text(
               '${content.name('enemies', partner)} ist jetzt Partner '
               'Stufe $level: ${partnerBonus(journey, partner)}',

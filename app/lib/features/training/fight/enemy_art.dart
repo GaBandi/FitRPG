@@ -341,7 +341,7 @@ class _ImpactPainter extends CustomPainter {
       old.hurt != hurt || old.power != power;
 }
 
-/// Heller Rand und fahler Schein, damit schwarze Konturen und dunkle Kleidung
+/// Heller Rand, fahler Schein und etwas Glut von unten, damit schwarze Konturen und dunkle Kleidung
 /// auf dem dunklen Grund nicht untergehen.
 class _RimLight extends StatelessWidget {
   const _RimLight(this.figure);
@@ -358,7 +358,7 @@ class _RimLight extends StatelessWidget {
             imageFilter: ImageFilter.dilate(radiusX: 1.6, radiusY: 1.6),
             child: ColorFiltered(
               colorFilter: const ColorFilter.mode(
-                Color(0xFFE4DCEF),
+                Color(0xFFE6E8EE),
                 BlendMode.srcIn,
               ),
               child: figure,
@@ -371,11 +371,26 @@ class _RimLight extends StatelessWidget {
   );
 }
 
+/// Drückt einen runden Verlauf flach, passend zum Schein am Boden.
+class _Flat extends GradientTransform {
+  const _Flat();
+
+  @override
+  Matrix4 transform(Rect bounds, {TextDirection? textDirection}) {
+    final c = bounds.center;
+    return Matrix4.identity()
+      ..translateByDouble(c.dx, c.dy, 0, 1)
+      ..scaleByDouble(bounds.width / bounds.height, 1, 1, 1)
+      ..translateByDouble(-c.dx, -c.dy, 0, 1);
+  }
+}
+
 class _HaloPainter extends CustomPainter {
   const _HaloPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
     final area = Rect.fromCircle(
       center: size.center(Offset.zero),
       radius: size.shortestSide * .62,
@@ -385,8 +400,21 @@ class _HaloPainter extends CustomPainter {
       Paint()
         ..shader = const RadialGradient(
           stops: [.2, 1],
-          colors: [Color(0x8C9A8FB8), Color(0x009A8FB8)],
+          colors: [Color(0x66A9B0BF), Color(0x00A9B0BF)],
         ).createShader(area),
+    );
+    final feet = Rect.fromCenter(
+      center: Offset(size.width / 2, size.height * .9),
+      width: size.width * 1.05,
+      height: size.height * .5,
+    );
+    canvas.drawOval(
+      feet,
+      Paint()
+        ..shader = const RadialGradient(
+          colors: [Color(0x8CFF7A3C), Color(0x00FF7A3C)],
+          transform: _Flat(),
+        ).createShader(feet),
     );
   }
 

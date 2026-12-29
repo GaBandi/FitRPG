@@ -214,11 +214,11 @@ class WorldMap extends ConsumerWidget {
               if (known)
                 Container(
                   margin: const EdgeInsets.only(top: 1),
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
                   decoration: BoxDecoration(
                     color: ComicColors.card,
-                    border: Border.all(color: ComicColors.line, width: 1.5),
-                    borderRadius: BorderRadius.circular(5),
+                    border: Border.all(color: ComicColors.line),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     name,
@@ -242,9 +242,9 @@ class WorldMap extends ConsumerWidget {
   /// Noch nicht besuchte Orte liegen im Dunkeln.
   static Widget _dimmed(Widget art) => ColorFiltered(
     colorFilter: const ColorFilter.matrix([
-      .38, .18, .06, 0, 6, //
-      .1, .42, .08, 0, 6,
-      .12, .2, .4, 0, 16,
+      .24, .28, .08, 0, 6, //
+      .22, .31, .08, 0, 7, //
+      .22, .29, .13, 0, 11, //
       0, 0, 0, 1, 0,
     ]),
     child: art,
