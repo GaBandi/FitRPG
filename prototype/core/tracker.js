@@ -11,7 +11,7 @@ const START_P = 0.2, REST_P = 0.08, END_P = 0.1;
 const MIN_REP_MS = 500;
 
 /** Mittelwertfilter, der sich bei schneller Bewegung selbst abschaltet (One-Euro-Filter). */
-class Smoother {
+export class Smoother {
   constructor(minCut = 1.5, beta = 0.05) { this.minCut = minCut; this.beta = beta; this.x = null; }
   next(v, t) {
     if (this.x === null || t - this.t > 500) { this.x = v; this.dx = 0; this.t = t; return v; }

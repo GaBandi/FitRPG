@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kampftraining</title>
-<meta name="claude:search" content="Kamera-Prototyp für ein Fitness-Rollenspiel. Die Kamera zeichnet ein Skelett über den Körper, zählt Kniebeugen und Liegestütze und bewertet jede Wiederholung nach Umfang, Tempo und Haltung. Dunkelrote Spieloberfläche mit Zielkurve wie bei einem Rhythmusspiel. Auch: Rep Counter, Pose-Erkennung, Fitness-RPG.">
+<meta name="claude:search" content="Kamera-Prototyp für ein Fitness-Rollenspiel. Die Kamera zeichnet ein Skelett über den Körper, zählt Kniebeugen und Liegestütze, stoppt ruhiges Halten beim Dehnen und bewertet jede Wiederholung nach Umfang, Tempo und Haltung. Dunkelrote Spieloberfläche mit Zielkurve wie bei einem Rhythmusspiel. Auch: Rep Counter, Pose-Erkennung, Fitness-RPG.">
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -12,11 +12,17 @@
 <main id="menu" class="screen">
   <header>
     <h1>Kampftraining</h1>
-    <p>Langsam und tief schlägt schnell und flach.</p>
+    <p id="motto"></p>
   </header>
+  <div class="modes" role="group" aria-label="Modus">
+    <button data-mode="fight">Kräftigen</button>
+    <button data-mode="stretch">Dehnen</button>
+  </div>
   <div class="choices" role="radiogroup" aria-label="Übung">
     <button role="radio" data-ex="squat" aria-checked="true"><canvas aria-hidden="true"></canvas><b>Kniebeuge</b><span>Schwerer Schlag</span></button>
     <button role="radio" data-ex="pushup" aria-checked="false"><canvas aria-hidden="true"></canvas><b>Liegestütz</b><span>Starker Angriff</span></button>
+    <button role="radio" data-ex="sidebend" aria-checked="false"><canvas aria-hidden="true"></canvas><b>Seitbeuge</b><span>Rumpf, zwei Seiten</span></button>
+    <button role="radio" data-ex="lunge" aria-checked="false"><canvas aria-hidden="true"></canvas><b>Hüftbeuger</b><span>Hüfte, zwei Seiten</span></button>
   </div>
   <p id="setup"></p>
   <div class="pair">
@@ -68,13 +74,15 @@
   <dl id="r-stats"></dl>
   <div id="r-reps"></div>
   <form id="check">
-    <h2>Hat die Kamera richtig gezählt?</h2>
-    <div class="row"><span id="real-label">Deine echte Anzahl</span>
+    <h2 id="check-title">Hat die Kamera richtig gezählt?</h2>
+    <div class="row" id="real-row"><span id="real-label">Deine echte Anzahl</span>
       <div class="stepper"><button type="button" id="less" aria-label="Eine weniger">−</button><output id="real" aria-labelledby="real-label">0</output><button type="button" id="more" aria-label="Eine mehr">+</button></div></div>
+    <div class="row" id="circle-row"><label for="circle">Der Kreis lief</label>
+      <select id="circle"><option value="passend">genau beim Stillhalten</option><option value="zu-selten">zu selten</option><option value="zu-oft">auch beim Bewegen</option></select></div>
     <div class="row"><label for="angle">Das Handy stand</label>
       <select id="angle"><option value="seitlich">seitlich</option><option value="schraeg">schräg vorn</option><option value="frontal">frontal</option></select></div>
     <button id="save" class="primary">Testdaten speichern</button>
-    <p id="save-state" class="small" role="status">Speichert nur Zahlen: Körperpunkte und Bewertung, kein Bild. Damit lässt sich die Zählung verbessern.</p>
+    <p id="save-state" class="small" role="status">Speichert nur Zahlen: Körperpunkte und Bewertung, kein Bild. Damit lässt sich die Erkennung verbessern.</p>
   </form>
   <div class="actions"><button id="again" class="secondary">Nächster Satz</button><button id="home" class="plain">Übung wechseln</button></div>
 </main>

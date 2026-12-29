@@ -1,6 +1,7 @@
 // Alles, was auf Canvas gezeichnet wird: Skelett, Zielkurve, Menüfiguren.
 import { J } from './core/geometry.js';
-import { bodyAt } from './core/demo.js';
+import { bodyAt, stretchBody } from './core/demo.js';
+import { breath } from './core/hold.js';
 
 export const TIER_COLOR = { Perfekt: '#ffc145', Stark: '#ff8a4c', Gut: '#f3d9c0', Treffer: '#c98f86' };
 const INK = '#ffeed6';
@@ -16,7 +17,8 @@ export function fit(canvas) {
 }
 
 const BONES = [[J.shL, J.shR], [J.hipL, J.hipR], [J.shL, J.hipL], [J.shR, J.hipR], [J.shL, J.elL], [J.elL, J.wrL], [J.shR, J.elR], [J.elR, J.wrR], [J.hipL, J.knL], [J.knL, J.anL], [J.hipR, J.knR], [J.knR, J.anR]];
-const WORK = { squat: new Set([J.hipL, J.hipR, J.knL, J.knR, J.anL, J.anR]), pushup: new Set([J.shL, J.shR, J.elL, J.elR, J.wrL, J.wrR]) };
+const WORK = { squat: new Set([J.hipL, J.hipR, J.knL, J.knR, J.anL, J.anR]), pushup: new Set([J.shL, J.shR, J.elL, J.elR, J.wrL, J.wrR]),
+  sidebend: new Set([J.shL, J.shR, J.hipL, J.hipR]), lunge: new Set([J.hipL, J.hipR, J.knL, J.knR]) };
 
 /** size: Breite und Höhe des Bilds, zu dem die Körperpunkte gehören */
 export function skeleton(canvas, size, lm, { exercise, p, mirror }) {
@@ -111,10 +113,47 @@ export function gauge(canvas, { now, trace, repStart, minDepth }) {
   }
 }
 
+/** Haltekreis: füllt sich nur beim ruhigen Halten. Die Fläche innen wächst beim Einatmen. */
+export function holdRing(canvas, { held, total, active }) {
+  const { c, w, h } = fit(canvas), css = getComputedStyle(canvas), safe = k => parseFloat(css.getPropertyValue(k)) || 0;
+  const wide = h > w * 1.2, right = wide ? safe('--r') : 0, bottom = safe('--b');
+  const lw = 22, r = Math.max(40, Math.min(w - right, h - bottom) / 2 - lw / 2 - 12), x = (w - right) / 2, y = (h - bottom) / 2;
+  const { inhale, full } = breath(held), word = active ? (inhale ? 'Einatmen' : 'Ausatmen') : held ? 'Wartet' : '';
+  c.lineCap = 'round'; c.lineWidth = lw; c.strokeStyle = '#160308';
+  c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke();
+  if (active) { c.fillStyle = '#7a2232'; c.beginPath(); c.arc(x, y, (r - lw / 2 - 4) * (0.6 + 0.4 * full), 0, 7); c.fill(); }
+  if (held) { c.strokeStyle = active ? '#ffc145' : '#e5b9a0'; c.beginPath(); c.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.min(1, held / total)); c.stroke(); }
+  c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.font = `800 ${r}px "Grenze",serif`; c.fillText(String(Math.ceil((total - held) / 1000)), x, y - r * 0.1);
+  c.font = `800 ${r * 0.24}px "Alegreya Sans",sans-serif`; c.fillText(word, x, y + r * 0.5);
+  c.textAlign = 'start';
+}
+
+/** Dehnfigur für das Menü: Seitbeuge von vorn, Hüftbeuger von der Seite. */
+function stretchFigure({ c, w, h }, id, depth, dark) {
+  const b = stretchBody(id, depth), side = id === 'lunge', s = side ? Math.min(h / 1.5, w / 1.42) : Math.min(h / 2.3, w / 1.15);
+  const ox = w / 2 - (side ? 0.03 * s : 0), oy = h * 0.93, P = p => [ox + p[0] * s, oy + p[1] * s];
+  const body = dark ? '#4a0f1c' : '#e5b9a0', work = dark ? '#d9480f' : '#ff8a4c', mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  c.lineCap = c.lineJoin = 'round';
+  const limb = (pts, col, lw) => { c.strokeStyle = col; c.lineWidth = lw * s; c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(...P(p)) : c.moveTo(...P(p)))); c.stroke(); };
+  c.fillStyle = dark ? '#e5b9a0' : '#7a2232'; c.fillRect(0, oy + 0.06 * s, w, 0.05 * s);
+  if (side) {
+    limb([b.hipR, b.knR, b.anR], work, 0.13); limb([b.hipL, b.knL, b.anL, [b.anL[0] + 0.17, b.anL[1]]], body, 0.13);
+    limb([b.shL, b.hipL], body, 0.23); limb([b.shL, b.elL, b.wrL], dark ? '#2b0710' : '#ffeed6', 0.095);
+  } else {
+    for (const k of ['L', 'R']) limb([b['hip' + k], b['kn' + k], b['an' + k]], body, 0.13);
+    limb([mid(b.shL, b.shR), mid(b.hipL, b.hipR)], work, 0.3);
+    limb([b.shL, b.shR], work, 0.12);
+    for (const k of ['L', 'R']) limb([b['sh' + k], b['el' + k], b['wr' + k]], dark ? '#2b0710' : '#ffeed6', 0.095);
+  }
+  c.fillStyle = body; c.beginPath(); c.arc(...P(b.nose), 0.13 * s, 0, 7); c.fill();
+}
+
 /** Kräftige Figur für das Menü. */
 export function figure(canvas, exercise, depth, dark) {
-  const { c, w, h } = fit(canvas);
+  const view = fit(canvas), { c, w, h } = view;
   if (!w) return;
+  if (exercise === 'sidebend' || exercise === 'lunge') return stretchFigure(view, exercise, depth, dark);
   const squat = exercise === 'squat', bend = squat ? 172 - depth * 87 : 165 - depth * 88, b = bodyAt(exercise, bend);
   const s = squat ? Math.min(h / 1.95, w / 1.15) : Math.min(w / 1.95, h / 1.1), ox = squat ? w * 0.52 : w / 2 + 0.56 * s, oy = squat ? h * 0.93 : h * 0.8;
   const P = p => [ox + p[0] * s, oy + p[1] * s];

@@ -1,8 +1,10 @@
 import { RepTracker } from './core/tracker.js';
 import { EXERCISES } from './core/exercises.js';
+import { HoldTracker, HOLD_MS, SIDES, breath } from './core/hold.js';
+import { STRETCHES } from './core/stretches.js';
 import { createPose } from './pose.js';
 import { Recorder } from './recorder.js';
-import { figure, skeleton, track, gauge, TIER_COLOR } from './draw.js';
+import { figure, skeleton, track, gauge, holdRing, TIER_COLOR } from './draw.js';
 import { imageTurn, drawUpright, missingTurn, correctedTurn } from './view.js';
 import * as sound from './sound.js';
 
@@ -19,18 +21,24 @@ const SAVE = inClaude ? 'Testdaten speichern' : 'Testdaten als Datei teilen';
 let engine = null, engineKey = '', run = null, wake = null;
 
 // ---------- Menü ----------
-const cards = [...document.querySelectorAll('.choices button')];
+const cards = [...document.querySelectorAll('.choices button')], modes = [...document.querySelectorAll('.modes button')];
+const isStretch = id => id in STRETCHES;
 function choose(id) {
-  exercise = EXERCISES[id] ? id : 'squat'; store.set('exercise', exercise);
+  exercise = EXERCISES[id] || isStretch(id) ? id : 'squat'; store.set('exercise', exercise);
+  const stretch = isStretch(exercise); store.set(stretch ? 'last-stretch' : 'last-fight', exercise);
+  modes.forEach(b => b.setAttribute('aria-pressed', (b.dataset.mode === 'stretch') === stretch));
+  cards.forEach(b => { b.hidden = isStretch(b.dataset.ex) !== stretch; });
+  $('motto').textContent = stretch ? 'Ruhig halten zählt, nicht wie tief du kommst.' : 'Langsam und tief schlägt schnell und flach.';
   cards.forEach(b => { const on = b.dataset.ex === exercise; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; });
-  $('setup').textContent = exercise === 'squat'
+  $('setup').textContent = stretch ? STRETCHES[exercise].setup : exercise === 'squat'
     ? 'Stell das Handy hochkant auf Hüfthöhe. Es reicht, wenn Schultern bis Knie im Bild sind, die Füße dürfen fehlen. Am genauesten klappt es von der Seite.'
     : 'Stell das Handy quer auf den Boden, vor dich oder neben dich. Schultern und Hände müssen ins Bild. Von der Seite mit Beinen bewertet die App auch deine Haltung.';
   $('format').value = store.get('format-' + exercise, exercise === 'pushup' ? 'quer' : 'hoch');
 }
-cards.forEach((b, i) => {
+modes.forEach(b => { b.onclick = () => choose(b.dataset.mode === 'stretch' ? store.get('last-stretch', 'sidebend') : store.get('last-fight', 'squat')); });
+cards.forEach(b => {
   b.onclick = () => choose(b.dataset.ex);
-  b.onkeydown = e => { if (/^Arrow/.test(e.key)) { e.preventDefault(); const n = cards[(i + 1) % cards.length]; choose(n.dataset.ex); n.focus(); } };
+  b.onkeydown = e => { if (/^Arrow/.test(e.key)) { e.preventDefault(); const shown = cards.filter(c => !c.hidden), n = shown[(shown.indexOf(b) + 1) % shown.length]; choose(n.dataset.ex); n.focus(); } };
 });
 choose(exercise);
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -115,10 +123,11 @@ async function begin({ camera, file }) {
 // ---------- Training ----------
 function startRun({ stream, live }) {
   const mirror = live && isFront(stream);
-  run = { stream, live, mirror, tracker: new RepTracker(exercise), rec: new Recorder(), trace: [], hits: [], repStart: null, times: [], last: -1, searchingSince: null, best: 0, ui: 0, autoTurn: exercise === 'pushup', wrong: null };
+  run = { stream, live, mirror, hold: isStretch(exercise), tracker: isStretch(exercise) ? new HoldTracker(exercise) : new RepTracker(exercise), rec: new Recorder(), trace: [], hits: [], repStart: null, times: [], last: -1, searchingSince: null, best: 0, ui: 0, autoTurn: exercise === 'pushup', wrong: null };
   $('stage').classList.toggle('mirror', mirror);
-  $('count').lastElementChild.textContent = EXERCISES[exercise].plural;
-  updateCount(); $('hint').textContent = EXERCISES[exercise].setupHint;
+  $('stage').classList.toggle('hold', run.hold);
+  $('count').lastElementChild.textContent = run.hold ? `von ${SIDES} Seiten` : EXERCISES[exercise].plural;
+  updateCount(); $('hint').textContent = (STRETCHES[exercise] ?? EXERCISES[exercise]).setupHint;
   $('switch').hidden = !live;
   run.want = live && $('format').value === 'quer' ? +store.get('turn', '90') || 90 : 0;
   layout();
@@ -142,7 +151,7 @@ function layout() {
   const s = $('stage'), ui = canTurn() ? run.want : 0;
   if (ui !== run.ui) {
     run.ui = ui; run.wrong = null; run.tracker.reset(); run.repStart = null; run.trace = [];
-    if (!run.tracker.reps.length) run.rec = new Recorder(); // Punkte aus der falschen Lage sind wertlos
+    if (run.hold ? !run.tracker.sides.length && !run.tracker.held : !run.tracker.reps.length) run.rec = new Recorder(); // Punkte aus der falschen Lage sind wertlos
   }
   s.classList.toggle('turned', !!ui); s.classList.toggle('turn90', ui === 90); s.classList.toggle('turn270', ui === 270);
   s.classList.toggle('wide', !!ui || innerWidth > innerHeight);
@@ -180,8 +189,11 @@ function step() {
   // MediaPipe braucht über mehrere Sätze hinweg steigende Zeitstempel, deshalb hier immer die Uhr.
   const pose = engine.detect(image, performance.now());
   const cost = performance.now() - t0;
-  const { state, p, problem, events } = run.tracker.update(t, pose, aspect);
+  const result = run.tracker.update(t, pose, aspect), { state, p, problem, events } = result;
   run.rec.add(t, pose, aspect);
+  run.times.push(t0); while (run.times[0] < t0 - 1000) run.times.shift();
+  $('debug').textContent = `${run.times.length} Bilder/s, ${Math.round(cost)} ms, ${engine.delegate}, ${size.width}×${size.height}`;
+  if (run.hold) return stepHold(t, pose, size, result);
 
   const visible = state !== 'searching' && !problem;
   run.trace.push({ t, p: visible ? p : null });
@@ -194,14 +206,46 @@ function step() {
   sound.follow(p, state === 'moving' && visible);
   $('hint').textContent = hintFor(state, problem);
 
-  run.times.push(t0); while (run.times[0] < t0 - 1000) run.times.shift();
-  $('debug').textContent = `${run.times.length} Bilder/s, ${Math.round(cost)} ms, ${engine.delegate}, ${size.width}×${size.height}`;
-
   // Wer nach dem Satz zum Handy geht, muss nichts mehr drücken.
   if (state === 'searching') { run.searchingSince ??= t; if (run.live && run.tracker.reps.length && t - run.searchingSince > 6000) finish(); }
   else run.searchingSince = null;
   if (run && run.autoTurn && state === 'searching') checkTurn(t, pose, aspect);
 }
+// ---------- Dehnen ----------
+function stepHold(t, pose, size, { state, held, problem, events }) {
+  const active = state === 'holding', tr = run.tracker;
+  for (const e of events) {
+    if (e.type === 'hold') sound.play.ready();
+    if (e.type === 'side') {
+      sound.play.hit(100); updateCount();
+      flash(state === 'done' ? 'Geschafft' : 'Seite wechseln', `Ruhe ${Math.round(e.side.calm * 100)} von 100`, TIER_COLOR.Perfekt);
+      if (state === 'done') run.doneAt = t;
+    }
+  }
+  // Ton nur bei verlassener Position. Beim Wackeln reicht, dass der Atemton verstummt.
+  const inside = active || state === 'settling';
+  if (run.inside && !inside && !['switch', 'done'].includes(state)) sound.play.paused();
+  run.inside = inside;
+  skeleton($('overlay'), size, pose?.lm, { exercise, p: active ? 1 : 0, mirror: run.mirror });
+  holdRing($('track'), { held, total: HOLD_MS, active: active || state === 'done' });
+  sound.follow(0.95 - 0.4 * breath(held).full, active); // steigt beim Einatmen, fällt beim Ausatmen
+  $('hint').textContent = holdHint(state, problem, held);
+  // Beim Seitenwechsel ist man oft kurz nicht zu sehen, deshalb erst spät von selbst beenden.
+  if (state === 'searching') run.searchingSince ??= t; else run.searchingSince = null;
+  if (run.doneAt && t - run.doneAt > 1800) finish();
+  else if (run.live && tr.sides.length && run.searchingSince !== null && t - run.searchingSince > 20000) finish();
+}
+function holdHint(state, problem, held) {
+  const ex = STRETCHES[exercise], second = run.tracker.sides.length > 0;
+  if (problem === 'nobody') return run.ui ? 'Dreh das Handy quer, bis du das hier lesen kannst.' : ex.setupHint;
+  if (problem === 'unclear') return 'Nicht alles im Bild. Geh etwas zurück.';
+  if (problem === 'angle') return ex.angleHint;
+  if (state === 'switch' || problem === 'sameSide') return ex.switchHint;
+  if (state === 'position') return held ? 'Zurück in die Dehnung, der Kreis wartet.' : second ? ex.switchHint : ex.startHint;
+  if (state === 'settling') return held ? 'Ruhig werden, der Kreis wartet.' : 'Gut so. Jetzt ruhig halten.';
+  return '';
+}
+
 function hintFor(state, problem) {
   const ex = EXERCISES[exercise];
   if (problem === 'nobody') return run.ui ? 'Dreh das Handy quer, bis du das hier lesen kannst.' : ex.setupHint;
@@ -224,6 +268,7 @@ function react(e, t) {
   updateCount();
 }
 function updateCount() {
+  if (run.hold) { $('count').firstElementChild.textContent = Math.min(SIDES, run.tracker.sides.length + 1); $('combo').hidden = true; return; }
   $('count').firstElementChild.textContent = run.tracker.reps.length;
   const c = run.tracker.combo; $('combo').hidden = c < 2; $('combo').textContent = `Kombo ${c}`;
 }
@@ -263,6 +308,11 @@ function finish() {
   r.stream?.getTracks().forEach(t => t.stop());
   const v = $('video'); v.pause(); if (v.src) { URL.revokeObjectURL(v.src); v.removeAttribute('src'); } v.srcObject = null;
   sound.follow(0, false); wake?.release?.().catch?.(() => {}); wake = null;
+  $('real-row').hidden = r.hold; $('circle-row').hidden = !r.hold;
+  $('check-title').textContent = r.hold ? 'Hat der Kreis gepasst?' : 'Hat die Kamera richtig gezählt?';
+  $('save').disabled = false; $('save').textContent = SAVE;
+  $('check').hidden = !r.rec.frames.length;
+  if (r.hold) return showHold(r);
   const tr = r.tracker, reps = tr.reps, n = reps.length, ex = EXERCISES[exercise];
   done = { rec: r.rec, reps, shallow: tr.shallow, aborted: tr.aborted, exercise, live: r.live, turn: r.ui, engine: engine.model + ' ' + engine.delegate };
   $('r-title').textContent = n ? `${n} ${n === 1 ? ex.name : ex.plural}` : 'Noch kein Treffer';
@@ -277,8 +327,24 @@ function finish() {
     return el('div', { className: 'rep' }, el('span', {}, String(x.n)), el('div', { className: 'bar' }, bar), el('b', {}, String(x.note)),
       el('p', {}, `${num(x.seconds)} s, Umfang ${pct(x.range)}, Tempo ${pct(x.tempo)}, Haltung ${x.posture === null ? 'von vorn nicht messbar' : pct(x.posture)}`));
   }));
-  $('real').value = n; $('save').disabled = false; $('save').textContent = SAVE;
-  $('check').hidden = !r.rec.frames.length;
+  $('real').value = n;
+  show('result');
+}
+function showHold(r) {
+  const ex = STRETCHES[exercise], tr = r.tracker, sides = [...tr.sides], full = sides.length;
+  if (tr.held >= 1000 && full < SIDES) sides.push(tr.current()); // angefangene Seite auch zeigen
+  done = { rec: r.rec, sides, exercise, live: r.live, turn: r.ui, engine: engine.model + ' ' + engine.delegate };
+  const total = sides.reduce((a, s) => a + s.held, 0), calm = sides.reduce((a, s) => a + s.calm * s.held, 0) / (total || 1);
+  $('r-title').textContent = full === SIDES ? `${ex.name} geschafft` : sides.length ? ex.name : 'Noch nicht gehalten';
+  $('r-sub').textContent = full === SIDES ? 'Beide Seiten ruhig gehalten.' : sides.length ? `${full} von ${SIDES} Seiten voll gehalten.` : 'Der Kreis startet, wenn du die Position ruhig hältst.';
+  $('r-stats').hidden = !sides.length;
+  fill($('r-stats'), [['Sekunden gehalten', Math.round(total)], ['Ruhe von 100', Math.round(calm * 100)]].map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, String(v)))));
+  fill($('r-reps'), sides.map(s => {
+    const bar = el('i'), note = Math.round(s.calm * 100); bar.style.cssText = `width:${note}%;background:${TIER_COLOR.Perfekt}`;
+    const label = ex.opposite ? `Nach ${s.side}` : `Seite ${s.n}`;
+    return el('div', { className: 'rep' }, el('span', {}, String(s.n)), el('div', { className: 'bar' }, bar), el('b', {}, String(note)), el('p', {}, `${label}: ${num(s.held, 0)} s gehalten, Ruhe ${note} von 100`));
+  }));
+  $('angle').value = exercise === 'sidebend' ? 'frontal' : 'seitlich'; $('circle').value = 'passend';
   show('result');
 }
 function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
@@ -287,7 +353,7 @@ $('less').onclick = () => { $('real').value = Math.max(0, +$('real').value - 1);
 $('more').onclick = () => { $('real').value = +$('real').value + 1; };
 $('check').onsubmit = async e => {
   e.preventDefault(); $('save').disabled = true; $('save').textContent = 'Speichert …';
-  const { rec, ...rest } = done, meta = { ...rest, real: +$('real').value, counted: done.reps.length, angle: $('angle').value };
+  const { rec, ...rest } = done, meta = { ...rest, angle: $('angle').value, ...(done.sides ? { circle: $('circle').value } : { real: +$('real').value, counted: done.reps.length }) };
   try {
     if (!inClaude) {
       const ok = await rec.export(meta);
