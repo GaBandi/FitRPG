@@ -11,6 +11,7 @@ import '../training/fight/fight_colors.dart';
 import '../training/fight/fight_hud.dart';
 import '../training/fight/fight_painters.dart';
 import '../training/fight/fight_session.dart' show sightHint;
+import '../training/fight/pacer.dart';
 import '../training/motion/exercise.dart';
 import '../training/motion/pose.dart';
 import '../training/motion/rep_tracker.dart';
@@ -50,6 +51,7 @@ class _MeasureScreenState extends ConsumerState<MeasureScreen> with PhoneTurn {
   double _lastHintMs = double.negativeInfinity;
   PoseFrame _frame = const PoseFrame(0, null);
   final List<TracePoint> _trace = [];
+  final _pacer = Pacer();
 
   @override
   void initState() {
@@ -150,6 +152,14 @@ class _MeasureScreenState extends ConsumerState<MeasureScreen> with PhoneTurn {
     }
     if (phase == MeasurePhase.setup) checkTurn(frame);
     _audio.follow(tracker.p, active: _session.repStartMs != null);
+    _pacer
+        .update(
+          frame.ms,
+          running: phase == MeasurePhase.measuring && !_session.paused,
+          repStartMs: _session.repStartMs,
+          depth: tracker.p,
+        )
+        .forEach(_audio.play);
     _trace
       ..add((ms: frame.ms, depth: tracker.visible ? tracker.p : null))
       ..removeWhere((p) => frame.ms - p.ms > 5000);
@@ -296,9 +306,8 @@ class _MeasureScreenState extends ConsumerState<MeasureScreen> with PhoneTurn {
         nowMs: _frame.ms,
         trace: _trace,
         marks: const [],
-        repStartMs: _session.repStartMs,
+        pacer: _pacer,
         exercise: exercise,
-        showTarget: measuring && !_session.paused,
       ),
     );
   }

@@ -69,7 +69,7 @@ Ereignisse zeigt `stops.dart`, die Hinweise `clues.dart`, die Phasen des Bosses 
 | --- | --- |
 | `motion/` | Körperpunkte messen, Wiederholungen zählen. Reines Dart, übertragen aus `prototype/core/` |
 | `fight/fight_session.dart` | Ablauf: aufstellen, Countdown, Runden, Pausen, Ergebnis. Rechnet mit den Regeln aus `content/` |
-| `fight/` (Rest) | Bildschirm, Skelett, Zielkurve, Gegner |
+| `fight/` (Rest) | Bildschirm, Skelett, Zielkurve mit Takt (`pacer.dart`), Gegner |
 | `fight/camera_stage.dart` | Kamerabild mit Skelett, hochkant und quer, für Kampf und Einstiegstest |
 | `camera/` | Kamera und MediaPipe hinter `PoseSource` |
 | `audio/` | Führungston, Klänge und Ansagen. `FightCoach` legt fest, was wann zu hören ist |

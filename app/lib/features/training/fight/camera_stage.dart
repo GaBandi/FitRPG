@@ -148,13 +148,15 @@ class CameraStage extends StatelessWidget {
         left: !wide,
         child: SizedBox(
           // Quer liegt das Handy meist am Boden und wird von dort aus gelesen.
-          width: wide ? (size.width * .3).clamp(210.0, 280.0) : double.infinity,
+          width: wide
+              ? (size.width * .36).clamp(230.0, 340.0)
+              : double.infinity,
           height: wide
               ? double.infinity
               : size.height < 720
               ? 130
               : 170,
-          child: CustomPaint(painter: wide ? DepthGaugePainter(track) : track),
+          child: CustomPaint(painter: wide ? track.enlarged : track),
         ),
       ),
     );

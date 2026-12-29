@@ -13,6 +13,10 @@ abstract final class FightColors {
   static const blood = Color(0xFFE8524A);
   static const moss = Color(0xFF7DBB5C);
 
+  /// Der Takt: Weg runter und Weg hoch.
+  static const down = Color(0xFF5CC8FF);
+  static const up = gold;
+
   static Color tier(String tier) => switch (tier) {
     'perfect' => gold,
     'strong' => ember,
