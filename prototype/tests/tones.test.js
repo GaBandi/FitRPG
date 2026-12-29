@@ -11,7 +11,7 @@ test('Klänge sind sauber: kurz, nie übersteuert, ohne Knacken an den Enden', (
   for (const set of Object.keys(SETS)) for (const cue of CUE_NAMES) {
     const x = renderCue(set, cue), peak = x.reduce((a, v) => Math.max(a, Math.abs(v)), 0);
     assert.ok(peak > 0.2 && peak <= 0.61, `${set} ${cue} ${peak}`);
-    assert.ok(x.length / RATE < 1.7); assert.ok(Math.abs(x[0]) < 0.01 && Math.abs(x.at(-1)) < 0.01);
+    assert.ok(x.length / RATE < 2); assert.ok(Math.abs(x[0]) < 0.01 && Math.abs(x.at(-1)) < 0.01); // Tempoansagen im Kampf beginnen erst nach 0,55 s
   }
 });
 test('Runter fällt und Hoch steigt in jeder Klangfarbe', () => {
