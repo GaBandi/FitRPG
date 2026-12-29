@@ -82,12 +82,26 @@ void main() {
     j
       ..travelTo('birkenweiler', random)
       ..addSteps(1500, random);
-    expect(j.fights, hasLength(1));
+    expect(j.fights.map((f) => f.enemy), ['moosling', 'beinhard']);
     // Der Rückweg auf bekanntem Weg bringt einen zufälligen Gegner.
     j
       ..travelTo('grenzlager', random)
       ..addSteps(1500, random);
+    expect(j.fights, hasLength(3));
+  });
+
+  test('alter Spielstand trifft neue Gegner auf bekannten Wegen', () {
+    final j = start()
+      ..place = 'birkenweiler'
+      ..visited.add('birkenweiler')
+      ..walked.add('grenzlager__birkenweiler')
+      ..met.add('grenzlager__birkenweiler#0')
+      ..travelTo('grenzlager', random)
+      ..addSteps(1500, random);
+    expect(j.fights.first.enemy, 'beinhard');
+    // Dazu kommt nur der übliche zufällige Kampf, kein zweiter Moosling.
     expect(j.fights, hasLength(2));
+    expect(j.fights.last.key, startsWith('repeat:'));
   });
 
   test('sofort umkehren bringt zurück zum Start', () {
@@ -134,13 +148,13 @@ void main() {
       ..addSteps(1500, random)
       ..travelTo('birkenweiler', random);
     final gold = j.gold;
-    expect(win(j, j.fights.single).newLevel, isNull);
+    expect(j.fights.map((f) => f.enemy), ['moosling', 'beinhard']);
+    expect(win(j, j.fights.first).newLevel, isNull);
     expect(j.gold, greaterThan(gold));
     expect(j.xp, 40);
-    expect(j.fights, isEmpty);
+    expect(j.fights.single.enemy, 'beinhard');
     expect(j.fightsLeft(today), 3);
     expect(j.fightsLeft('2026-12-30'), 4);
-    j.fights.add(OpenFight('x', 'moosling'));
     expect(win(j, j.fights.single).newLevel, 2);
     expect(j.quickWins, 2);
   });
@@ -331,7 +345,13 @@ void main() {
         jsonDecode(jsonEncode(old)) as Json,
         exercises: j.exercises,
       );
-      expect(loaded.friendship, {'moosling': 2, 'dornwolf': 2});
+      expect(loaded.friendship, {
+        'moosling': 2,
+        'beinhard': 1,
+        'muskelkater': 1,
+        'plankenstein': 1,
+        'dornwolf': 2,
+      });
       expect(loaded.partner, isNull);
       // Nur einmal, nicht bei jedem Laden.
       expect(reload(loaded).friendship, loaded.friendship);
@@ -520,7 +540,10 @@ void main() {
     expect(j.owned, containsAll(['koenigsklinge', 'hammer_der_tiefe']));
     expect(j.shops, ['wanderhaendler']);
     expect(j.level, greaterThanOrEqualTo(7));
-    // Wer sauber trainiert, hat nach einem Durchgang alle im Gym.
-    expect(j.friends, hasLength(4));
+    // Wer sauber trainiert, hat nach einem Durchgang die häufigen Gegner im Gym.
+    expect(
+      j.friends.map((e) => e.id),
+      containsAll(['moosling', 'dornwolf', 'knochenwaechter', 'steintroll']),
+    );
   });
 }

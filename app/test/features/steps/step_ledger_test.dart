@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:fitness_rpg/core/save_store.dart';
@@ -127,6 +128,22 @@ void main() {
     now = DateTime(2026, 6, 17, 11, 25);
     await ledger.sync();
     expect(await total(), 100);
+  });
+
+  test('eine Abfrage ohne Antwort blockiert spätere Abgleiche nicht', () async {
+    final ledger = StepLedger(
+      db,
+      source,
+      now: () => now,
+      patience: const Duration(milliseconds: 20),
+    );
+    source
+      ..walk(DateTime(2026, 6, 10, 8), 300)
+      ..silent = true;
+    await expectLater(ledger.sync(), throwsA(isA<TimeoutException>()));
+    source.silent = false;
+    await ledger.sync();
+    expect(await total(), 300);
   });
 
   test('fehlgeschlagener Abgleich ändert nichts und wird nachgeholt', () async {

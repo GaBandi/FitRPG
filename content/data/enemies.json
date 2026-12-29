@@ -18,6 +18,22 @@
       "partner": {"type": "damagePct", "exercise": "pushup", "values": [5, 7, 10]}
     },
     {
+      "id": "beinhard",
+      "level": 1,
+      "life": 230,
+      "rounds": [
+        {"sec": 30, "restAfterSec": 45, "weakTo": "pushup"},
+        {"sec": 30, "restAfterSec": 45, "weakTo": "squat"},
+        {"sec": 30, "restAfterSec": 0, "weakTo": "pushup"}
+      ],
+      "attack": {"everySec": 15, "damage": 12},
+      "xp": 40,
+      "gold": [8, 14],
+      "itemChancePct": 35,
+      "itemWeights": {"holzaxt": 3, "filzschuhe": 3, "lederwams": 2, "kraeuteramulett": 2},
+      "partner": {"type": "damagePct", "exercise": "squat", "values": [5, 7, 10]}
+    },
+    {
       "id": "dornwolf",
       "level": 2,
       "life": 320,
@@ -32,6 +48,38 @@
       "itemChancePct": 40,
       "itemWeights": {"jagdspeer": 3, "kettenhemd": 3, "moosmantel": 2, "kampftrommel": 1},
       "partner": {"type": "stepPct", "values": [5, 7, 10]}
+    },
+    {
+      "id": "muskelkater",
+      "level": 2,
+      "life": 290,
+      "rounds": [
+        {"sec": 35, "restAfterSec": 45, "weakTo": "squat"},
+        {"sec": 35, "restAfterSec": 45, "weakTo": "pushup"},
+        {"sec": 35, "restAfterSec": 0, "weakTo": "squat"}
+      ],
+      "attack": {"everySec": 14, "damage": 14},
+      "xp": 50,
+      "gold": [10, 18],
+      "itemChancePct": 40,
+      "itemWeights": {"jagdspeer": 3, "kraeuteramulett": 3, "moosmantel": 2, "gluecksmuenze": 1},
+      "partner": {"type": "healBetweenRounds", "values": [5, 7, 10]}
+    },
+    {
+      "id": "plankenstein",
+      "level": 3,
+      "life": 340,
+      "rounds": [
+        {"sec": 35, "restAfterSec": 45, "weakTo": "pushup"},
+        {"sec": 35, "restAfterSec": 45, "weakTo": "squat"},
+        {"sec": 35, "restAfterSec": 0, "weakTo": "pushup"}
+      ],
+      "attack": {"everySec": 16, "damage": 20},
+      "xp": 65,
+      "gold": [14, 22],
+      "itemChancePct": 40,
+      "itemWeights": {"kettenhemd": 3, "moosmantel": 3, "wanderstiefel": 1, "kampftrommel": 2},
+      "partner": {"type": "enemyAttackDelayPct", "values": [5, 7, 10]}
     },
     {
       "id": "knochenwaechter",

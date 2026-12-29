@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fitness_rpg/core/app_database.dart';
 import 'package:fitness_rpg/features/steps/step_source.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -23,6 +25,13 @@ class FakeStepSource implements StepSource {
   Exception? failure;
   int calls = 0;
 
+  /// Bildet eine Abfrage nach, auf die iOS nie antwortet.
+  bool silent = false;
+  final live = StreamController<void>.broadcast(sync: true);
+
+  @override
+  Stream<void> get changes => live.stream;
+
   void walk(DateTime start, int steps, {Duration pace = Duration.zero}) {
     for (var i = 0; i < steps; i++) {
       walked.add(start.add(pace * i));
@@ -42,6 +51,7 @@ class FakeStepSource implements StepSource {
   Future<List<int>> steps(List<DateTime> boundaries) async {
     calls++;
     if (current == StepAccess.notDetermined) current = afterPrompt;
+    if (silent) return Completer<List<int>>().future;
     if (failure case final failure?) throw failure;
     if (current != StepAccess.granted) throw Exception('denied');
     final now = clock();

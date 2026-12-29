@@ -1,6 +1,6 @@
 # Spielwelt (`fitness_world`)
 
-Inhalte und Regeln der ersten Version: ein Gebiet mit 10 Orten, 5 Gegner, 20 Ausrüstungsteile, 10 Level, Beute und Einstiegstest. Reines Dart ohne Flutter-Abhängigkeit.
+Inhalte und Regeln der ersten Version: ein Gebiet mit 10 Orten, 8 Gegner, 20 Ausrüstungsteile, 10 Level, Beute und Einstiegstest. Reines Dart ohne Flutter-Abhängigkeit.
 
 ## Dateien
 
@@ -33,6 +33,7 @@ final rules = WorldRules(world);
 
 - **Schritte:** `effectiveStepsGained(vorher, nachher)` erwartet die echten Schritte desselben Kalendertags. Der Vorrat verfällt nie. Stiefel wirken erst, wenn Schritte in Strecke umgerechnet werden.
 - **Ereignisse:** `atPct` ist die Stelle auf dem Weg in Prozent. Ein Kampf unterwegs hält den Spieler nicht auf, er landet in der Liste offener Kämpfe. Nur der Wächter eines Orts (`gate`) muss besiegt sein, bevor es von dort zu neuen Orten weitergeht.
+- **Neue Ereignisse** auf einem Weg immer hinten an `events` anhängen, auch wenn `atPct` kleiner ist. Spielstände merken sich Ereignisse über ihre Nummer.
 - **Wege:** gelten in beide Richtungen. Beim ersten Mal kommen die festen `events`, danach ein zufälliger Gegner aus `repeatEnemies`. Truhen gibt es einmal, Läden bleiben offen.
 - **Weitere Ereignisse** stehen in `encounters`: `choice` (zwei Wege), `meeting`, `rest` und `chest`. Spielstände merken sich ihre `id`, sie darf sich also nicht ändern. Alles wartet, bis der Spieler antwortet. Auf bekannten Wegen kommt zusätzlich eins aus `repeatEncounters`.
 - **Entscheidung:** `bonusSteps` spart Weg, `detourSteps` ist ein Umweg, der neue Schritte vor der Wanderung verbraucht. Truhe und Hinweis eines Umwegs gibt es an seinem Ende, den Hinweis bei einem Kampf nach dem Sieg.
