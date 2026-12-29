@@ -83,6 +83,21 @@ class WorldContent {
   /// Einfacher Text ohne Beschreibung, z. B. `label('slots', 'weapon')`.
   String label(String group, String id) => (texts[group] as Json)[id] as String;
 
+  /// Regel einer Bossphase in Worten. [tempo] heißt: Es wird nur eine Übung
+  /// gemacht, statt der Übung wechselt das Tempo.
+  String phaseText(
+    BossPhase phase, {
+    required bool weakened,
+    required bool tempo,
+  }) {
+    final texts = (this.texts['phases'] as Json)[phase.type] as Json;
+    final rule = (tempo ? texts['tempo'] : null) ?? texts['text'];
+    return phase.fill(
+      weakened ? '$rule ${texts['weak']}' : rule as String,
+      weakened: weakened,
+    );
+  }
+
   /// Womit [enemy] als Trainingspartner anfeuert.
   String cheer(String enemy) =>
       ((texts['enemies'] as Json)[enemy] as Json)['cheer'] as String;
@@ -118,6 +133,10 @@ class Enemy {
         itemChancePct = j['itemChancePct'] as int,
         itemWeights = (j['itemWeights'] as Json).cast<String, int>(),
         boss = j['boss'] as bool? ?? false,
+        phases = [
+          for (final p in (j['phases'] as List? ?? const []).cast<Json>())
+            BossPhase(p),
+        ],
         firstWinItem = j['firstWinItem'] as String?,
         _partner = j['partner'] as Json?;
 
@@ -133,6 +152,9 @@ class Enemy {
   final int itemChancePct;
   final Map<String, int> itemWeights;
   final bool boss;
+
+  /// Eine Phase je Runde, leer bei normalen Gegnern.
+  final List<BossPhase> phases;
   final String? firstWinItem;
   final Json? _partner;
 
@@ -144,6 +166,61 @@ class Enemy {
         ..._partner!,
         'value': (_partner['values'] as List)[level - 1],
       };
+}
+
+/// Eine Phase eines Bosses mit ihrer Sonderregel.
+class BossPhase {
+  const BossPhase(this._data);
+
+  final Json _data;
+
+  /// `armor`, `switch` oder `finale`.
+  String get type => _data['type'] as String;
+
+  double _d(String key) => (_data[key] as num).toDouble();
+
+  double _weakOr(String weakKey, String key, bool weakened) =>
+      _d(weakened && _data.containsKey(weakKey) ? weakKey : key);
+
+  /// Ab dieser Dauer gilt eine Wiederholung als langsam.
+  double slowSec(bool weakened) => _weakOr('weakSlowSec', 'slowSec', weakened);
+
+  /// Unter dieser Dauer gilt eine Wiederholung als zügig.
+  double get briskSec => _d('briskSec');
+  double get briskFactor => _d('briskFactor');
+  double get wrongFactor => _d('wrongFactor');
+  double get bounceFactor => _d('bounceFactor');
+
+  double streakPct(bool weakened) =>
+      _weakOr('weakStreakPct', 'streakPct', weakened);
+  double get maxPct => _d('maxPct');
+
+  /// Zusätzlicher Schaden, wenn ein Hinweis die Phase abschwächt.
+  double get weakHitPct => (_data['weakHitPct'] as num? ?? 0).toDouble();
+
+  /// Was von seinen Angriffen übrig bleibt.
+  double attackFactor(bool weakened) =>
+      weakened && _data.containsKey('weakDamageFactor')
+          ? _d('weakDamageFactor')
+          : 1;
+
+  /// Setzt die Zahlen dieser Phase in einen Text ein.
+  String fill(String text, {required bool weakened}) {
+    String n(double v) => v.toStringAsFixed(v == v.roundToDouble() ? 0 : 1);
+    var out = text.replaceAll('{hitPct}', n(weakHitPct));
+    if (_data.containsKey('slowSec')) {
+      out = out.replaceAll('{slowSec}', n(slowSec(weakened)));
+    }
+    if (_data.containsKey('briskSec')) {
+      out = out.replaceAll('{briskSec}', n(briskSec));
+    }
+    if (_data.containsKey('streakPct')) {
+      out = out
+          .replaceAll('{streakPct}', n(streakPct(weakened)))
+          .replaceAll('{maxPct}', n(maxPct));
+    }
+    return out;
+  }
 }
 
 class Item {

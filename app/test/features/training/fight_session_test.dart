@@ -42,6 +42,19 @@ class Player {
     stand(0.3);
   }
 
+  void plank(double seconds) {
+    for (var i = 0; i < seconds * 30; i++) {
+      _step(pushupPose(stretched));
+    }
+  }
+
+  void pushup(double seconds) {
+    for (var i = 0; i <= seconds * 30; i++) {
+      _step(pushupPose(squatBend(i / 30, seconds)));
+    }
+    plank(0.3);
+  }
+
   void untilRound() {
     while (session.phase != FightPhase.round) {
       stand(0.1);
@@ -66,6 +79,78 @@ void main() {
       enemyLife: enemyLife,
     ),
   );
+
+  Player boss({bool both = false, int weakened = 0}) => Player(
+    FightSession(
+      rules: rules,
+      enemy: rules.content.enemies['hohlkoenig']!,
+      exercise: const Squat(),
+      share: 0.75,
+      level: 8,
+      weakened: weakened,
+      switchTo: both ? (exercise: const Pushup(), share: 0.75) : null,
+    ),
+  );
+
+  test('Boss: am Panzer prallen schnelle Kniebeugen ab', () {
+    final p = boss()..untilRound();
+    expect(p.session.phaseCall, 'Panzer: ab 4 s');
+    p.squat(3);
+    expect(p.session.reps.last.bounced, isTrue);
+    expect(p.session.reps.last.hint, 'Langsamer!');
+    p.squat(5);
+    expect(p.session.reps.last.bounced, isFalse);
+  });
+
+  test('Boss: geschaffte Phase beendet die Runde, dann neue Übung', () {
+    final p = boss(both: true, weakened: 1)..untilRound();
+    p.session.fight.enemyLife = 480;
+    while (p.session.phase == FightPhase.round) {
+      p.squat(5);
+    }
+    final end = p.events.whereType<RoundEnded>().single;
+    expect(end.phaseBroken, isTrue);
+    expect(end.next?.id, 'pushup');
+    expect(p.session.exercise.id, 'pushup');
+    // Wer noch steht, liegt nicht: Die Runde wartet auf den Liegestütz.
+    p.stand(70);
+    expect(p.session.phase, FightPhase.round);
+    expect(p.session.paused, isTrue);
+    expect(p.count<EnemyAttacked>(), 0);
+    p.plank(2);
+    expect(p.session.paused, isFalse);
+    p.pushup(5);
+    expect(p.session.reps.last.bounced, isFalse);
+    expect(p.session.reps.last.damage, greaterThan(5));
+  });
+
+  test('Boss: mit einer Übung wechselt das Tempo, am Ende zählt die Serie', () {
+    final p = boss()..untilRound();
+    while (p.session.roundNumber == 1) {
+      p.squat(5);
+    }
+    p.session.skipRest();
+    p.untilRound();
+    expect(p.session.phaseCall, 'Jetzt langsam: ab 4 s');
+    p.squat(5);
+    expect(p.session.reps.last.nextBrisk, isTrue);
+    expect(p.session.phaseCall, 'Jetzt zügig: unter 3 s');
+    p.squat(2.4);
+    expect(p.session.reps.last.bounced, isFalse);
+    while (p.session.roundNumber == 2) {
+      p.squat(p.session.fight.wantsBrisk == true ? 2.4 : 5);
+    }
+    p.session.skipRest();
+    p.untilRound();
+    p
+      ..squat(5)
+      ..squat(5);
+    expect(p.session.phaseCall, 'Endspurt: Serie 2');
+    while (p.session.phase != FightPhase.finished) {
+      p.squat(5);
+    }
+    expect(p.session.won, isTrue);
+  });
 
   test('beginnt erst, wenn der Körper ruhig im Bild ist', () {
     final p = start()..vanish(5);

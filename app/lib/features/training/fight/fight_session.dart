@@ -17,6 +17,8 @@ class ScoredRep {
     required this.tier,
     required this.damage,
     this.hint,
+    this.bounced = false,
+    this.nextBrisk,
   });
 
   final int round;
@@ -29,6 +31,12 @@ class ScoredRep {
 
   /// Der eine Hinweis, der am meisten Punkte bringt.
   final String? hint;
+
+  /// An der Regel der Bossphase abgeprallt.
+  final bool bounced;
+
+  /// Verlangtes Tempo der nächsten Wiederholung, sonst `null`.
+  final bool? nextBrisk;
 }
 
 sealed class FightEvent {
@@ -42,8 +50,11 @@ class CountdownTick extends FightEvent {
 }
 
 class RoundStarted extends FightEvent {
-  const RoundStarted(this.number);
+  const RoundStarted(this.number, {this.rule});
   final int number;
+
+  /// Regel der Bossphase in Worten.
+  final String? rule;
 }
 
 class RoundAlmostOver extends FightEvent {
@@ -52,8 +63,14 @@ class RoundAlmostOver extends FightEvent {
 }
 
 class RoundEnded extends FightEvent {
-  const RoundEnded(this.restSeconds);
+  const RoundEnded(this.restSeconds, {this.phaseBroken = false, this.next});
   final int restSeconds;
+
+  /// Die Bossphase wurde vor Ablauf der Zeit geschafft.
+  final bool phaseBroken;
+
+  /// Neue Übung der nächsten Runde, `null` ohne Wechsel.
+  final Exercise? next;
 }
 
 /// Volle Tiefe erreicht, ab hier geht es wieder hoch.
@@ -97,17 +114,25 @@ class FightSession {
   FightSession({
     required this.rules,
     required this.enemy,
-    required this.exercise,
+    required Exercise exercise,
     required double share,
+    this.switchTo,
+    int weakened = 0,
     List<Item> gear = const [],
     int level = 1,
     double? enemyLife,
     bool heroMode = false,
-  }) : tracker = RepTracker(exercise),
+  }) : _first = exercise,
+       tracker = RepTracker(exercise),
        fight = Fight(
          rules,
          enemy,
-         shares: {exercise.id: share},
+         shares: {
+           exercise.id: share,
+           if (switchTo case final s?) s.exercise.id: s.share,
+         },
+         weakened: weakened,
+         tempoSwitch: switchTo == null,
          gear: gear,
          level: level,
          enemyLife: enemyLife,
@@ -129,8 +154,11 @@ class FightSession {
 
   final WorldRules rules;
   final Enemy enemy;
-  final Exercise exercise;
-  final RepTracker tracker;
+  final Exercise _first;
+
+  /// Die andere Übung für die Wechselphase eines Bosses.
+  final ({Exercise exercise, double share})? switchTo;
+  RepTracker tracker;
   final Fight fight;
   late final double enemyStartLife;
 
@@ -151,6 +179,56 @@ class FightSession {
 
   /// Der Kampf steht, weil die Kamera den Körper nicht gut genug sieht.
   bool get paused => phase == FightPhase.round && !_sighted;
+
+  /// Übung der laufenden Runde, in der Pause schon die der nächsten.
+  Exercise get exercise => tracker.exercise;
+
+  Exercise _exerciseFor(int round) => switch (switchTo) {
+    final other? when fight.phaseAt(round)?.type == 'switch' => other.exercise,
+    _ => _first,
+  };
+
+  /// Gerade kam eine neue Übung dran, das Handy muss vielleicht umziehen.
+  bool switched = false;
+
+  /// Die letzte Bossphase wurde vor Ablauf der Zeit geschafft.
+  bool phaseBroken = false;
+
+  String? phaseName(int round) => switch (fight.phaseAt(round)) {
+    final p? =>
+      ((rules.content.texts['phases'] as Json)[p.type] as Json)['name']
+          as String,
+    null => null,
+  };
+
+  /// Regel der Bossphase in dieser Runde.
+  String? phaseRule(int round) => switch (fight.phaseAt(round)) {
+    final p? => rules.content.phaseText(
+      p,
+      weakened: fight.isWeakened(round),
+      tempo: switchTo == null,
+    ),
+    null => null,
+  };
+
+  /// Die Regel so kurz, dass man sie beim Üben lesen kann.
+  String? get phaseCall {
+    final p = fight.phase;
+    if (p == null) return null;
+    final weak = fight.isWeakened(fight.round);
+    return switch (p.type) {
+      'armor' => 'Panzer: ab ${_sec(p.slowSec(weak))} s',
+      'switch' => switch (fight.wantsBrisk) {
+        null => 'Wechsel: ${exercise.plural}',
+        true => 'Jetzt zügig: unter ${_sec(p.briskSec)} s',
+        false => 'Jetzt langsam: ab ${_sec(p.slowSec(weak))} s',
+      },
+      _ => 'Endspurt: Serie ${fight.streak}',
+    };
+  }
+
+  static String _sec(double v) =>
+      v.toStringAsFixed(v == v.roundToDouble() ? 0 : 1).replaceAll('.', ',');
 
   int get roundNumber => min(fight.round + 1, enemy.rounds.length);
   bool get won => fight.state == FightState.won;
@@ -213,7 +291,8 @@ class FightSession {
     _warned = false;
     _sighted = tracker.state != TrackerState.searching;
     repStartMs = null;
-    events.add(RoundStarted(roundNumber));
+    switched = false;
+    events.add(RoundStarted(roundNumber, rule: phaseRule(fight.round)));
     if (!_sighted) events.add(const SightLost());
   }
 
@@ -262,14 +341,17 @@ class FightSession {
       }
     }
     if (fight.state == FightState.running) {
-      if (!_warned && fight.roundSecondsLeft <= _warnSec) {
+      final broken = fight.phaseBroken;
+      if (!broken && !_warned && fight.roundSecondsLeft <= _warnSec) {
         _warned = true;
         events.add(const RoundAlmostOver(_warnSec));
       }
-      if (!fight.roundTimeUp) return;
+      if (!broken && !fight.roundTimeUp) return;
       // Eine angefangene Wiederholung darf noch fertig werden.
       _overtime += dt;
-      if (tracker.state == TrackerState.moving && _overtime < _overtimeSec) {
+      if (!broken &&
+          tracker.state == TrackerState.moving &&
+          _overtime < _overtimeSec) {
         return;
       }
       final rest = enemy.rounds[fight.round].restAfterSec;
@@ -277,7 +359,13 @@ class FightSession {
       if (fight.state == FightState.running) {
         phase = FightPhase.rest;
         phaseLeft = rest.toDouble();
-        events.add(RoundEnded(rest));
+        phaseBroken = broken;
+        final next = _exerciseFor(fight.round);
+        switched = next.id != exercise.id;
+        if (switched) tracker = RepTracker(next);
+        events.add(
+          RoundEnded(rest, phaseBroken: broken, next: switched ? next : null),
+        );
         return;
       }
     }
@@ -292,6 +380,7 @@ class FightSession {
     final grade = rules
         .grade(rangeOfMotion: range, seconds: seconds, posture: posture?.score)
         .round();
+    final brisk = fight.wantsBrisk;
     final dealt = fight.rep(
       exercise.id,
       seconds: seconds,
@@ -304,7 +393,13 @@ class FightSession {
       grade: grade,
       tier: rules.tier(grade.toDouble()),
       damage: dealt,
-      hint: _hint(range, seconds, posture),
+      hint: fight.bounced
+          ? (brisk == true ? 'Diese sollte zügig sein' : 'Langsamer!')
+          : brisk == true
+          ? null
+          : _hint(range, seconds, posture),
+      bounced: fight.bounced,
+      nextBrisk: fight.wantsBrisk,
     );
     reps.add(scored);
     events.add(HeroHit(scored));

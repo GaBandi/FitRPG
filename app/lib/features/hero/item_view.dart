@@ -93,6 +93,31 @@ class ItemPanel extends StatelessWidget {
   );
 }
 
+/// Zeigt in einem Fenster, was eine Truhe oder ein Ereignis gebracht hat.
+Future<void> showReward(
+  BuildContext context,
+  WorldContent content,
+  String title,
+  Reward reward,
+) => showDialog<void>(
+  context: context,
+  builder: (context) => AlertDialog(
+    title: Text(title),
+    content: SizedBox(
+      width: 400,
+      child: SingleChildScrollView(
+        child: RewardPanel(content: content, reward: reward),
+      ),
+    ),
+    actions: [
+      FilledButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Einpacken'),
+      ),
+    ],
+  ),
+);
+
 /// Erfahrung, Gold, Level und Fundstücke nach einem Kampf oder aus einer Truhe.
 class RewardPanel extends StatelessWidget {
   const RewardPanel({

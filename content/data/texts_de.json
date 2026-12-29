@@ -53,9 +53,81 @@
     "moostruhe": "Versunkene Truhe",
     "muehltruhe": "Truhe im Mühlenkeller",
     "kapellentruhe": "Opferkasten",
-    "hoehlentruhe": "Truhe der Wächter"
+    "hoehlentruhe": "Truhe der Wächter",
+    "geldbeutel": "Verlorener Geldbeutel"
   },
   "shops": {"dorfladen": "Dorfschmied", "wanderhaendler": "Fahrender Händler", "wachladen": "Rüstkammer"},
+  "encounters": {
+    "botin": {
+      "name": "Eine eilige Botin",
+      "text": "„Der Boss dieses Tals versteckt sich. Frag die Wächter und schau dich auf Umwegen um. Mit fünf Hinweisen findest du ihn!“"
+    },
+    "holzfaeller": {
+      "name": "Ein Holzfäller macht Pause",
+      "text": "„Bäume und Gegner fallen gleich: langsam ausholen, ganz runter, sauber durchziehen.“"
+    },
+    "deserteur": {
+      "name": "Ein Wächter ohne Dienst",
+      "text": "„Ich habe gekündigt. Der da oben wechselt mitten im Kampf seine Taktik. Bleib ruhig und mach mit.“"
+    },
+    "wanderer": {
+      "name": "Jemand am Wegrand",
+      "text": "„Schön, dass du wieder da bist! Gute Wiederholungen wehren Angriffe ab, vergiss das nicht.“"
+    },
+    "aussicht": {"name": "Rastplatz mit Aussicht", "text": "Eine Bank, ein weiter Blick und kein Gegner in Sicht."},
+    "bergquelle": {"name": "Bergquelle", "text": "Eiskaltes Wasser. Ein guter Ort, um die Beine zu lockern."},
+    "pilgerbank": {"name": "Pilgerbank", "text": "Hier haben schon viele müde Wanderer die Schultern kreisen lassen."},
+    "wiese": {"name": "Ruhige Wiese", "text": "Weich, sonnig und nur ein bisschen moosig."},
+    "sumpfweg": {
+      "name": "Weg durch den Sumpf",
+      "text": "Geradeaus blubbert es verdächtig. Außen herum führt ein alter Knüppeldamm.",
+      "kurz": "Mitten durch",
+      "lang": "Über den Knüppeldamm"
+    },
+    "furt": {
+      "name": "Die Furt am Fluss",
+      "text": "Durch das Wasser geht es schneller, aber am Ufer sind Pfotenspuren. Flussabwärts steht eine Brücke.",
+      "kurz": "Durch die Furt",
+      "lang": "Zur Brücke"
+    },
+    "geroell": {
+      "name": "Das Geröllfeld",
+      "text": "Einer der Felsen schnarcht. Ein Pfad führt in weitem Bogen daran vorbei.",
+      "kurz": "Vorbeischleichen",
+      "lang": "Den Bogen gehen"
+    },
+    "muehlenfund": {"name": "Verlorener Geldbeutel", "text": ""},
+    "passfund": {"name": "Verlorener Geldbeutel", "text": ""},
+    "wegfund": {"name": "Verlorener Geldbeutel", "text": ""}
+  },
+  "clues": {
+    "wolfsschlucht": "Kratzspuren am Fels: Sein Panzer hält schnellen Schlägen stand.",
+    "grauhoehle": "Eine alte Wandmalerei: Drei Mal ändert er seine Taktik.",
+    "trollpass": "Eine Mautliste: Er geht jede Nacht durch den Osteingang der Feste.",
+    "nebelkapelle": "Ein Glockenspruch: Wer am Ende sauber bleibt, trifft immer härter.",
+    "alte_muehle": "Ein Lieferschein: Säckeweise Kreide für einen, der viel trainiert.",
+    "sumpfweg": "Ein Schuhabdruck mit Krone, tief im Schlamm.",
+    "furt": "Ein nasser Trainingsplan: Oberkörper und Beine im Wechsel.",
+    "geroell": "Ein Wegweiser, den jemand umgedreht hat. Zurückgedreht zeigt er zur Feste."
+  },
+  "phases": {
+    "armor": {
+      "name": "Panzer",
+      "text": "Nur Wiederholungen ab {slowSec} Sekunden brechen ihn auf. Schnellere prallen ab.",
+      "weak": "Dank eines Hinweises kennst du eine Lücke: {slowSec} Sekunden reichen, und Treffer zählen {hitPct} % mehr."
+    },
+    "switch": {
+      "name": "Wechsel",
+      "text": "Er wehrt deine erste Übung ab. Steig auf die andere um.",
+      "tempo": "Wechsle das Tempo: eine ab {slowSec} Sekunden, dann eine unter {briskSec} Sekunden.",
+      "weak": "Dank eines Hinweises schlägt er hier nur halb so fest zu, und Treffer zählen {hitPct} % mehr."
+    },
+    "finale": {
+      "name": "Endspurt",
+      "text": "Jede saubere Wiederholung in Folge macht {streakPct} % mehr Schaden, bis zu {maxPct} %.",
+      "weak": "Dank eines Hinweises wächst deine Serie schneller: {streakPct} % je Wiederholung."
+    }
+  },
   "slots": {"weapon": "Waffe", "armor": "Rüstung", "boots": "Stiefel", "talisman": "Talisman"},
   "rarities": {"common": "Gewöhnlich", "rare": "Selten", "epic": "Episch"},
   "exercises": {"squat": "Kniebeuge", "pushup": "Liegestütz"},

@@ -34,6 +34,10 @@ final rules = WorldRules(world);
 - **Schritte:** `effectiveStepsGained(vorher, nachher)` erwartet die echten Schritte desselben Kalendertags. Der Vorrat verfällt nie. Stiefel wirken erst, wenn Schritte in Strecke umgerechnet werden.
 - **Ereignisse:** `atPct` ist die Stelle auf dem Weg in Prozent. Ein Kampf unterwegs hält den Spieler nicht auf, er landet in der Liste offener Kämpfe. Nur der Wächter eines Orts (`gate`) muss besiegt sein, bevor es von dort zu neuen Orten weitergeht.
 - **Wege:** gelten in beide Richtungen. Beim ersten Mal kommen die festen `events`, danach ein zufälliger Gegner aus `repeatEnemies`. Truhen gibt es einmal, Läden bleiben offen.
+- **Weitere Ereignisse** stehen in `encounters`: `choice` (zwei Wege), `meeting`, `rest` und `chest`. Spielstände merken sich ihre `id`, sie darf sich also nicht ändern. Alles wartet, bis der Spieler antwortet. Auf bekannten Wegen kommt zusätzlich eins aus `repeatEncounters`.
+- **Entscheidung:** `bonusSteps` spart Weg, `detourSteps` ist ein Umweg, der neue Schritte vor der Wanderung verbraucht. Truhe und Hinweis eines Umwegs gibt es an seinem Ende, den Hinweis bei einem Kampf nach dem Sieg.
+- **Hinweise:** Acht in `clues`, ab fünf (`needed`) erscheint der Boss an seinem Ort. Wächter und Umwege reichen dafür immer aus. Jeder weitere schwächt eine Phase ab.
+- **Bossphasen:** `phases` in `enemies.json`, eine je Runde. Eine Phase endet, wenn ein Drittel des Startlebens weg ist oder die Zeit abläuft. Mit nur einer Übung wechselt in Phase 2 das Tempo.
 - **Kampf:** Die App meldet gültige Wiederholungen mit `rep`, zu flache mit `miss`. Bei schlechter Sicht meldet sie nichts und ruft auch `advance` nicht auf.
 - **Einstufung:** wird je Übung und Variante gespeichert. Sie misst, wie lange jemand in Bewegung bleibt, nicht die Note. Sonst bekäme man für unsauberes Üben leichtere Gegner. Nach oben ändert sie sich nur durch einen neuen Test, den der Spieler freiwillig macht.
 - **Freundschaft:** Jeder Sieg bringt Punkte, ein sauberer doppelt so viele (`friendship` in `rules.json`). Danach zieht der Gegner ins Gym ein. Wer kein `partner` in `enemies.json` hat, zieht nicht ein, zurzeit der Boss.

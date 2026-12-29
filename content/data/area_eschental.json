@@ -118,12 +118,70 @@
       "repeatEnemies": ["knochenwaechter", "steintroll"]
     }
   ],
+  "encounters": [
+    {"id": "botin", "route": "grenzlager__birkenweiler", "atPct": 25, "type": "meeting", "friend": true, "gold": [5, 10]},
+    {
+      "id": "sumpfweg",
+      "route": "birkenweiler__moosbruch",
+      "atPct": 50,
+      "type": "choice",
+      "options": [
+        {"id": "kurz", "bonusSteps": 400, "enemy": "moosling"},
+        {"id": "lang", "detourSteps": 600, "chest": "wegtruhe", "clue": true}
+      ]
+    },
+    {"id": "muehlenfund", "route": "birkenweiler__alte_muehle", "atPct": 80, "type": "chest", "chest": "geldbeutel"},
+    {"id": "holzfaeller", "route": "moosbruch__wolfsschlucht", "atPct": 85, "type": "meeting", "gold": [5, 10]},
+    {"id": "aussicht", "route": "wolfsschlucht__brueckenwacht", "atPct": 12, "type": "rest", "gold": [8, 12]},
+    {
+      "id": "furt",
+      "route": "wolfsschlucht__brueckenwacht",
+      "atPct": 80,
+      "type": "choice",
+      "options": [
+        {"id": "kurz", "bonusSteps": 500, "enemy": "dornwolf", "clue": true},
+        {"id": "lang", "detourSteps": 800, "chest": "wegtruhe"}
+      ]
+    },
+    {"id": "bergquelle", "route": "brueckenwacht__grauhoehle", "atPct": 30, "type": "rest", "gold": [8, 12]},
+    {"id": "pilgerbank", "route": "brueckenwacht__nebelkapelle", "atPct": 25, "type": "rest", "gold": [8, 12]},
+    {
+      "id": "geroell",
+      "route": "grauhoehle__trollpass",
+      "atPct": 75,
+      "type": "choice",
+      "options": [
+        {"id": "kurz", "bonusSteps": 600, "enemy": "steintroll"},
+        {"id": "lang", "detourSteps": 900, "chest": "wegtruhe", "clue": true}
+      ]
+    },
+    {"id": "deserteur", "route": "trollpass__hohlfeste", "atPct": 15, "type": "meeting", "gold": [5, 10]},
+    {"id": "passfund", "route": "trollpass__hohlfeste", "atPct": 90, "type": "chest", "chest": "geldbeutel"},
+    {"id": "wegfund", "type": "chest", "chest": "geldbeutel"},
+    {"id": "wiese", "type": "rest", "gold": [5, 8]},
+    {"id": "wanderer", "type": "meeting", "friend": true, "gold": [3, 6]}
+  ],
+  "repeatEncounters": ["wegfund", "wiese", "wanderer"],
+  "clues": {
+    "needed": 5,
+    "all": [
+      {"id": "wolfsschlucht", "from": "gate"},
+      {"id": "grauhoehle", "from": "gate"},
+      {"id": "trollpass", "from": "gate"},
+      {"id": "nebelkapelle", "from": "gate"},
+      {"id": "alte_muehle", "from": "place"},
+      {"id": "sumpfweg", "from": "choice"},
+      {"id": "furt", "from": "choice"},
+      {"id": "geroell", "from": "choice"}
+    ]
+  },
   "chests": {
     "wegtruhe": {"gold": [15, 30]},
     "moostruhe": {"gold": [10, 20], "item": "lederwams"},
     "muehltruhe": {"gold": [20, 35], "item": "gluecksmuenze"},
     "kapellentruhe": {"gold": [30, 50], "item": "metronom"},
-    "hoehlentruhe": {"gold": [30, 50], "item": "hammer_der_tiefe"}
+    "hoehlentruhe": {"gold": [30, 50], "item": "hammer_der_tiefe"},
+    "geldbeutel": {"gold": [6, 14]}
   },
   "shops": {
     "dorfladen": ["lederwams", "filzschuhe", "holzaxt", "jagdspeer", "kraeuteramulett"],

@@ -12,6 +12,7 @@ import '../training/fight/enemy_art.dart';
 import '../training/fight/fight_screen.dart';
 import '../training/motion/exercise.dart';
 import '../training/training_settings.dart';
+import 'boss_view.dart';
 import 'world_controller.dart';
 
 /// Öffnet einen Kampf. Ohne Einstufung kommt zuerst der Einstiegstest.
@@ -45,6 +46,7 @@ class AdventureFightScreen extends ConsumerStatefulWidget {
 class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
   Exercise _exercise = gameExercises.first;
   bool _hero = false;
+  BossPlan _plan = BossPlan.both;
 
   @override
   Widget build(BuildContext context) {
@@ -73,7 +75,15 @@ class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
         .where((r) => r.weakTo == _exercise.id)
         .length;
     return Scaffold(
-      appBar: AppBar(title: Text(open.isGate ? 'Wächter' : 'Kampf')),
+      appBar: AppBar(
+        title: Text(
+          enemy.boss
+              ? 'Boss'
+              : open.isGate
+              ? 'Wächter'
+              : 'Kampf',
+        ),
+      ),
       body: SafeArea(
         child: Column(
           children: [
@@ -110,7 +120,16 @@ class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
                     PartnerPanel(journey),
                     const SizedBox(height: 16),
                   ],
-                  if (gameExercises.length > 1) ...[
+                  if (enemy.boss) ...[
+                    BossBriefing(
+                      content: content,
+                      enemy: enemy,
+                      weakened: journey.weakenedPhases,
+                      plan: _plan,
+                      onPlan: (plan) => setState(() => _plan = plan),
+                    ),
+                    const SizedBox(height: 8),
+                  ] else if (gameExercises.length > 1) ...[
                     SegmentedButton<Exercise>(
                       segments: [
                         for (final e in gameExercises)
@@ -126,23 +145,30 @@ class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
                     Icons.sports_martial_arts,
                     '${enemy.rounds.length} Runden mit je '
                     '${preview.roundLength.round()} Sekunden '
-                    '${_exercise.plural}'
-                    '${variant == null ? '' : ' (${content.label('variants', '${_exercise.id}.$variant')})'}. '
+                    '${enemy.boss ? _plan.label : _exercise.plural}'
+                    '${enemy.boss || variant == null ? '' : ' (${content.label('variants', '${_exercise.id}.$variant')})'}. '
                     'Langsam und tief macht am meisten Schaden.',
                   ),
-                  if (weakRounds > 0)
+                  if (weakRounds > 0 && !enemy.boss)
                     IconLine(
                       Icons.bolt,
                       'In $weakRounds von ${enemy.rounds.length} Runden ist er '
                       'gegen ${_exercise.plural} besonders schwach.',
                     ),
-                  IconLine(Icons.phone_iphone, _exercise.placeHint),
+                  IconLine(
+                    Icons.phone_iphone,
+                    enemy.boss
+                        ? _plan.first(enemy).placeHint
+                        : _exercise.placeHint,
+                  ),
                   const IconLine(
                     Icons.favorite_outline,
                     'Wärm dich kurz auf. Bei Schmerzen oder Schwindel hör '
                     'sofort auf.',
                   ),
-                  if (journey.heroModeUnlocked(_exercise.id))
+                  if (journey.heroModeUnlocked(
+                    enemy.boss ? _plan.first(enemy).id : _exercise.id,
+                  ))
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Heldenmodus'),
@@ -197,15 +223,18 @@ class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
     if (!mounted) return;
     final controller = ref.read(worldProvider.notifier);
     final navigator = Navigator.of(context);
+    final exercise = enemy.boss ? _plan.first(enemy) : _exercise;
     var won = false;
     await navigator.push(
       MaterialPageRoute<void>(
         builder: (_) => FightScreen(
           rules: journey.rules,
           enemy: enemy,
-          exercise: _exercise,
+          exercise: exercise,
           setup: FightSetup(
-            share: journey.share(_exercise.id),
+            share: journey.share(exercise.id),
+            switchTo: enemy.boss ? _plan.switchTo(enemy, journey) : null,
+            weakened: enemy.boss ? journey.weakenedPhases : 0,
             gear: journey.boosts,
             level: journey.level,
             enemyLife: open.life,
@@ -221,17 +250,14 @@ class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
               final reward = await controller.finishFight(
                 open.key,
                 session.fight,
-                _exercise.id,
+                exercise.id,
               );
               final after = ref.read(worldProvider).value ?? journey;
               return RewardPanel(
                 content: journey.content,
                 reward: reward,
                 friendNews: FriendNews(after, reward),
-                note: won && enemy.boss
-                    ? 'Das ganze Tal gehört wieder den Leuten, die darin wohnen. '
-                          'Du hast das Abenteuer geschafft!'
-                    : null,
+                note: won && enemy.boss ? bossVictory : null,
               );
             },
           ),

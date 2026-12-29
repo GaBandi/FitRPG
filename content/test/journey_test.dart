@@ -349,6 +349,146 @@ void main() {
     expect(reload(j).toJson(), j.toJson());
   });
 
+  test('jedes Ereignis wartet nach dem ersten Lauf und kommt nur einmal', () {
+    final j = start()
+      ..travelTo('birkenweiler', random)
+      ..addSteps(400, random);
+    expect(j.stops.single.encounter, 'botin');
+    final gold = j.gold;
+    expect(j.finishStop(j.stops.single.key, random).gold, greaterThan(0));
+    expect(j.gold, greaterThan(gold));
+    j
+      ..turnBack(random)
+      ..addSteps(400, random);
+    expect(j.stops, isEmpty);
+  });
+
+  Journey atSwampChoice() {
+    final j = start()
+      ..travelTo('birkenweiler', random)
+      ..addSteps(1500, random)
+      ..travelTo('moosbruch', random)
+      ..addSteps(1600, random);
+    j.stops.removeWhere((s) => s.encounter != 'sumpfweg');
+    expect(j.stops, hasLength(1));
+    return j;
+  }
+
+  test('Abkürzung bringt Schritte und einen Kampf', () {
+    final j = atSwampChoice();
+    final left = j.stepsToTarget, fights = j.fights.length;
+    j.choose(j.stops.single.key, 'kurz', random);
+    expect(j.stepsToTarget, left - 400);
+    expect(j.fights.length, greaterThan(fights));
+    final chosen = j.fights.firstWhere((f) => f.key.startsWith('choice:'));
+    win(j, chosen);
+    expect(j.clues, isEmpty);
+  });
+
+  test('Umweg kostet erst Schritte, dann gibt es Truhe und Hinweis', () {
+    var j = atSwampChoice();
+    final left = j.stepsToTarget;
+    j.choose(j.stops.single.key, 'lang', random);
+    j.addSteps(500, random);
+    j = reload(j);
+    expect(j.stepsToDetourEnd, 100);
+    expect(j.stepsToTarget, left);
+    expect(j.clues, isEmpty);
+    j.addSteps(150, random);
+    expect(j.detours, isEmpty);
+    expect(j.stepsToTarget, left - 50);
+    expect(j.chests.values, contains('wegtruhe'));
+    expect(j.clues, ['sumpfweg']);
+  });
+
+  test('die Furt verrät ihren Hinweis erst nach dem Sieg', () {
+    final j = start()..stops.add(Stop('test:furt:0', 'furt'));
+    j.choose('test:furt:0', 'kurz', random);
+    expect(j.bank, 500);
+    expect(j.clues, isEmpty);
+    win(j, j.fights.single);
+    expect(j.clues, ['furt']);
+  });
+
+  test('das Versteck öffnet sich mit dem fünften Hinweis', () {
+    final j = start()
+      ..place = 'trollpass'
+      ..visited.addAll(['trollpass', 'hohlfeste'])
+      ..cleared.addAll(['wolfsschlucht', 'grauhoehle', 'trollpass'])
+      ..choiceClues.add('sumpfweg');
+    expect(j.cluesMissing, 1);
+    j.stops.add(Stop('test:geroell:0', 'geroell'));
+    j.choose('test:geroell:0', 'lang', random);
+    expect(j.fights, isEmpty);
+    j.addSteps(900, random);
+    expect(j.fights.single.enemy, 'hohlkoenig');
+    expect(j.weakenedPhases, 0);
+    j
+      ..cleared.add('nebelkapelle')
+      ..visited.add('alte_muehle')
+      ..choiceClues.add('furt');
+    expect(j.weakenedPhases, 3);
+    win(j, j.fights.single);
+    expect(j.bossBeaten, isTrue);
+    expect(j.fights, isEmpty);
+  });
+
+  test('der Boss ist auch ohne Glück bei Entscheidungen zu finden', () {
+    final all = (r.content.area['clues'] as Json)['all'] as List;
+    final sure = all.where((c) => (c as Json)['from'] != 'choice');
+    expect(
+      sure.length,
+      greaterThanOrEqualTo(
+        (r.content.area['clues'] as Json)['needed'] as int,
+      ),
+    );
+  });
+
+  test('Spielstand von vor den Ereignissen lädt und behält den Boss', () {
+    final j = start()
+      ..place = 'hohlfeste'
+      ..visited.addAll(['wolfsschlucht', 'grauhoehle', 'hohlfeste'])
+      ..cleared.addAll(['wolfsschlucht', 'grauhoehle']);
+    j.fights.add(OpenFight('gate:hohlfeste', 'hohlkoenig', life: 100));
+    final old = j.toJson()
+      ..remove('stops')
+      ..remove('detours')
+      ..remove('choiceClues');
+    final loaded = Journey.fromJson(
+      r,
+      jsonDecode(jsonEncode(old)) as Json,
+      exercises: j.exercises,
+    );
+    expect(loaded.clues, ['wolfsschlucht', 'grauhoehle']);
+    expect(loaded.fights.single.life, 100);
+    expect(loaded.toJson(), j.toJson());
+  });
+
+  test('bekannte Wege bringen höchstens drei wartende Überraschungen', () {
+    final j = start()
+      ..travelTo('birkenweiler', random)
+      ..addSteps(1500, random);
+    j.stops.clear();
+    for (var i = 0; i < 10; i++) {
+      j
+        ..travelTo(i.isEven ? 'grenzlager' : 'birkenweiler', random)
+        ..addSteps(1500, random);
+    }
+    expect(j.stops.length + j.chests.length, 3);
+  });
+
+  test('Testereignisse: jede Art einmal, doppelt drücken stapelt nichts', () {
+    final j = start()..addTestEncounters();
+    expect(
+      {for (final s in j.stops) j.encounterData(s.encounter)['type']},
+      {'choice', 'rest', 'meeting'},
+    );
+    expect(j.chests, hasLength(1));
+    final before = j.toJson();
+    j.addTestEncounters();
+    expect(j.toJson(), before);
+  });
+
   test('die ganze Reise lässt sich durchspielen', () {
     final j = start();
     for (final p in [
@@ -357,8 +497,14 @@ void main() {
     ]) {
       j.travelTo(p, random);
       expect(j.target, p);
-      while (j.trip != null) {
+      while (j.trip != null || j.detours.isNotEmpty) {
         j.addSteps(900, random);
+        while (j.stops.isNotEmpty) {
+          final s = j.stops.first;
+          j.encounterData(s.encounter)['type'] == 'choice'
+              ? j.choose(s.key, 'lang', random)
+              : j.finishStop(s.key, random);
+        }
       }
       for (final key in [...j.chests.keys]) {
         j.openChest(key, random);

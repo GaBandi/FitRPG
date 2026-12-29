@@ -28,6 +28,37 @@ class OpenFight {
   Json toJson() => {'key': key, 'enemy': enemy, 'life': life, 'hero': hero};
 }
 
+/// Ein Ereignis, das auf eine Antwort wartet: Entscheidung, Begegnung oder
+/// Rastplatz. [encounter] ist seine Kennung in den Daten.
+class Stop {
+  Stop(this.key, this.encounter);
+
+  Stop.fromJson(Json j)
+      : key = j['key'] as String,
+        encounter = j['encounter'] as String;
+
+  final String key;
+  final String encounter;
+
+  Json toJson() => {'key': key, 'encounter': encounter};
+}
+
+/// Ein Umweg aus einer Entscheidung. Neue Schritte zählen zuerst für ihn.
+class Detour {
+  Detour(this.encounter, this.option, this.left);
+
+  Detour.fromJson(Json j)
+      : encounter = j['encounter'] as String,
+        option = j['option'] as String,
+        left = (j['left'] as num).toDouble();
+
+  final String encounter;
+  final String option;
+  double left;
+
+  Json toJson() => {'encounter': encounter, 'option': option, 'left': left};
+}
+
 /// Eine laufende Wanderung. [at] ist die Strecke ab dem Anfang des Wegs, wie
 /// er in den Daten steht, egal in welche Richtung es geht.
 class Trip {
@@ -37,15 +68,22 @@ class Trip {
       : route = j['route'] as String,
         forward = j['forward'] as bool,
         at = (j['at'] as num).toDouble(),
-        repeatMet = j['repeatMet'] as bool;
+        repeatMet = j['repeatMet'] as bool,
+        surpriseMet = j['surpriseMet'] as bool? ?? false;
 
   final String route;
   bool forward;
   double at;
   bool repeatMet = false;
+  bool surpriseMet = false;
 
-  Json toJson() =>
-      {'route': route, 'forward': forward, 'at': at, 'repeatMet': repeatMet};
+  Json toJson() => {
+        'route': route,
+        'forward': forward,
+        'at': at,
+        'repeatMet': repeatMet,
+        'surpriseMet': surpriseMet,
+      };
 }
 
 /// Einstufung einer Übung aus dem Einstiegstest.
@@ -127,6 +165,15 @@ class Journey {
           ...?(j['partnerFights'] as Json?)?.cast<String, int>()
         },
         partner = j['partner'] as String?,
+        stops = [
+          for (final s in j['stops'] as List? ?? const [])
+            Stop.fromJson(s as Json),
+        ],
+        detours = [
+          for (final d in j['detours'] as List? ?? const [])
+            Detour.fromJson(d as Json),
+        ],
+        choiceClues = _set(j['choiceClues'] ?? const <String>[]),
         _counter = j['counter'] as int {
     if (j['friendship'] case final Json saved) {
       friendship = saved.cast<String, int>();
@@ -161,11 +208,15 @@ class Journey {
         'friendship': friendship,
         'partnerFights': partnerFights,
         'partner': partner,
+        'stops': [for (final s in stops) s.toJson()],
+        'detours': [for (final d in detours) d.toJson()],
+        'choiceClues': [...choiceClues],
         'counter': _counter,
       };
 
   /// Mehr zufällige Kämpfe sammeln sich auf schon bekannten Wegen nicht an.
   static const _maxRepeatFights = 3;
+  static const _maxSurprises = 3;
 
   final WorldRules rules;
   WorldContent get content => rules.content;
@@ -215,6 +266,13 @@ class Journey {
 
   /// Der gewählte Trainingspartner. Nur einer ist aktiv.
   String? partner;
+
+  /// Ereignisse, die auf eine Antwort warten. Nichts davon verfällt.
+  List<Stop> stops = [];
+  List<Detour> detours = [];
+
+  /// Hinweise aus Entscheidungen. Alle anderen ergeben sich aus der Reise.
+  Set<String> choiceClues = {};
   int _counter = 0;
 
   // --- Nachschlagen -------------------------------------------------------
@@ -225,6 +283,11 @@ class Journey {
   Json routeData(String id) => routes.firstWhere((r) => r['id'] == id);
   static List<Json> _events(Json route) =>
       (route['events'] as List).cast<Json>();
+
+  List<Json> get _encounters =>
+      (content.area['encounters'] as List).cast<Json>();
+  Json encounterData(String id) =>
+      _encounters.firstWhere((e) => e['id'] == id);
 
   int get level => rules.levelForXp(xp);
   List<Item> get gear => [for (final id in equipped.values) content.items[id]!];
@@ -318,7 +381,34 @@ class Journey {
     _walk(random);
   }
 
+  /// Echte Schritte bis zum Ende des laufenden Umwegs, sonst 0.
+  int get stepsToDetourEnd => detours.isEmpty
+      ? 0
+      : ((detours.first.left / _stride) - 1e-6).ceil();
+
+  void _walkDetours() {
+    while (detours.isNotEmpty && bank > 0) {
+      final d = detours.first;
+      final need = d.left / _stride;
+      if (bank < need - 1e-6) {
+        d.left -= bank * _stride;
+        bank = 0;
+        return;
+      }
+      bank = max(0, bank - need);
+      detours.removeAt(0);
+      final option = _option(d.encounter, d.option);
+      if (option['chest'] case final String chest) {
+        chests['choice:${d.encounter}:${_counter++}'] = chest;
+      }
+      _finishChoice(d.encounter, option);
+    }
+  }
+
   void _walk(Random random) {
+    _walkDetours();
+    // Auch der Rest des Wegs wartet, bis der Umweg geschafft ist.
+    if (detours.isNotEmpty) return;
     final t = trip;
     if (t == null) return;
     final route = routeData(t.route);
@@ -342,6 +432,21 @@ class Journey {
           fights.add(OpenFight(key, e['enemy'] as String));
         case 'chest':
           chests[key] = e['chest'] as String;
+      }
+    }
+    for (final e in _encounters.where((e) => e['route'] == t.route)) {
+      final id = e['id'] as String;
+      if (passed(e['atPct'] as num) && met.add('encounter:$id')) {
+        _meet('encounter:$id', id);
+      }
+    }
+    if (walked.contains(t.route) && !t.surpriseMet && passed(30)) {
+      t.surpriseMet = true;
+      final waiting = [...stops.map((s) => s.key), ...chests.keys]
+          .where((key) => key.startsWith('surprise:'));
+      if (waiting.length < _maxSurprises) {
+        final pool = (content.area['repeatEncounters'] as List).cast<String>();
+        _meet('surprise:${_counter++}', pool[random.nextInt(pool.length)]);
       }
     }
     if (walked.contains(t.route) && !t.repeatMet && passed(50)) {
@@ -368,6 +473,7 @@ class Journey {
     if (!visited.add(to)) return;
     final data = placeData(to);
     if (data['gate'] case final String enemy) {
+      if (content.enemies[enemy]!.boss) return _revealBoss();
       fights.add(OpenFight('gate:$to', enemy));
     } else {
       _findPlaceChest(to);
@@ -377,6 +483,126 @@ class Journey {
   void _findPlaceChest(String id) {
     if (placeData(id)['chest'] case final String chest) {
       chests['place:$id'] = chest;
+    }
+  }
+
+  // --- Ereignisse und Hinweise -------------------------------------------
+
+  void _meet(String key, String encounter) {
+    final data = encounterData(encounter);
+    if (data['type'] == 'chest') {
+      chests[key] = data['chest'] as String;
+    } else {
+      stops.add(Stop(key, encounter));
+    }
+  }
+
+  List<Json> options(String encounter) =>
+      (encounterData(encounter)['options'] as List).cast<Json>();
+
+  Json _option(String encounter, String id) =>
+      options(encounter).firstWhere((o) => o['id'] == id);
+
+  /// Schließt eine Begegnung oder Rast ab und liefert das kleine Geschenk.
+  Reward finishStop(String key, Random random) {
+    final stop = stops.firstWhere((s) => s.key == key);
+    final range =
+        (encounterData(stop.encounter)['gold'] as List).cast<int>();
+    stops.remove(stop);
+    return _reward(
+      0,
+      range[0] + random.nextInt(range[1] - range[0] + 1),
+      const [],
+    );
+  }
+
+  /// Lässt ein Ereignis ohne Belohnung hinter sich.
+  void skipStop(String key) => stops.removeWhere((s) => s.key == key);
+
+  /// Entscheidet sich für einen der beiden Wege.
+  void choose(String key, String optionId, Random random) {
+    final stop = stops.firstWhere((s) => s.key == key);
+    final option = _option(stop.encounter, optionId);
+    stops.remove(stop);
+    if (option['enemy'] case final String enemy) {
+      fights.add(
+        OpenFight('choice:${stop.encounter}:$optionId:${_counter++}', enemy),
+      );
+    }
+    if (option['detourSteps'] case final int steps) {
+      detours.add(Detour(stop.encounter, optionId, steps.toDouble()));
+    }
+    bank += option['bonusSteps'] as int? ?? 0;
+    _walk(random);
+  }
+
+  void _finishChoice(String encounter, Json option) {
+    if (option['clue'] != true) return;
+    choiceClues.add(encounter);
+    _revealBoss();
+  }
+
+  Json get _clueRules => content.area['clues'] as Json;
+
+  List<String> get allClues => [
+        for (final c in (_clueRules['all'] as List).cast<Json>())
+          c['id'] as String,
+      ];
+
+  /// Gefundene Hinweise auf das Versteck des Bosses.
+  List<String> get clues => [
+        for (final c in (_clueRules['all'] as List).cast<Json>())
+          if (switch (c['from']) {
+            'gate' => cleared,
+            'place' => visited,
+            _ => choiceClues,
+          }
+              .contains(c['id']))
+            c['id'] as String,
+      ];
+
+  /// Ab so vielen Hinweisen ist das Versteck gefunden.
+  int get cluesNeeded => _clueRules['needed'] as int;
+  int get cluesMissing => max(0, cluesNeeded - clues.length);
+
+  /// Jeder Hinweis über das Nötige hinaus schwächt eine Phase des Bosses ab.
+  int get weakenedPhases => max(0, clues.length - cluesNeeded);
+
+  /// Der Boss dieses Gebiets und der Ort seines Verstecks.
+  ({String enemy, String place}) get boss {
+    final p = places.firstWhere(
+      (p) => content.enemies[p['gate']]?.boss ?? false,
+    );
+    return (enemy: p['gate'] as String, place: p['id'] as String);
+  }
+
+  bool get bossBeaten => cleared.contains(boss.place);
+
+  /// Stellt den Boss, sobald man an seinem Ort ist und genug Hinweise hat.
+  void _revealBoss() {
+    final (:enemy, :place) = boss;
+    final key = 'gate:$place';
+    if (cluesMissing > 0 ||
+        !visited.contains(place) ||
+        cleared.contains(place) ||
+        fights.any((f) => f.key == key)) {
+      return;
+    }
+    fights.add(OpenFight(key, enemy));
+  }
+
+  // --- Zum Ausprobieren in der Online-Testversion ---
+
+  /// Holt jedes Ereignis herbei, das gerade nicht schon wartet.
+  void addTestEncounters() {
+    for (final e in _encounters) {
+      final id = e['id'] as String;
+      final waiting = stops.any((s) => s.encounter == id) ||
+          chests.keys.any((key) => key.startsWith('test:$id:'));
+      // Von jeder Art reicht eins, Entscheidungen sind alle verschieden.
+      final wanted = e['type'] == 'choice' ||
+          (content.area['repeatEncounters'] as List).contains(id);
+      if (wanted && !waiting) _meet('test:$id:${_counter++}', id);
     }
   }
 
@@ -620,8 +846,12 @@ class Journey {
       if (fight.round == 0 && fight.life > 0) {
         return _reward(0, 0, const []);
       }
-      if (fitness[exercise] case final f?) {
-        f.share = rules.shareAfterDefeat(f.share, f.tested, fight.averageGrade);
+      // Beim Boss gehören zwei Übungen zum Kampf.
+      for (final id in {exercise, ...fight.shares.keys}) {
+        if (fitness[id] case final f?) {
+          f.share =
+              rules.shareAfterDefeat(f.share, f.tested, fight.averageGrade);
+        }
       }
       quickWins = 0;
       return _reward(
@@ -651,6 +881,10 @@ class Journey {
       final id = key.substring('gate:'.length);
       cleared.add(id);
       _findPlaceChest(id);
+      _revealBoss();
+    }
+    if (key.split(':') case ['choice', final encounter, final option, _]) {
+      _finishChoice(encounter, _option(encounter, option));
     }
     // Erst zählt der Partner dieses Kampfs, dann zieht vielleicht jemand ein.
     final partnerLevel = _trainWithPartner();

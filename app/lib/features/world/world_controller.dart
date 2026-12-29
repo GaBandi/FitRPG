@@ -115,6 +115,20 @@ class WorldController extends AsyncNotifier<Journey> {
   Future<Reward> openChest(String key) =>
       _change((j) => j.openChest(key, _random));
 
+  Future<Reward> finishStop(String key) =>
+      _change((j) => j.finishStop(key, _random));
+
+  Future<void> skipStop(String key) => _change((j) => j.skipStop(key));
+
+  Future<void> choose(String key, String option) =>
+      _change((j) => j.choose(key, option, _random));
+
+  /// Nur für die Online-Testversion.
+  Future<void> addTestEncounters() => _change((j) => j.addTestEncounters());
+
+  /// Nur für die Online-Testversion.
+  Future<void> resetFightsToday() => _change((j) => j.fightsToday = 0);
+
   Future<bool> buy(String item) => _change((j) => j.buy(item));
 
   Future<bool> equip(String item) => _change((j) => j.equip(item));

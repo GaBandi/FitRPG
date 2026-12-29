@@ -26,6 +26,8 @@ class FightSetup {
     required this.onEnded,
     this.enemyLife,
     this.heroMode = false,
+    this.switchTo,
+    this.weakened = 0,
     this.cheer,
   });
 
@@ -36,6 +38,13 @@ class FightSetup {
   /// Restleben eines schon verwundeten Gegners.
   final double? enemyLife;
   final bool heroMode;
+
+  /// Andere Übung in der Wechselphase eines Bosses. Ohne sie wechselt dort
+  /// das Tempo.
+  final ({Exercise exercise, double share})? switchTo;
+
+  /// So viele Bossphasen sind durch Hinweise abgeschwächt.
+  final int weakened;
 
   /// Der Trainingspartner, zu sehen in den Pausen.
   final Widget? cheer;
@@ -70,7 +79,7 @@ class _FightScreenState extends ConsumerState<FightScreen>
   @override
   late final PoseSource source;
   @override
-  Exercise get exercise => widget.exercise;
+  Exercise get exercise => _session.exercise;
 
   late final CoachAudio _audio;
   late final FightCoach _coach;
@@ -123,8 +132,10 @@ class _FightScreenState extends ConsumerState<FightScreen>
       return FightSession(
         rules: widget.rules,
         enemy: widget.enemy,
-        exercise: exercise,
+        exercise: widget.exercise,
         share: setup.share,
+        switchTo: setup.switchTo,
+        weakened: setup.weakened,
         gear: setup.gear,
         level: setup.level,
         enemyLife: setup.enemyLife,
@@ -135,7 +146,7 @@ class _FightScreenState extends ConsumerState<FightScreen>
     return FightSession(
       rules: widget.rules,
       enemy: widget.enemy,
-      exercise: exercise,
+      exercise: widget.exercise,
       share:
           (ref.read(trainingSettingsProvider).value ?? const TrainingSettings())
               .intensity
@@ -200,7 +211,10 @@ class _FightScreenState extends ConsumerState<FightScreen>
     if (searching && !tracker.visible) {
       _coach.onHint(_hint(frame), frame.ms);
     }
-    if (_session.phase == FightPhase.setup) checkTurn(frame);
+    final moving =
+        _session.switchTo != null &&
+        (_session.paused || _session.phase == FightPhase.rest);
+    if (_session.phase == FightPhase.setup || moving) checkTurn(frame);
     _audio.follow(
       tracker.p,
       active: _session.phase == FightPhase.round && _session.repStartMs != null,
@@ -218,12 +232,16 @@ class _FightScreenState extends ConsumerState<FightScreen>
   void _show(FightEvent event) {
     switch (event) {
       case HeroHit(:final rep):
-        final color = FightColors.tier(rep.tier);
-        _hurt.reverse(from: 1);
+        final color = rep.bounced
+            ? FightColors.muted
+            : FightColors.tier(rep.tier);
+        if (!rep.bounced) _hurt.reverse(from: 1);
         _marks.add((ms: _frame.ms, label: '${rep.grade}', color: color));
         _flashFor(
           FightFlash(
-            (widget.rules.content.texts['tiers'] as Json)[rep.tier] as String,
+            rep.bounced
+                ? 'Abgeprallt'
+                : widget.rules.content.label('tiers', rep.tier),
             '${rep.damage.round()} Schaden',
             rep.hint,
             color,
@@ -255,6 +273,11 @@ class _FightScreenState extends ConsumerState<FightScreen>
         }
       case FightEnded():
         _finish();
+      case RoundEnded(:final next):
+        if (next == null) break;
+        turnForExercise();
+        _trace.clear();
+        _marks.clear();
       case RoundStarted():
         _trace.clear();
         _marks.clear();
@@ -332,7 +355,10 @@ class _FightScreenState extends ConsumerState<FightScreen>
 
   Widget _arena() {
     final phase = _session.phase;
-    final setup = phase == FightPhase.setup || phase == FightPhase.countdown;
+    final setup =
+        phase == FightPhase.setup ||
+        phase == FightPhase.countdown ||
+        phase == FightPhase.rest && _session.switched;
     return CameraStage(
       source: source,
       exercise: exercise,
@@ -363,6 +389,7 @@ class _FightScreenState extends ConsumerState<FightScreen>
         repStartMs: _session.repStartMs,
         exercise: exercise,
         showTarget: phase == FightPhase.round && !_session.paused,
+        repMs: _session.fight.wantsBrisk == true ? 2400 : targetRepMs,
       ),
     );
   }
