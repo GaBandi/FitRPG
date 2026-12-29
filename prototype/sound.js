@@ -1,6 +1,6 @@
 // Klänge im Training. Drei Klangfarben zur Auswahl, siehe core/tones.js.
 import { RATE, SETS, renderCue } from './core/tones.js';
-let ctx, osc, gain, muted = false, set = 'trommel';
+let ctx, osc, gain, muted = false, set = 'schale';
 const buffers = new Map();
 
 /** Muss aus einem Tippen heraus aufgerufen werden, sonst bleibt Safari stumm. */

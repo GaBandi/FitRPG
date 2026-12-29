@@ -20,7 +20,7 @@ const store = {
 let exercise = store.get('exercise', 'squat'), muted = store.get('muted') === '1';
 const inClaude = !!window.claude?.use; // sonst läuft die Seite als normale Webseite
 const SAVE = inClaude ? 'Testdaten speichern' : 'Testdaten als Datei teilen';
-let tones = store.get('tones', 'trommel'); if (!(tones in SETS)) tones = 'trommel';
+let tones = store.get('tones', 'schale'); if (!(tones in SETS)) tones = 'schale';
 sound.setSet(tones);
 let engine = null, engineKey = '', run = null, wake = null;
 
