@@ -8,6 +8,7 @@ Flutter 3.50.4 installieren, dann in diesem Ordner:
 
 ```
 flutter pub get
+(cd packages/step_history && flutter pub get)
 flutter analyze
 flutter test
 ```

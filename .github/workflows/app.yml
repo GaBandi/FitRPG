@@ -35,6 +35,9 @@ jobs:
           git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
       - run: flutter pub get --enforce-lockfile
+      # Das Plugin hat eigene Entwicklungspakete, die sonst bei der Analyse fehlen.
+      - run: flutter pub get
+        working-directory: app/packages/step_history
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze
       - run: flutter test
