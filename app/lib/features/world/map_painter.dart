@@ -32,7 +32,8 @@ Path routePath(Journey journey, Json route, Size size) {
     );
 }
 
-/// Landschaft und Wege. Die Orte selbst liegen als Schaltflächen darüber.
+/// Wege über dem Landschaftsbild `map_eschental`. Die Orte selbst liegen als
+/// Schaltflächen darüber.
 class MapPainter extends CustomPainter {
   const MapPainter(this.journey);
 
@@ -47,149 +48,9 @@ class MapPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    canvas
-      ..clipRect(Offset.zero & size)
-      ..drawRect(Offset.zero & size, Paint()..color = const Color(0xFF2E3B2C));
-
-    // Verschneites Hochland oben, Sumpf unten
-    void land(Path path, Color color) => canvas
-      ..drawPath(path, Paint()..color = color)
-      ..drawPath(path, _ink(2));
-    land(
-      Path()
-        ..moveTo(-9, -9)
-        ..lineTo(w + 9, -9)
-        ..lineTo(w + 9, h * .4)
-        ..quadraticBezierTo(w * .8, h * .3, w * .62, h * .42)
-        ..quadraticBezierTo(w * .4, h * .3, w * .3, h * .22)
-        ..quadraticBezierTo(w * .15, h * .2, -9, h * .1)
-        ..close(),
-      const Color(0xFF4B4C63),
-    );
-    land(
-      Path()..addOval(
-        Rect.fromCenter(
-          center: Offset(w * .43, h * .82),
-          width: w * .36,
-          height: h * .15,
-        ),
-      ),
-      const Color(0xFF1F3A38),
-    );
-
-    // Rasterpunkte wie im gedruckten Comic
-    final dot = Paint()..color = Colors.white.withValues(alpha: .07);
-    for (var y = 0.0, row = 0; y < h; y += 9, row++) {
-      for (var x = row.isEven ? 0.0 : 5.0; x < w; x += 10) {
-        canvas.drawCircle(Offset(x, y), 1.8 * (1 - y / h), dot);
-      }
-    }
-
-    final river = Path()
-      ..moveTo(w * .02, h * .3)
-      ..cubicTo(w * .4, h * .38, w * .5, h * .55, w * .74, h * .56)
-      ..quadraticBezierTo(w * .9, h * .58, w * 1.05, h * .5);
-    canvas
-      ..drawPath(river, _ink(17))
-      ..drawPath(river, _ink(12)..color = const Color(0xFF2F5F80));
-
-    for (final (x, y, s) in [
-      (.4, .1, 1.1), (.55, .16, .8), (.25, .1, .7), (.66, .08, .9), //
-      (.45, .24, .7), (.95, .25, .8), (.34, .17, .8),
-    ]) {
-      _mountain(canvas, Offset(w * x, h * y), w * .09 * s);
-    }
-    for (final (x, y) in [
-      (.08, .55), (.13, .5), (.1, .63), (.36, .6), (.4, .68), (.07, .72), //
-      (.62, .75), (.68, .8), (.9, .78), (.95, .7), (.85, .85), (.1, .4),
-      (.35, .43), (.57, .68),
-    ]) {
-      _tree(canvas, Offset(w * x, h * y), w * .025);
-    }
-
-    for (final (x, y) in [(.52, .86), (.28, .5), (.78, .9), (.22, .8)]) {
-      _deadTree(canvas, Offset(w * x, h * y), w * .05);
-    }
-    _gloom(canvas, size);
+    canvas.clipRect(Offset.zero & size);
     _routes(canvas, size);
-
     canvas.drawRect(Offset.zero & size, _ink(5));
-  }
-
-  void _mountain(Canvas canvas, Offset at, double r) {
-    final body = Path()
-      ..moveTo(at.dx - r, at.dy + r * .8)
-      ..lineTo(at.dx, at.dy - r * .8)
-      ..lineTo(at.dx + r, at.dy + r * .8)
-      ..close();
-    final snow = Path()
-      ..moveTo(at.dx, at.dy - r * .8)
-      ..lineTo(at.dx + r * .4, at.dy - r * .15)
-      ..lineTo(at.dx + r * .1, at.dy - r * .3)
-      ..lineTo(at.dx - r * .1, at.dy - r * .05)
-      ..lineTo(at.dx - r * .4, at.dy - r * .15)
-      ..close();
-    canvas
-      ..drawPath(body, Paint()..color = const Color(0xFF2F3044))
-      ..drawPath(snow, Paint()..color = const Color(0xFFA6A9C0))
-      ..drawPath(body, _ink(2.5));
-  }
-
-  void _tree(Canvas canvas, Offset at, double r) {
-    canvas.drawLine(at, at.translate(0, r * 1.7), _ink(4));
-    for (final paint in [Paint()..color = const Color(0xFF1D3A2B), _ink(2.5)]) {
-      canvas.drawCircle(at, r, paint);
-    }
-    canvas.drawCircle(
-      at.translate(-r * .3, -r * .3),
-      r * .3,
-      Paint()..color = const Color(0xFF3B6248),
-    );
-  }
-
-  void _deadTree(Canvas canvas, Offset at, double r) {
-    final wood = Path()
-      ..moveTo(at.dx, at.dy + r)
-      ..lineTo(at.dx, at.dy - r * .2)
-      ..lineTo(at.dx - r * .5, at.dy - r * .9)
-      ..moveTo(at.dx, at.dy + r * .1)
-      ..lineTo(at.dx + r * .6, at.dy - r * .5)
-      ..lineTo(at.dx + r * .55, at.dy - r)
-      ..moveTo(at.dx, at.dy - r * .2)
-      ..lineTo(at.dx + r * .15, at.dy - r * .95);
-    canvas.drawPath(wood, _ink(3));
-  }
-
-  /// Nebelbänke und ein dunkler Rand. Liegt unter den Wegen, damit die gut
-  /// sichtbar bleiben.
-  void _gloom(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final mist = Paint()
-      ..color = const Color(0x2EC3BCD6)
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, w * .035);
-    for (final (x, y, wide) in [
-      (.2, .3, .7), (.8, .4, .6), (.4, .84, .8), (.95, .88, .5), //
-    ]) {
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(w * x, h * y),
-          width: w * wide,
-          height: h * .06,
-        ),
-        mist,
-      );
-    }
-    final area = Offset.zero & size;
-    canvas.drawRect(
-      area,
-      Paint()
-        ..shader = const RadialGradient(
-          radius: .85,
-          stops: [.45, 1],
-          colors: [Color(0x00070609), Color(0xC0070609)],
-        ).createShader(area),
-    );
   }
 
   void _routes(Canvas canvas, Size size) {
@@ -201,16 +62,23 @@ class MapPainter extends CustomPainter {
       final id = route['id'];
       final metric = routePath(journey, route, size).computeMetrics().first;
       final walked = journey.walked.contains(id);
-      for (final (width, color) in [
-        (9.0, ComicColors.ink),
-        (5.0, walked ? ComicColors.yellow : const Color(0xFFBDB4C8)),
-      ]) {
-        for (var d = 0.0; d < metric.length; d += 16) {
-          canvas.drawPath(
-            metric.extractPath(d, min(d + (walked ? 16 : 8), metric.length)),
-            _ink(width)..color = color,
-          );
-        }
+      // Feldweg mit Kontur, darauf Fußspuren oder die begangene Spur.
+      final path = metric.extractPath(0, metric.length);
+      canvas
+        ..drawPath(path, _ink(11))
+        ..drawPath(
+          path,
+          _ink(
+            6.5,
+          )..color = walked ? const Color(0xFFB98A4A) : const Color(0xFF5E5148),
+        );
+      final marks = _ink(2.5)
+        ..color = walked ? const Color(0xFFFFDC8A) : const Color(0xFFA79BB0);
+      for (var d = 4.0; d < metric.length; d += 12) {
+        canvas.drawPath(
+          metric.extractPath(d, min(d + 4, metric.length)),
+          marks,
+        );
       }
       if (journey.trip case final trip? when trip.route == id) {
         final at = metric.length * trip.at / (route['steps'] as int);

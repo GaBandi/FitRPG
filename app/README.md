@@ -31,6 +31,7 @@ Der Workflow `.github/workflows/app.yml` macht dasselbe bei jedem Pull Request u
 | `lib/features/fitness_test/` | Einstiegstest mit Sicherheitsfragen und Messung |
 | `lib/core/comic.dart` | Farben und Bausteine im düsteren Comic-Stil. `ink` ist die schwarze Kontur, `text` die Schriftfarbe |
 | `lib/core/gloom_scene.dart` | Nachtbild auf der Startseite |
+| `assets/art/`, `tool/art/` | Karte, Orte, Gegenstände, Symbole und ihre Zeichenquelle |
 | `assets/enemies/` | Platz für Gegnerbilder, Namen und Maße stehen dort in der README |
 | `packages/step_history/` | Eigenes Plugin für den Schrittverlauf aus Core Motion |
 

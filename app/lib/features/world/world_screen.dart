@@ -4,6 +4,7 @@ import 'package:fitness_world/fitness_world.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/art.dart';
 import '../../core/comic.dart';
 import '../hero/item_view.dart';
 import '../hero/shop_screen.dart';
@@ -126,6 +127,9 @@ class WorldMap extends ConsumerWidget {
           child: Stack(
             clipBehavior: Clip.hardEdge,
             children: [
+              const Positioned.fill(
+                child: Art('map_eschental', fit: BoxFit.cover),
+              ),
               CustomPaint(size: size, painter: MapPainter(journey)),
               for (final place in journey.places)
                 _node(
@@ -137,9 +141,11 @@ class WorldMap extends ConsumerWidget {
                   open.contains(place['id']),
                 ),
               Positioned(
-                left: hero.dx - 17,
-                top: hero.dy - (journey.trip == null ? 52 : 33),
-                child: const IgnorePointer(child: _HeroPin()),
+                left: hero.dx - (journey.trip == null ? -10 : 22),
+                top: hero.dy - (journey.trip == null ? 26 : 38),
+                child: const IgnorePointer(
+                  child: Art('hero', size: 44, icon: Icons.location_on),
+                ),
               ),
             ],
           ),
@@ -171,9 +177,13 @@ class WorldMap extends ConsumerWidget {
     final guarded =
         visited && place['gate'] != null && !journey.cleared.contains(id);
     final name = known ? journey.content.name('places', id) : '?';
+    final art = Art(
+      known ? 'place_${place['kind']}' : 'place_unknown',
+      icon: Icons.place,
+    );
     return Positioned(
       left: (at.dx - width / 2).clamp(2, size.width - width - 2),
-      top: at.dy - 22,
+      top: at.dy - 54,
       width: width,
       child: Semantics(
         button: known,
@@ -186,34 +196,24 @@ class WorldMap extends ConsumerWidget {
               : null,
           child: Column(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: guarded
-                      ? ComicColors.red
-                      : visited
-                      ? ComicColors.yellow
-                      : reachable
-                      ? ComicColors.text
-                      : ComicColors.grey,
-                  border: Border.all(color: ComicColors.ink, width: 3),
-                  boxShadow: const [
-                    BoxShadow(color: ComicColors.ink, offset: Offset(2, 3)),
+              SizedBox.square(
+                dimension: 76,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned.fill(child: visited ? art : _dimmed(art)),
+                    if (guarded)
+                      const Positioned(
+                        left: -8,
+                        top: -2,
+                        child: Art('guard', size: 32, icon: Icons.warning),
+                      ),
                   ],
-                ),
-                child: Icon(
-                  known ? _icon(place['kind'] as String) : Icons.question_mark,
-                  color: visited && !guarded || reachable && !guarded
-                      ? ComicColors.ink
-                      : ComicColors.text,
-                  size: 25,
                 ),
               ),
               if (known)
                 Container(
-                  margin: const EdgeInsets.only(top: 3),
+                  margin: const EdgeInsets.only(top: 1),
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   decoration: BoxDecoration(
                     color: ComicColors.card,
@@ -239,33 +239,15 @@ class WorldMap extends ConsumerWidget {
     );
   }
 
-  static IconData _icon(String kind) => switch (kind) {
-    'camp' => Icons.local_fire_department,
-    'village' => Icons.cottage,
-    'swamp' => Icons.grass,
-    'ruin' => Icons.cyclone,
-    'gorge' => Icons.landscape,
-    'outpost' => Icons.fort,
-    'chapel' => Icons.church,
-    'cave' => Icons.dark_mode,
-    'pass' => Icons.terrain,
-    _ => Icons.castle,
-  };
-}
-
-class _HeroPin extends StatelessWidget {
-  const _HeroPin();
-
-  @override
-  Widget build(BuildContext context) => const Stack(
-    alignment: Alignment.topCenter,
-    children: [
-      Icon(Icons.location_on, size: 34, color: ComicColors.ink),
-      Padding(
-        padding: EdgeInsets.only(top: 2),
-        child: Icon(Icons.location_on, size: 29, color: ComicColors.red),
-      ),
-    ],
+  /// Noch nicht besuchte Orte liegen im Dunkeln.
+  static Widget _dimmed(Widget art) => ColorFiltered(
+    colorFilter: const ColorFilter.matrix([
+      .38, .18, .06, 0, 6, //
+      .1, .42, .08, 0, 6,
+      .12, .2, .4, 0, 16,
+      0, 0, 0, 1, 0,
+    ]),
+    child: art,
   );
 }
 
@@ -421,7 +403,11 @@ class WaitingList extends ConsumerWidget {
                 onTap: () => unawaited(_openChest(context, ref, key, chest)),
                 child: Row(
                   children: [
-                    const Icon(Icons.inventory_2, size: 34),
+                    Art(
+                      chest == 'geldbeutel' ? 'purse' : 'chest',
+                      size: 52,
+                      icon: Icons.inventory_2,
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
