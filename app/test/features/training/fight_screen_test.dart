@@ -1,7 +1,6 @@
 import 'package:fitness_rpg/core/providers.dart';
 import 'package:fitness_rpg/features/training/audio/coach_audio.dart';
 import 'package:fitness_rpg/features/training/camera/pose_source.dart';
-import 'package:fitness_rpg/features/training/motion/pose.dart';
 import 'package:fitness_rpg/features/training/training_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
