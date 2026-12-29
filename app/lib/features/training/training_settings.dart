@@ -23,7 +23,7 @@ class TrainingSettings {
     this.intensity = Intensity.normal,
     this.exercise = const Squat(),
     this.cameraId,
-    this.tones = ToneSet.drum,
+    this.tones = ToneSet.bowl,
   });
 
   final Intensity intensity;
@@ -46,7 +46,7 @@ class TrainingSettingsController extends AsyncNotifier<TrainingSettings> {
         orElse: () => const Squat(),
       ),
       cameraId: data['camera'] as String?,
-      tones: ToneSet.values.asNameMap()[data['tones']] ?? ToneSet.drum,
+      tones: ToneSet.values.asNameMap()[data['sound']] ?? ToneSet.bowl,
     );
   }
 
@@ -74,7 +74,8 @@ class TrainingSettingsController extends AsyncNotifier<TrainingSettings> {
               'intensity': next.intensity.name,
               'exercise': next.exercise.id,
               'camera': next.cameraId,
-              'tones': next.tones.name,
+              // Unter „tones“ steht bei manchen noch die frühere Vorgabe Trommel.
+              'sound': next.tones.name,
             },
           ),
         );
