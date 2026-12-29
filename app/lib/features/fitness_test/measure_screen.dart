@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../training/audio/coach_audio.dart';
 import '../training/camera/pose_source.dart';
+import '../training/fight/camera_stage.dart';
 import '../training/fight/fight_colors.dart';
 import '../training/fight/fight_hud.dart';
 import '../training/fight/fight_painters.dart';
@@ -32,8 +33,12 @@ class MeasureScreen extends ConsumerStatefulWidget {
   ConsumerState<MeasureScreen> createState() => _MeasureScreenState();
 }
 
-class _MeasureScreenState extends ConsumerState<MeasureScreen> {
-  late final PoseSource _source;
+class _MeasureScreenState extends ConsumerState<MeasureScreen> with PhoneTurn {
+  @override
+  late final PoseSource source;
+  @override
+  Exercise get exercise => widget.exercise;
+
   late final CoachAudio _audio;
   late final _session = MeasureSession(
     widget.exercise,
@@ -50,9 +55,9 @@ class _MeasureScreenState extends ConsumerState<MeasureScreen> {
   void initState() {
     super.initState();
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-    _source = ref.read(poseSourceProvider)();
+    source = ref.read(poseSourceProvider)();
     _audio = ref.read(coachAudioProvider)();
-    _frames = _source.frames.listen(
+    _frames = source.frames.listen(
       _onFrame,
       onError: (Object e) => setState(
         () => _error = e is PoseSourceException
@@ -71,7 +76,7 @@ class _MeasureScreenState extends ConsumerState<MeasureScreen> {
     });
     try {
       final settings = await ref.read(trainingSettingsProvider.future);
-      await _source.open(cameraId: cameraId ?? settings.cameraId);
+      await source.open(cameraId: cameraId ?? settings.cameraId);
       if (mounted) setState(() => _ready = true);
     } on PoseSourceException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -79,8 +84,8 @@ class _MeasureScreenState extends ConsumerState<MeasureScreen> {
   }
 
   Future<void> _switchCamera() async {
-    final cameras = _source.cameras;
-    final now = cameras.indexWhere((c) => c.id == _source.cameraId);
+    final cameras = source.cameras;
+    final now = cameras.indexWhere((c) => c.id == source.cameraId);
     final next = cameras[(now + 1) % cameras.length].id;
     await _open(cameraId: next);
     if (!mounted || _error != null) return;
@@ -90,7 +95,7 @@ class _MeasureScreenState extends ConsumerState<MeasureScreen> {
   @override
   void dispose() {
     unawaited(_frames?.cancel());
-    unawaited(_source.close());
+    unawaited(source.close());
     unawaited(_audio.stop());
     SystemChrome.setPreferredOrientations([]);
     super.dispose();
@@ -143,6 +148,7 @@ class _MeasureScreenState extends ConsumerState<MeasureScreen> {
         _audio.say(hint);
       }
     }
+    if (phase == MeasurePhase.setup) checkTurn(frame);
     _audio.follow(tracker.p, active: _session.repStartMs != null);
     _trace
       ..add((ms: frame.ms, depth: tracker.visible ? tracker.p : null))
@@ -164,7 +170,7 @@ class _MeasureScreenState extends ConsumerState<MeasureScreen> {
   }
 
   String get _hint =>
-      sightHint(widget.exercise, _session.tracker.problem, _frame.pose);
+      sightHint(exercise, _session.tracker.problem, _frame.pose);
 
   @override
   Widget build(BuildContext context) => Theme(
@@ -186,7 +192,7 @@ class _MeasureScreenState extends ConsumerState<MeasureScreen> {
             onClose: () => Navigator.of(context).pop(),
           ),
           (_, false) => const FightNotice(text: 'Kamera startet …'),
-          _ => _view(),
+          _ => turned(_view()),
         },
       ),
     ),
@@ -201,136 +207,99 @@ class _MeasureScreenState extends ConsumerState<MeasureScreen> {
       fontWeight: FontWeight.w800,
       shadows: shadow,
     );
-    return Column(
-      children: [
-        Expanded(
-          child: Stack(
-            fit: StackFit.expand,
+    return CameraStage(
+      source: source,
+      exercise: exercise,
+      pose: _frame.pose,
+      depth: _session.tracker.p,
+      outline: measuring ? null : _session.tracker.visible,
+      overlay: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
             children: [
-              Center(
-                child: AspectRatio(
-                  aspectRatio: _source.aspect,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      _source.buildPreview(),
-                      if (!measuring)
-                        CustomPaint(
-                          painter: OutlinePainter(
-                            good: _session.tracker.visible,
-                          ),
-                        ),
-                      CustomPaint(
-                        painter: SkeletonPainter(
-                          pose: _frame.pose,
-                          depth: _session.tracker.p,
-                        ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      measuring ? '${_session.left.ceil()} s' : 'Einstiegstest',
+                      style: style.copyWith(
+                        fontSize: measuring ? 56 : 26,
+                        height: 1,
                       ),
-                    ],
+                    ),
                   ),
-                ),
+                  if (!measuring && canTurn)
+                    IconButton(
+                      tooltip: 'Handy drehen',
+                      color: FightColors.text,
+                      icon: const Icon(Icons.screen_rotation),
+                      onPressed: turnPhone,
+                    ),
+                  if (!measuring && source.cameras.length > 1)
+                    IconButton(
+                      tooltip: 'Kamera wechseln',
+                      color: FightColors.text,
+                      icon: const Icon(Icons.cameraswitch_outlined),
+                      onPressed: _switchCamera,
+                    ),
+                  IconButton(
+                    tooltip: 'Abbrechen',
+                    color: FightColors.text,
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
               ),
-              SafeArea(
-                bottom: false,
-                child: Padding(
+              const Spacer(),
+              if (phase == MeasurePhase.countdown)
+                Text(
+                  '${_session.left.ceil()}',
+                  style: style.copyWith(fontSize: 150, color: FightColors.gold),
+                )
+              else if (!measuring || _session.paused)
+                Container(
                   padding: const EdgeInsets.all(16),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              measuring
-                                  ? '${_session.left.ceil()} s'
-                                  : 'Einstiegstest',
-                              style: style.copyWith(
-                                fontSize: measuring ? 56 : 26,
-                                height: 1,
-                              ),
-                            ),
-                          ),
-                          if (!measuring && _source.cameras.length > 1)
-                            IconButton(
-                              tooltip: 'Kamera wechseln',
-                              color: FightColors.text,
-                              icon: const Icon(Icons.cameraswitch_outlined),
-                              onPressed: _switchCamera,
-                            ),
-                          IconButton(
-                            tooltip: 'Abbrechen',
-                            color: FightColors.text,
-                            icon: const Icon(Icons.close),
-                            onPressed: () => Navigator.of(context).pop(),
-                          ),
-                        ],
-                      ),
-                      const Spacer(),
-                      if (phase == MeasurePhase.countdown)
-                        Text(
-                          '${_session.left.ceil()}',
-                          style: style.copyWith(
-                            fontSize: 150,
-                            color: FightColors.gold,
-                          ),
-                        )
-                      else if (!measuring || _session.paused)
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: FightColors.night.withValues(alpha: .88),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Text(
-                            _hint,
-                            textAlign: TextAlign.center,
-                            style: style.copyWith(fontSize: 26),
-                          ),
-                        ),
-                      if (measuring) ...[
-                        const Spacer(),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                '${_session.reps.length} ${widget.exercise.plural}',
-                                style: style.copyWith(fontSize: 26),
-                              ),
-                            ),
-                            FilledButton(
-                              onPressed: _finish,
-                              child: const Text('Ich höre auf'),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
+                  decoration: BoxDecoration(
+                    color: FightColors.night.withValues(alpha: .88),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Text(
+                    _hint,
+                    textAlign: TextAlign.center,
+                    style: style.copyWith(fontSize: 26),
                   ),
                 ),
-              ),
+              if (measuring) ...[
+                const Spacer(),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${_session.reps.length} ${exercise.plural}',
+                        style: style.copyWith(fontSize: 26),
+                      ),
+                    ),
+                    FilledButton(
+                      onPressed: _finish,
+                      child: const Text('Ich höre auf'),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
-        ColoredBox(
-          color: FightColors.panel,
-          child: SafeArea(
-            top: false,
-            child: SizedBox(
-              height: 130,
-              width: double.infinity,
-              child: CustomPaint(
-                painter: TrackPainter(
-                  nowMs: _frame.ms,
-                  trace: _trace,
-                  marks: const [],
-                  repStartMs: _session.repStartMs,
-                  exercise: widget.exercise,
-                  showTarget: measuring && !_session.paused,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
+      ),
+      track: TrackPainter(
+        nowMs: _frame.ms,
+        trace: _trace,
+        marks: const [],
+        repStartMs: _session.repStartMs,
+        exercise: exercise,
+        showTarget: measuring && !_session.paused,
+      ),
     );
   }
 }

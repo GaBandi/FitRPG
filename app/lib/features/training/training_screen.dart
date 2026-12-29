@@ -71,16 +71,26 @@ class _FightIntro extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(description, textAlign: TextAlign.center),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
+                SegmentedButton<Exercise>(
+                  segments: [
+                    for (final e in exercises)
+                      ButtonSegment(value: e, label: Text(e.plural)),
+                  ],
+                  selected: {settings.exercise},
+                  onSelectionChanged: (s) => ref
+                      .read(trainingSettingsProvider.notifier)
+                      .save(exercise: s.single),
+                ),
+                const SizedBox(height: 16),
                 _Tip(
                   Icons.sports_martial_arts,
                   '${enemy.rounds.length} Runden mit je $seconds Sekunden '
-                  'Kniebeugen. Langsam und tief macht am meisten Schaden.',
+                  '${settings.exercise.plural}. Langsam und tief macht am meisten Schaden.',
                 ),
-                const _Tip(
+                _Tip(
                   Icons.phone_iphone,
-                  'Stell das Handy hochkant auf Hüfthöhe und geh zurück, bis '
-                  'Schultern bis Knie im Bild sind. Der Ton führt dich, auch wenn '
+                  '${settings.exercise.placeHint} Der Ton führt dich, auch wenn '
                   'du nicht hinsiehst.',
                 ),
                 const _Tip(
@@ -117,7 +127,7 @@ class _FightIntro extends ConsumerWidget {
                     builder: (_) => FightScreen(
                       rules: rules,
                       enemy: enemy,
-                      exercise: const Squat(),
+                      exercise: settings.exercise,
                     ),
                   ),
                 ),

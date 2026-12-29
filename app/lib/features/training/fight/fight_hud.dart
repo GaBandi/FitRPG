@@ -26,6 +26,7 @@ class FightHud extends StatelessWidget {
     required this.attack,
     required this.heroHurt,
     required this.onClose,
+    required this.onTurn,
     required this.onSwitchCamera,
     required this.onSkipRest,
   });
@@ -36,6 +37,7 @@ class FightHud extends StatelessWidget {
   final FightFlash? flash;
   final double hurt, attack, heroHurt;
   final VoidCallback onClose;
+  final VoidCallback? onTurn;
   final VoidCallback? onSwitchCamera;
   final VoidCallback onSkipRest;
 
@@ -70,11 +72,34 @@ class FightHud extends StatelessWidget {
                 hurt: hurt,
                 attack: attack,
                 onClose: onClose,
+                onTurn: setup ? onTurn : null,
                 onSwitchCamera: setup ? onSwitchCamera : null,
               ),
-              Expanded(child: Center(child: _center())),
+              Expanded(child: _fitted()),
               if (!setup) _HeroBar(session: session),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Im Querformat ist wenig Höhe, dann wird die Mitte kleiner.
+  Widget _fitted() {
+    final phase = session.phase;
+    return LayoutBuilder(
+      builder: (_, box) => Align(
+        alignment: phase == FightPhase.setup
+            ? Alignment.bottomCenter
+            // Meldungen weit oben, damit der Körper sichtbar bleibt.
+            : phase == FightPhase.round && !session.paused
+            ? const Alignment(0, -.75)
+            : Alignment.center,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox(
+            width: box.maxWidth,
+            child: Center(heightFactor: 1, child: _center()),
           ),
         ),
       ),
@@ -84,10 +109,7 @@ class FightHud extends StatelessWidget {
   Widget? _center() {
     switch (session.phase) {
       case FightPhase.setup:
-        return Align(
-          alignment: Alignment.bottomCenter,
-          child: _Card(title: 'Aufstellen', text: hint),
-        );
+        return _Card(title: 'Aufstellen', text: hint);
       case FightPhase.countdown:
         return _BigNumber(session.phaseLeft.ceil(), 'Gleich geht es los');
       case FightPhase.rest:
@@ -107,11 +129,7 @@ class FightHud extends StatelessWidget {
         return _Card(title: 'Pausiert', text: hint);
       case FightPhase.round:
         return switch (flash) {
-          // Weit oben, damit der Körper sichtbar bleibt.
-          final flash? => Align(
-            alignment: const Alignment(0, -.75),
-            child: _FlashText(flash),
-          ),
+          final flash? => _FlashText(flash),
           null => null,
         };
       case FightPhase.finished:
@@ -129,6 +147,7 @@ class _EnemyBar extends StatelessWidget {
     required this.hurt,
     required this.attack,
     required this.onClose,
+    required this.onTurn,
     required this.onSwitchCamera,
   });
 
@@ -136,19 +155,22 @@ class _EnemyBar extends StatelessWidget {
   final String name;
   final double hurt, attack;
   final VoidCallback onClose;
+  final VoidCallback? onTurn;
   final VoidCallback? onSwitchCamera;
 
   @override
   Widget build(BuildContext context) {
     final fight = session.fight;
     final inRound = session.phase == FightPhase.round;
+    final wide = MediaQuery.orientationOf(context) == Orientation.landscape;
+    final art = wide ? 72.0 : 104.0;
     final toAttack = 1 - fight.secondsToAttack / session.enemy.attackEverySec;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: 104,
-          height: 104,
+          width: art,
+          height: art,
           child: EnemyArt(session.enemy.id, hurt: hurt, attack: attack),
         ),
         const SizedBox(width: 8),
@@ -191,6 +213,13 @@ class _EnemyBar extends StatelessWidget {
           children: [
             Row(
               children: [
+                if (onTurn != null)
+                  IconButton(
+                    tooltip: 'Handy drehen',
+                    color: FightColors.text,
+                    icon: const Icon(Icons.screen_rotation),
+                    onPressed: onTurn,
+                  ),
                 if (onSwitchCamera != null)
                   IconButton(
                     tooltip: 'Kamera wechseln',
@@ -209,12 +238,12 @@ class _EnemyBar extends StatelessWidget {
             if (inRound)
               Text(
                 '${fight.roundSecondsLeft.ceil()}',
-                style: const TextStyle(
+                style: TextStyle(
                   color: FightColors.text,
-                  fontSize: 48,
+                  fontSize: wide ? 36 : 48,
                   height: 1,
                   fontWeight: FontWeight.w800,
-                  fontFeatures: [FontFeature.tabularFigures()],
+                  fontFeatures: const [FontFeature.tabularFigures()],
                   shadows: _shadow,
                 ),
               ),

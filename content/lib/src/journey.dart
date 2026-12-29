@@ -421,13 +421,14 @@ class Journey {
       fitness[exercise]?.share ??
       (_fitnessRules['defaultShareIfSkipped'] as num).toDouble();
 
-  /// Varianten einer Übung, von leicht nach schwer.
+  /// Varianten einer Übung, die die Kamera messen kann, von leicht nach schwer.
   List<String> variants(String exercise) {
     final e = (content.exercises['exercises'] as List)
         .cast<Json>()
         .firstWhere((e) => e['id'] == exercise);
     return [
-      for (final v in (e['variants'] as List).cast<Json>()) v['id'] as String,
+      for (final v in (e['variants'] as List).cast<Json>())
+        if (v['camera'] != false) v['id'] as String,
     ];
   }
 

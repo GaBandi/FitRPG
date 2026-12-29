@@ -10,6 +10,7 @@ import '../camera/pose_source.dart';
 import '../motion/exercise.dart';
 import '../motion/pose.dart';
 import '../training_settings.dart';
+import 'camera_stage.dart';
 import 'fight_colors.dart';
 import 'fight_hud.dart';
 import 'fight_painters.dart';
@@ -61,8 +62,12 @@ class FightScreen extends ConsumerStatefulWidget {
 }
 
 class _FightScreenState extends ConsumerState<FightScreen>
-    with TickerProviderStateMixin {
-  late final PoseSource _source;
+    with TickerProviderStateMixin, PhoneTurn {
+  @override
+  late final PoseSource source;
+  @override
+  Exercise get exercise => widget.exercise;
+
   late final CoachAudio _audio;
   late final FightCoach _coach;
   late FightSession _session;
@@ -94,14 +99,14 @@ class _FightScreenState extends ConsumerState<FightScreen>
   void initState() {
     super.initState();
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-    _source = ref.read(poseSourceProvider)();
+    source = ref.read(poseSourceProvider)();
     _audio = ref.read(coachAudioProvider)();
     _coach = FightCoach(
       _audio,
       widget.rules.content.name('enemies', widget.enemy.id),
     );
     _session = _newSession();
-    _frames = _source.frames.listen(
+    _frames = source.frames.listen(
       _onFrame,
       onError: (Object e) => setState(() => _error = _message(e)),
     );
@@ -114,7 +119,7 @@ class _FightScreenState extends ConsumerState<FightScreen>
       return FightSession(
         rules: widget.rules,
         enemy: widget.enemy,
-        exercise: widget.exercise,
+        exercise: exercise,
         share: setup.share,
         gear: setup.gear,
         level: setup.level,
@@ -126,7 +131,7 @@ class _FightScreenState extends ConsumerState<FightScreen>
     return FightSession(
       rules: widget.rules,
       enemy: widget.enemy,
-      exercise: widget.exercise,
+      exercise: exercise,
       share:
           (ref.read(trainingSettingsProvider).value ?? const TrainingSettings())
               .intensity
@@ -142,7 +147,7 @@ class _FightScreenState extends ConsumerState<FightScreen>
       _error = null;
     });
     try {
-      await _source.open(
+      await source.open(
         cameraId:
             cameraId ?? ref.read(trainingSettingsProvider).value?.cameraId,
       );
@@ -156,9 +161,9 @@ class _FightScreenState extends ConsumerState<FightScreen>
       e is PoseSourceException ? e.message : 'Die Kamera ist abgebrochen.';
 
   Future<void> _switchCamera() async {
-    final cameras = _source.cameras;
+    final cameras = source.cameras;
     if (cameras.length < 2) return;
-    final now = cameras.indexWhere((c) => c.id == _source.cameraId);
+    final now = cameras.indexWhere((c) => c.id == source.cameraId);
     final next = cameras[(now + 1) % cameras.length];
     await _open(cameraId: next.id);
     if (!mounted || _error != null) return;
@@ -172,7 +177,7 @@ class _FightScreenState extends ConsumerState<FightScreen>
     for (final c in [_hurt, _attack, _heroHurt]) {
       c.dispose();
     }
-    unawaited(_source.close());
+    unawaited(source.close());
     unawaited(_audio.stop());
     SystemChrome.setPreferredOrientations([]);
     super.dispose();
@@ -191,6 +196,7 @@ class _FightScreenState extends ConsumerState<FightScreen>
     if (searching && !tracker.visible) {
       _coach.onHint(_hint(frame), frame.ms);
     }
+    if (_session.phase == FightPhase.setup) checkTurn(frame);
     _audio.follow(
       tracker.p,
       active: _session.phase == FightPhase.round && _session.repStartMs != null,
@@ -203,7 +209,7 @@ class _FightScreenState extends ConsumerState<FightScreen>
   }
 
   String _hint(PoseFrame frame) =>
-      sightHint(widget.exercise, _session.tracker.problem, frame.pose);
+      sightHint(exercise, _session.tracker.problem, frame.pose);
 
   void _show(FightEvent event) {
     switch (event) {
@@ -313,7 +319,7 @@ class _FightScreenState extends ConsumerState<FightScreen>
               onClose: () => Navigator.of(context).pop(),
             ),
             (_, _, false) => const FightNotice(text: 'Kamera startet …'),
-            _ => _arena(),
+            _ => turned(_arena()),
           },
         ),
       ),
@@ -321,80 +327,38 @@ class _FightScreenState extends ConsumerState<FightScreen>
   }
 
   Widget _arena() {
-    final setup =
-        _session.phase == FightPhase.setup ||
-        _session.phase == FightPhase.countdown;
-    return Column(
-      children: [
-        Expanded(
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Center(
-                child: AspectRatio(
-                  aspectRatio: _source.aspect,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      _source.buildPreview(),
-                      if (setup)
-                        CustomPaint(
-                          painter: OutlinePainter(
-                            good: _session.tracker.visible,
-                          ),
-                        ),
-                      CustomPaint(
-                        painter: SkeletonPainter(
-                          pose: _frame.pose,
-                          depth: _session.tracker.p,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              AnimatedBuilder(
-                animation: Listenable.merge([_hurt, _attack, _heroHurt]),
-                builder: (context, _) => FightHud(
-                  session: _session,
-                  enemyName: _coach.enemyName,
-                  hint: _hint(_frame),
-                  flash: _flash,
-                  hurt: _hurt.value,
-                  attack: _attack.value,
-                  heroHurt: _heroHurt.value,
-                  onClose: _retreat,
-                  onSwitchCamera: _source.cameras.length > 1
-                      ? _switchCamera
-                      : null,
-                  onSkipRest: () => setState(_session.skipRest),
-                ),
-              ),
-            ],
-          ),
+    final phase = _session.phase;
+    final setup = phase == FightPhase.setup || phase == FightPhase.countdown;
+    return CameraStage(
+      source: source,
+      exercise: exercise,
+      pose: _frame.pose,
+      depth: _session.tracker.p,
+      outline: setup ? _session.tracker.visible : null,
+      overlay: AnimatedBuilder(
+        animation: Listenable.merge([_hurt, _attack, _heroHurt]),
+        builder: (context, _) => FightHud(
+          session: _session,
+          enemyName: _coach.enemyName,
+          hint: _hint(_frame),
+          flash: _flash,
+          hurt: _hurt.value,
+          attack: _attack.value,
+          heroHurt: _heroHurt.value,
+          onClose: _retreat,
+          onTurn: canTurn ? turnPhone : null,
+          onSwitchCamera: source.cameras.length > 1 ? _switchCamera : null,
+          onSkipRest: () => setState(_session.skipRest),
         ),
-        ColoredBox(
-          color: FightColors.panel,
-          child: SafeArea(
-            top: false,
-            child: SizedBox(
-              height: MediaQuery.sizeOf(context).height < 720 ? 130 : 170,
-              width: double.infinity,
-              child: CustomPaint(
-                painter: TrackPainter(
-                  nowMs: _frame.ms,
-                  trace: _trace,
-                  marks: _marks,
-                  repStartMs: _session.repStartMs,
-                  exercise: widget.exercise,
-                  showTarget:
-                      _session.phase == FightPhase.round && !_session.paused,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
+      ),
+      track: TrackPainter(
+        nowMs: _frame.ms,
+        trace: _trace,
+        marks: _marks,
+        repStartMs: _session.repStartMs,
+        exercise: exercise,
+        showTarget: phase == FightPhase.round && !_session.paused,
+      ),
     );
   }
 }

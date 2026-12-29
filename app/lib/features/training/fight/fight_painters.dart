@@ -132,6 +132,45 @@ class OutlinePainter extends CustomPainter {
   bool shouldRepaint(OutlinePainter old) => old.good != good;
 }
 
+/// Aufstellhilfe für Liegestütze: eine Figur in der Stützposition.
+class PlankPainter extends CustomPainter {
+  const PlankPainter({required this.good});
+
+  final bool good;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Die Figur ist rund 1,6 Meter lang und 0,8 Meter hoch.
+    final m = min(size.width / 1.9, size.height / 1.1);
+    Offset p(double x, double y) =>
+        Offset(size.width / 2 + (x + .57) * m, size.height * .88 + y * m);
+    final color = good ? FightColors.moss : FightColors.text;
+    // Eine Ebene, damit sich überlappende Teile nicht aufhellen.
+    canvas.saveLayer(
+      Offset.zero & size,
+      Paint()..color = const Color(0x73000000),
+    );
+    void limb(List<Offset> points, double width) => canvas.drawPath(
+      Path()..addPolygon(points, false),
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth = width * m,
+    );
+    limb([p(-.48, -.36), p(-1.26, -.08), p(-1.28, 0)], .12);
+    limb([p(0, -.5), p(-.48, -.36)], .2);
+    limb([p(.02, -.52), p(-.02, -.26), p(0, 0)], .09);
+    canvas
+      ..drawCircle(p(.24, -.6), .11 * m, Paint()..color = color)
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(PlankPainter old) => old.good != good;
+}
+
 /// Dauer einer idealen Wiederholung in der Zielkurve.
 const targetRepMs = 5000.0;
 

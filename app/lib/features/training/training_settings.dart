@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../core/save_store.dart';
+import 'motion/exercise.dart';
 
 /// Einstufung, bis es den Einstiegstest gibt. [share] ist der Anteil der
 /// Rundenzeit, den jemand in kontrollierter Bewegung schafft.
@@ -17,9 +18,14 @@ enum Intensity {
 }
 
 class TrainingSettings {
-  const TrainingSettings({this.intensity = Intensity.normal, this.cameraId});
+  const TrainingSettings({
+    this.intensity = Intensity.normal,
+    this.exercise = const Squat(),
+    this.cameraId,
+  });
 
   final Intensity intensity;
+  final Exercise exercise;
   final String? cameraId;
 }
 
@@ -32,14 +38,23 @@ class TrainingSettingsController extends AsyncNotifier<TrainingSettings> {
     return TrainingSettings(
       intensity:
           Intensity.values.asNameMap()[data['intensity']] ?? Intensity.normal,
+      exercise: exercises.firstWhere(
+        (e) => e.id == data['exercise'],
+        orElse: () => const Squat(),
+      ),
       cameraId: data['camera'] as String?,
     );
   }
 
-  Future<void> save({Intensity? intensity, String? cameraId}) async {
+  Future<void> save({
+    Intensity? intensity,
+    Exercise? exercise,
+    String? cameraId,
+  }) async {
     final old = await future;
     final next = TrainingSettings(
       intensity: intensity ?? old.intensity,
+      exercise: exercise ?? old.exercise,
       cameraId: cameraId ?? old.cameraId,
     );
     state = AsyncData(next);
@@ -49,7 +64,11 @@ class TrainingSettingsController extends AsyncNotifier<TrainingSettings> {
           _area,
           SaveDocument(
             version: 1,
-            data: {'intensity': next.intensity.name, 'camera': next.cameraId},
+            data: {
+              'intensity': next.intensity.name,
+              'exercise': next.exercise.id,
+              'camera': next.cameraId,
+            },
           ),
         );
   }
