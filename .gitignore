@@ -1,0 +1,24 @@
+# System und Editoren
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+*.swp
+
+# Dart und Flutter
+.dart_tool/
+build/
+.flutter-plugins-dependencies
+coverage/
+
+# Schlüssel und Zertifikate gehören nie ins Repository (es ist öffentlich)
+*.p8
+*.p12
+*.cer
+*.mobileprovision
+*.jks
+*.keystore
+key.properties
+.env
+.env.*

@@ -1,0 +1,9 @@
+# FitRPG
+
+Ein Fitness-Rollenspiel fürs Handy: Schritte bringen dich auf der Karte voran, Eigengewichtsübungen gewinnen die Kämpfe. Alle Daten bleiben auf dem Gerät.
+
+| Ordner | Inhalt |
+| --- | --- |
+| `app/` | Die Flutter-App: Schrittzähler, Spielstand, Startseite |
+| `prototype/` | Kamera-Prototyp: Skelett, Wiederholungen, Bewertung |
+| `content/` | Spielwelt: Orte, Gegner, Ausrüstung, Balancing |
