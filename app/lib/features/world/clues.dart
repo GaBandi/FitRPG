@@ -16,7 +16,7 @@ class CluePanel extends StatelessWidget {
     if (journey.bossBeaten) return const SizedBox.shrink();
     final found = journey.clues.length, all = journey.allClues.length;
     return ComicPanel(
-      color: const Color(0xFFFFE0D6),
+      color: ComicColors.blood,
       padding: const EdgeInsets.all(12),
       onTap: () => unawaited(_show(context)),
       child: Row(

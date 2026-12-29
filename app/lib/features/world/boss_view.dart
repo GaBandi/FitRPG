@@ -61,7 +61,7 @@ class BossBriefing extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: ComicPanel(
-              color: i < weakened ? const Color(0xFFD9F5DC) : ComicColors.card,
+              color: i < weakened ? ComicColors.moss : ComicColors.card,
               padding: const EdgeInsets.all(12),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
