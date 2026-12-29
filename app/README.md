@@ -55,7 +55,7 @@ final document = await ref.read(stepLedgerProvider).claim('world', (current, ste
 
 Alle Spielregeln für Reise, Beute, Level und Einstufung stehen ohne Oberfläche in `content/lib/src/journey.dart`. `WorldController` lädt den Stand, ruft dort eine Methode auf und speichert ihn, immer eins nach dem anderen. `adventure_fight.dart` übergibt dem Kampf über `FightSetup` Einstufung, Ausrüstung und Level und verbucht das Ergebnis.
 
-Eine weitere Übung kommt in `gameExercises` in `world_controller.dart`. Danach fragt die App den Test für sie nach, bietet sie vor jedem Kampf an und lässt Ausrüstung dafür als Beute zu.
+Jede Übung aus `exercises` gehört automatisch zum Abenteuer: Die App fragt den Test für sie nach, bietet sie vor jedem Kampf an und lässt Ausrüstung dafür als Beute zu.
 
 ## Der Kampf
 
@@ -66,12 +66,12 @@ Eine weitere Übung kommt in `gameExercises` in `world_controller.dart`. Danach 
 | `fight/` (Rest) | Bildschirm, Skelett, Zielkurve, Gegner |
 | `fight/camera_stage.dart` | Kamerabild mit Skelett, hochkant und quer, für Kampf und Einstiegstest |
 | `camera/` | Kamera und MediaPipe hinter `PoseSource` |
-
-Eine neue Übung ist eine Unterklasse von `Exercise` in der Liste `exercises`. Liegestütze laufen quer: Die App bleibt für das System hochkant und dreht Bild und Anzeige selbst, deshalb klappt es auch mit gesperrter Bildschirmdrehung. Liegt das Handy andersherum, merkt sie das an den gestreckten Armen. Die Variante „An der Wand“ ist in `content/` ausgeblendet (`"camera": false`), weil die Messung dafür nicht passt.
 | `audio/` | Führungston, Klänge und Ansagen. `FightCoach` legt fest, was wann zu hören ist |
 
 - Die Zeit im Kampf kommt nur aus den Kamerabildern. Fehlt die Sicht länger als 0,7 Sekunden, stehen Uhr und Gegner still, und die angefangene Wiederholung wird weder gewertet noch bestraft.
-- Eine weitere Übung braucht eine Unterklasse von `Exercise`, die `TrainingScreen` an `FightScreen` übergibt.
+- Eine weitere Übung ist eine Unterklasse von `Exercise` in der Liste `exercises`.
+- Liegestütze laufen quer. Die App bleibt für das System hochkant und dreht Bild und Anzeige selbst, deshalb klappt es auch mit gesperrter Bildschirmdrehung. Liegt das Handy andersherum, merkt sie das an den gestreckten Armen.
+- „An der Wand“ ist in `content/data/exercises.json` mit `"camera": false` ausgeblendet, weil die Messung dafür nicht passt.
 - Ohne `FightSetup` ist der Kampf ein freies Training: „Locker“, „Normal“ und „Fordernd“ ersetzen die Einstufung, Beute gibt es nicht.
 - `AppDelegate.swift` übernimmt Ansagen, Ton im Lautlos-Modus und das Wachhalten des Bildschirms.
 
