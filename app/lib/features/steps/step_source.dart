@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:step_history/step_history.dart';
 
@@ -16,11 +18,26 @@ abstract interface class StepSource {
   /// Wirft bei jedem Fehler, statt 0 zu melden.
   Future<List<int>> steps(List<DateTime> boundaries);
 
+  /// Meldet sich, sobald neue Schritte da sind. Der Inhalt kommt aus [steps].
+  Stream<void> get changes;
+
   Future<void> openSettings();
 }
 
 /// Verlauf des Betriebssystems, auf dem iPhone aus Core Motion.
-class PlatformStepSource implements StepSource {
+class PlatformStepSource implements StepSource, StepHistoryEvents {
+  PlatformStepSource() {
+    StepHistoryEvents.setUp(this);
+  }
+
+  final _changes = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get changes => _changes.stream;
+
+  @override
+  void onStepsChanged() => _changes.add(null);
+
   final _api = StepHistoryApi();
 
   /// Core Motion hebt sieben Tage auf.

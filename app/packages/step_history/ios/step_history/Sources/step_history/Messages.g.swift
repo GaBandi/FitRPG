@@ -55,6 +55,10 @@ private func wrapError(_ error: Any) -> [Any?] {
   ]
 }
 
+private func createConnectionError(withChannelName channelName: String) -> PigeonError {
+  return PigeonError(code: "channel-error", message: "Unable to establish connection on channel: '\(channelName)'.", details: "")
+}
+
 enum MessagesPigeonInternal {
   static func isNullish(_ value: Any?) -> Bool {
     guard let innerValue = value else {
@@ -133,7 +137,8 @@ protocol StepHistoryApi {
   ///
   /// Zeiten sind Millisekunden seit 1970 (UTC). Schlägt ein Abschnitt fehl,
   /// schlägt der ganze Aufruf fehl, damit ein Fehler nie wie "0 Schritte"
-  /// aussieht.
+  /// aussieht. Der erste erfolgreiche Aufruf startet die Live-Meldungen von
+  /// [StepHistoryEvents].
   func steps(boundaries: [Int64]) async throws -> [Int64]
   /// Öffnet die Einstellungen dieser App.
   func openSettings() throws
@@ -162,7 +167,8 @@ class StepHistoryApiSetup {
     ///
     /// Zeiten sind Millisekunden seit 1970 (UTC). Schlägt ein Abschnitt fehl,
     /// schlägt der ganze Aufruf fehl, damit ein Fehler nie wie "0 Schritte"
-    /// aussieht.
+    /// aussieht. Der erste erfolgreiche Aufruf startet die Live-Meldungen von
+    /// [StepHistoryEvents].
     let stepsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.step_history.StepHistoryApi.steps\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       stepsChannel.setMessageHandler { message, reply in
@@ -193,6 +199,44 @@ class StepHistoryApiSetup {
       }
     } else {
       openSettingsChannel.setMessageHandler(nil)
+    }
+  }
+}
+
+/// Generated protocol from Pigeon that represents Flutter messages that can be called from Swift.
+protocol StepHistoryEventsProtocol {
+  /// Es sind neue Schritte da. Kommt nur, solange die App im Vordergrund ist.
+  @MainActor func onStepsChanged() async throws
+}
+class StepHistoryEvents: StepHistoryEventsProtocol {
+  private let binaryMessenger: FlutterBinaryMessenger
+  private let messageChannelSuffix: String
+  init(binaryMessenger: FlutterBinaryMessenger, messageChannelSuffix: String = "") {
+    self.binaryMessenger = binaryMessenger
+    self.messageChannelSuffix = messageChannelSuffix.count > 0 ? ".\(messageChannelSuffix)" : ""
+  }
+  var codec: MessagesPigeonCodec {
+    return MessagesPigeonCodec.shared
+  }
+  /// Es sind neue Schritte da. Kommt nur, solange die App im Vordergrund ist.
+  @MainActor func onStepsChanged() async throws {
+    return try await withCheckedThrowingContinuation { continuation in
+      let channelName: String = "dev.flutter.pigeon.step_history.StepHistoryEvents.onStepsChanged\(messageChannelSuffix)"
+      let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
+      channel.sendMessage(nil) { response in
+        guard let listResponse = response as? [Any?] else {
+          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+          return
+        }
+        if listResponse.count > 1 {
+          let code: String = listResponse[0] as! String
+          let message: String? = nilOrValue(listResponse[1])
+          let details: String? = nilOrValue(listResponse[2])
+          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
+        } else {
+          continuation.resume()
+        }
+      }
     }
   }
 }

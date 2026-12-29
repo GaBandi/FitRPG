@@ -35,6 +35,8 @@ Der Workflow `.github/workflows/app.yml` macht dasselbe bei jedem Pull Request u
 ## So bleiben die Schritte richtig
 
 - iOS zählt selbst mit, auch bei geschlossener App. Die App fragt beim Öffnen, beim Zurückkehren und alle 30 Sekunden nach.
+- Solange die App offen ist, meldet Core Motion neue Schritte zusätzlich live. Für die laufende Stunde gilt der höhere Wert aus Verlauf und Live-Zählung.
+- Antwortet iOS nicht innerhalb von 20 Sekunden, gilt der Abgleich als gescheitert. Die Startseite zeigt den Grund und den letzten gelungenen Abgleich.
 - Jede Stunde hat genau eine Zeile in `step_hours`. Jeder Abgleich liest mindestens die letzten 24 Stunden erneut und behält den höheren Wert. Mehrfaches Abgleichen zählt deshalb nie doppelt.
 - Schlägt eine Abfrage fehl, wird nichts gespeichert, und der nächste Abgleich holt den Zeitraum nach.
 - iOS hebt Schritte nur [sieben Tage](https://developer.apple.com/documentation/coremotion/cmpedometer/querypedometerdata(from:to:withhandler:)) auf. War die App länger zu, nennt die Startseite die Lücke.

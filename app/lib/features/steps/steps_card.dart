@@ -17,7 +17,17 @@ class StepsCard extends ConsumerWidget {
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: switch (steps) {
-          AsyncValue(:final value?) => _Content(value),
+          AsyncValue(:final value?, :final hasError) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _Content(value),
+              // Sonst bliebe der alte Stand ohne jeden Hinweis stehen.
+              if (hasError) ...[
+                const SizedBox(height: 12),
+                const Text('Diese Zahlen sind nicht aktuell.'),
+              ],
+            ],
+          ),
           AsyncError() => const Text(
             'Der Spielstand lässt sich gerade nicht lesen. '
             'Zieh die Seite nach unten, um es erneut zu versuchen.',
@@ -79,12 +89,17 @@ class _Content extends ConsumerWidget {
           const Text('Schritte'),
           const SizedBox(height: 20),
           _Week(state.week),
+          if (state.syncedAt case final time?) ...[
+            const SizedBox(height: 12),
+            Text('Zuletzt abgeglichen um ${_clock(time)} Uhr'),
+          ],
           if (state.syncFailed) ...[
             const SizedBox(height: 12),
             const Text(
               'Der Abgleich hat gerade nicht geklappt. '
               'Deine Schritte sind sicher und werden nachgeholt.',
             ),
+            if (state.failure case final reason?) Text('Grund: $reason'),
           ],
           if (state.gap case final gap?) ...[
             const SizedBox(height: 12),
@@ -101,6 +116,9 @@ class _Content extends ConsumerWidget {
       },
     );
   }
+
+  static String _clock(DateTime time) =>
+      '${time.hour}:${time.minute.toString().padLeft(2, '0')}';
 
   static String _date(DateTime time) => '${time.day}.${time.month}.';
 }

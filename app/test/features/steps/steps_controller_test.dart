@@ -61,4 +61,24 @@ void main() {
     expect(state.syncFailed, isTrue);
     expect(state.today, 42);
   });
+
+  test('neue Schritte erscheinen, ohne dass jemand die Seite lädt', () async {
+    await start();
+    source
+      ..walk(DateTime.now(), 8)
+      ..live.add(null);
+    for (var i = 0; i < 200; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      if (container.read(stepsProvider).requireValue.today == 50) break;
+    }
+    final state = container.read(stepsProvider).requireValue;
+    expect(state.today, 50);
+    expect(state.syncedAt, isNotNull);
+  });
+
+  test('nennt den Grund, wenn ein Abgleich scheitert', () async {
+    source.failure = Exception('Sensor weg');
+    final state = await start();
+    expect(state.failure, contains('Sensor weg'));
+  });
 }

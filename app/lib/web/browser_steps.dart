@@ -35,6 +35,9 @@ class BrowserSteps implements StepLedger, StepSource {
   Future<StepAccess> access() async => StepAccess.granted;
 
   @override
+  Stream<void> get changes => const Stream.empty();
+
+  @override
   Future<void> openSettings() async {}
 
   @override
