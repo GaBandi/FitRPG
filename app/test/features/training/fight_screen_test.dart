@@ -103,7 +103,7 @@ void main() {
       source.show(squatPose(squatBend(i / 30, 5)));
     }
     expect(audio.tone, isNull, reason: 'kein Dauerton beim Üben');
-    expect(audio.tones, ToneSet.drum);
+    expect(audio.tones, ToneSet.bowl);
     await stand(tester, 1);
 
     await squat(tester, 5);
