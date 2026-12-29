@@ -100,6 +100,15 @@ void main() {
     }
   }
 
+  /// Sucht im obersten Bildschirm von oben nach unten.
+  Future<void> see(WidgetTester tester, Finder finder) async {
+    final list = find.byType(Scrollable).last;
+    tester.state<ScrollableState>(list).position.jumpTo(0);
+    await settle(tester);
+    await tester.scrollUntilVisible(finder, 150, scrollable: list);
+    expect(finder, findsOneWidget);
+  }
+
   testWidgets('von den Schritten über den Test bis zur Beute', (tester) async {
     source.walk(DateTime(2026, 6, 10, 9), 1600);
     await open(tester);
@@ -257,7 +266,7 @@ void main() {
     await saveWithFriends(tester);
     await open(tester);
     await tap(tester, find.text('1 von 7 Monstern eingezogen'));
-    expect(find.text('Freundschaft 4 von 5'), findsOneWidget);
+    await see(tester, find.text('Freundschaft 4 von 5'));
     await tap(tester, find.text('Mitnehmen'));
     expect(find.text('Bleibt im Gym'), findsOneWidget);
     await tester.tap(find.text('Held'));
@@ -465,10 +474,7 @@ void main() {
       await open(tester, scale: scale, testTools: true);
       await tap(tester, find.text('Dein Feuer'));
       await tap(tester, find.text('3 Tage'));
-      expect(
-        find.text('2 von 3 aktiven Tagen', skipOffstage: false),
-        findsWidgets,
-      );
+      await see(tester, find.text('2 von 3 aktiven Tagen'));
       await tap(tester, find.text('4 Tage'));
       expect(find.textContaining('Ab Montag gelten 4 Tage'), findsOneWidget);
       await tap(tester, find.text('Pause machen'));
@@ -476,15 +482,17 @@ void main() {
       // Nach der Pause genügen zwei Tage, und die sind schon da.
       await tester.pageBack();
       await settle(tester);
-      expect(find.text('1 Woche Streak'), findsOneWidget);
-      expect(find.text('Woche geschafft!'), findsOneWidget);
+      await see(tester, find.text('1 Woche Streak'));
+      await see(tester, find.text('Woche geschafft!'));
+      await toTop(tester);
       await tap(tester, find.text('Wochentruhe'));
       await tap(tester, find.text('Einpacken'));
       expect(find.text('Wochentruhe'), findsNothing);
       await tap(tester, find.text('Eine Woche verpassen'));
       await tap(tester, find.text('Eine Woche verpassen'));
-      await toTop(tester);
-      expect(find.textContaining('ausgegangen'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await settle(tester);
+      await see(tester, find.textContaining('ausgegangen'));
     });
   }
 
@@ -497,6 +505,7 @@ void main() {
     await tap(tester, find.text('2 Tage'));
     await tester.pageBack();
     await settle(tester);
+    await toTop(tester);
     await tap(tester, find.text('Moosling'));
     await tap(tester, find.text('Kampf starten'));
     await camera.stand(tester, 5);
