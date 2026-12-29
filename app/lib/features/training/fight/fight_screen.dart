@@ -104,11 +104,14 @@ class _FightScreenState extends ConsumerState<FightScreen>
 
   /// Wucht des letzten Treffers.
   double _power = 0;
+
+  /// Der letzte Angriff wurde abgewehrt.
+  bool _blocked = false;
   Timer? _flashTimer;
 
   late final _hurt = _pulse(700),
       _mock = _pulse(900),
-      _attack = _pulse(600),
+      _attack = _pulse(900),
       _heroHurt = _pulse(500);
 
   AnimationController _pulse(int ms) => AnimationController(
@@ -133,14 +136,16 @@ class _FightScreenState extends ConsumerState<FightScreen>
     );
     unawaited(startCoach(ref, _audio));
     unawaited(_open());
-    unawaited(_loadHitPicture());
+    unawaited(_loadActionImages());
   }
 
-  /// Das Trefferbild gleich laden, sonst fehlt es beim ersten Treffer.
-  Future<void> _loadHitPicture() async {
+  /// Eigene Bilder für Angriff und Treffer gleich laden, sonst fehlen sie beim
+  /// ersten Mal.
+  Future<void> _loadActionImages() async {
     final images = await ref.read(enemyImagesProvider.future);
-    final path = images['${widget.enemy.id}_treffer'];
-    if (path != null && mounted) await precacheImage(AssetImage(path), context);
+    for (final path in actionImages(images, widget.enemy.id)) {
+      if (mounted) unawaited(precacheImage(AssetImage(path), context));
+    }
   }
 
   FightSession _newSession() {
@@ -289,6 +294,7 @@ class _FightScreenState extends ConsumerState<FightScreen>
           const FightFlash('Zu flach', null, 'Geh tiefer', FightColors.muted),
         );
       case EnemyAttacked(:final damage, :final blocked):
+        _blocked = blocked;
         _attack.reverse(from: 1);
         if (!blocked) _heroHurt.reverse(from: 1);
         if (_flash == null || !blocked) {
@@ -407,6 +413,7 @@ class _FightScreenState extends ConsumerState<FightScreen>
           cheer: widget.setup?.cheer,
           hurt: _hurt.value,
           attack: _attack.value,
+          blocked: _blocked,
           power: _power,
           mock: _mock.value,
           time: _frame.ms / 1000,
