@@ -315,6 +315,111 @@ class TrackPainter extends CustomPainter {
   bool shouldRepaint(TrackPainter old) => true;
 }
 
+/// Dieselben Angaben wie [TrackPainter] als große Säule für das Querformat, die
+/// man auch vom Boden aus erkennt: oben die Startposition, unten volle Tiefe.
+/// Der Ball bist du, der Ring gibt das Tempo vor.
+class DepthGaugePainter extends CustomPainter {
+  const DepthGaugePainter(this.track);
+
+  final TrackPainter track;
+
+  /// Was gerade zu tun ist, null ohne laufende Runde.
+  static String? command(TrackPainter track) {
+    if (!track.showTarget) return null;
+    final start = track.repStartMs;
+    if (start == null) return 'Runter';
+    // Hoch geht es nach voller Tiefe, beim Umkehren und nach der halben Zeit.
+    final deepest = track.trace
+        .where((p) => p.ms >= start)
+        .fold(0.0, (most, p) => max(most, p.depth ?? 0));
+    final up =
+        deepest >= 1 ||
+        track.nowMs - start > targetRepMs / 2 ||
+        (track.trace.lastOrNull?.depth ?? deepest) < deepest - .15;
+    return up ? 'Hoch!' : 'Runter';
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.clipRect(Offset.zero & size);
+    final word = command(track);
+    final depth = track.trace.lastOrNull?.depth;
+    final full = (depth ?? 0) >= 1;
+    final ball = size.width * .13, middle = size.width / 2;
+    final top = 62 + ball, bottom = size.height - ball - 12;
+    double y(double depth) => top + depth.clamp(-.08, 1.08) * (bottom - top);
+
+    if (word != null) {
+      final up = word == 'Hoch!';
+      TrackPainter._label(
+        canvas,
+        word,
+        Offset(middle, 4),
+        TextStyle(
+          color: up ? FightColors.gold : FightColors.text,
+          fontSize: size.width * .2,
+          height: 1.1,
+          fontWeight: FontWeight.w900,
+        ),
+        centered: true,
+      );
+    }
+    // Trefferzone bis zum unteren Rand, damit das Ziel groß genug ist.
+    canvas
+      ..drawRect(
+        Rect.fromLTRB(0, y(track.exercise.minDepth), size.width, size.height),
+        Paint()..color = FightColors.gold.withValues(alpha: full ? .75 : .28),
+      )
+      ..drawRect(
+        Rect.fromLTRB(0, y(1) - 4, size.width, y(1) + 4),
+        Paint()..color = FightColors.gold,
+      );
+    final column = Paint()
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = ball * 1.3;
+    canvas.drawLine(
+      Offset(middle, y(0)),
+      Offset(middle, y(1)),
+      column..color = FightColors.night.withValues(alpha: .7),
+    );
+    if (depth != null) {
+      canvas.drawLine(
+        Offset(middle, y(0)),
+        Offset(middle, y(depth)),
+        column..color = full ? FightColors.gold : FightColors.ember,
+      );
+    }
+    if (track.showTarget) {
+      final start = track.repStartMs;
+      final goal = start == null ? 0.0 : targetDepth(track.nowMs - start);
+      canvas.drawCircle(
+        Offset(middle, y(goal)),
+        ball * 1.45,
+        Paint()
+          ..color = FightColors.text
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = ball * .28,
+      );
+    }
+    if (depth != null) {
+      canvas
+        ..drawCircle(
+          Offset(middle, y(depth)),
+          ball * 1.08,
+          Paint()..color = FightColors.night,
+        )
+        ..drawCircle(
+          Offset(middle, y(depth)),
+          ball * .95,
+          Paint()..color = FightColors.text,
+        );
+    }
+  }
+
+  @override
+  bool shouldRepaint(DepthGaugePainter old) => true;
+}
+
 /// Der Moosling: ein beleidigter Mooshügel mit Augen.
 ///
 /// [hurt] und [attack] laufen nach einem Ereignis von 1 auf 0 zurück.
