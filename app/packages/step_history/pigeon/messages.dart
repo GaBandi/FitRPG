@@ -29,10 +29,17 @@ abstract class StepHistoryApi {
   ///
   /// Zeiten sind Millisekunden seit 1970 (UTC). Schlägt ein Abschnitt fehl,
   /// schlägt der ganze Aufruf fehl, damit ein Fehler nie wie "0 Schritte"
-  /// aussieht.
+  /// aussieht. Der erste erfolgreiche Aufruf startet die Live-Meldungen von
+  /// [StepHistoryEvents].
   @async
   List<int> steps(List<int> boundaries);
 
   /// Öffnet die Einstellungen dieser App.
   void openSettings();
+}
+
+@FlutterApi()
+abstract class StepHistoryEvents {
+  /// Es sind neue Schritte da. Kommt nur, solange die App im Vordergrund ist.
+  void onStepsChanged();
 }

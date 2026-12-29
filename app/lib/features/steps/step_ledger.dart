@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:sqflite/sqflite.dart';
@@ -34,8 +35,12 @@ typedef StepGap = ({DateTime from, DateTime to});
 /// doppelt, egal wie oft abgeglichen wird, und nachgereichte Schritte kommen
 /// trotzdem an.
 class StepLedger {
-  StepLedger(this._db, this._source, {DateTime Function()? now})
-    : _now = now ?? DateTime.now;
+  StepLedger(
+    this._db,
+    this._source, {
+    DateTime Function()? now,
+    this._patience = const Duration(seconds: 20),
+  }) : _now = now ?? DateTime.now;
 
   static const _hour = Duration(hours: 1);
 
@@ -46,6 +51,10 @@ class StepLedger {
   final Database _db;
   final StepSource _source;
   final DateTime Function() _now;
+
+  /// Hält iOS die App mitten in einer Abfrage an, kommt manchmal nie eine
+  /// Antwort. Ohne Frist würde dann jeder weitere Abgleich mitwarten.
+  final Duration _patience;
 
   Future<StepGap?>? _running;
 
@@ -84,7 +93,7 @@ class StepLedger {
     ];
     final counts = starts.isEmpty
         ? const <int>[]
-        : await _source.steps([...starts, now]);
+        : await _source.steps([...starts, now]).timeout(_patience);
     if (counts.length != starts.length) {
       throw StateError('${starts.length} Stunden erwartet: ${counts.length}');
     }

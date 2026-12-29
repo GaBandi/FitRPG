@@ -34,6 +34,20 @@ Object? _extractReplyValueOrThrow(
   return replyList.firstOrNull;
 }
 
+List<Object?> wrapResponse({
+  Object? result,
+  PlatformException? error,
+  bool empty = false,
+}) {
+  if (empty) {
+    return <Object?>[];
+  }
+  if (error == null) {
+    return <Object?>[result];
+  }
+  return <Object?>[error.code, error.message, error.details];
+}
+
 enum StepAccess {
   /// Das Gerät oder die Plattform liefert keinen Schrittverlauf.
   unavailable,
@@ -112,7 +126,8 @@ class StepHistoryApi {
   ///
   /// Zeiten sind Millisekunden seit 1970 (UTC). Schlägt ein Abschnitt fehl,
   /// schlägt der ganze Aufruf fehl, damit ein Fehler nie wie "0 Schritte"
-  /// aussieht.
+  /// aussieht. Der erste erfolgreiche Aufruf startet die Live-Meldungen von
+  /// [StepHistoryEvents].
   Future<List<int>> steps(List<int> boundaries) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.step_history.StepHistoryApi.steps$pigeonVar_messageChannelSuffix';
@@ -149,5 +164,45 @@ class StepHistoryApi {
       pigeonVar_channelName,
       isNullValid: true,
     );
+  }
+}
+
+abstract class StepHistoryEvents {
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  /// Es sind neue Schritte da. Kommt nur, solange die App im Vordergrund ist.
+  void onStepsChanged();
+
+  static void setUp(
+    StepHistoryEvents? api, {
+    BinaryMessenger? binaryMessenger,
+    String messageChannelSuffix = '',
+  }) {
+    messageChannelSuffix = messageChannelSuffix.isNotEmpty
+        ? '.$messageChannelSuffix'
+        : '';
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+        'dev.flutter.pigeon.step_history.StepHistoryEvents.onStepsChanged$messageChannelSuffix',
+        pigeonChannelCodec,
+        binaryMessenger: binaryMessenger,
+      );
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          try {
+            api.onStepsChanged();
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          } catch (e) {
+            return wrapResponse(
+              error: PlatformException(code: 'error', message: e.toString()),
+            );
+          }
+        });
+      }
+    }
   }
 }

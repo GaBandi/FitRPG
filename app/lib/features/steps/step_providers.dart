@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
@@ -16,7 +19,9 @@ class StepsState {
     required this.access,
     required this.week,
     this.gap,
+    this.syncedAt,
     this.syncFailed = false,
+    this.failure,
   });
 
   final StepAccess access;
@@ -27,8 +32,14 @@ class StepsState {
   /// Verlorener Zeitraum, bis die Person den Hinweis schließt.
   final StepGap? gap;
 
+  /// Letzter gelungener Abgleich seit dem Start der App.
+  final DateTime? syncedAt;
+
   /// Der letzte Abgleich schlug fehl. Die Schritte sind nicht verloren.
   final bool syncFailed;
+
+  /// Technischer Grund dafür, damit er sich melden lässt.
+  final String? failure;
 
   int get today => week.last.steps;
 }
@@ -38,10 +49,26 @@ final stepsProvider = AsyncNotifierProvider<StepsController, StepsState>(
 );
 
 class StepsController extends AsyncNotifier<StepsState> {
+  /// Beim Gehen kommen alle paar Sekunden Meldungen. So oft muss niemand
+  /// einen ganzen Tag abgleichen, den Rest holt der regelmäßige Abgleich.
+  static const _pause = Duration(seconds: 5);
+
   StepGap? _gap;
+  DateTime? _syncedAt;
 
   @override
-  Future<StepsState> build() => _load();
+  Future<StepsState> build() {
+    final sinceRefresh = Stopwatch();
+    final changes = ref.read(stepSourceProvider).changes.listen((_) {
+      if (sinceRefresh.isRunning && sinceRefresh.elapsed < _pause) return;
+      sinceRefresh
+        ..reset()
+        ..start();
+      unawaited(refresh());
+    });
+    ref.onDispose(changes.cancel);
+    return _load();
+  }
 
   /// Gleicht ab, sofern die Erlaubnis schon erteilt ist.
   Future<void> refresh() => _update(ask: false);
@@ -57,7 +84,9 @@ class StepsController extends AsyncNotifier<StepsState> {
       StepsState(
         access: current.access,
         week: current.week,
+        syncedAt: current.syncedAt,
         syncFailed: current.syncFailed,
+        failure: current.failure,
       ),
     );
   }
@@ -73,12 +102,19 @@ class StepsController extends AsyncNotifier<StepsState> {
 
     var access = await source.access();
     var failed = false;
+    String? failure;
     if (access == StepAccess.granted ||
         (ask && access == StepAccess.notDetermined)) {
       try {
         _gap = await ledger.sync() ?? _gap;
-      } on Exception {
+        _syncedAt = DateTime.now();
+      } catch (error) {
         failed = true;
+        failure = switch (error) {
+          TimeoutException() => 'Das iPhone hat nicht geantwortet.',
+          PlatformException(:final code, :final message) => '$code: $message',
+          _ => '$error',
+        };
       }
       access = await source.access();
       // Ein abgelehnter Dialog ist kein technischer Fehler.
@@ -88,7 +124,9 @@ class StepsController extends AsyncNotifier<StepsState> {
       access: access,
       week: await ledger.recentDays(7),
       gap: _gap,
+      syncedAt: _syncedAt,
       syncFailed: failed,
+      failure: failure,
     );
   }
 }
