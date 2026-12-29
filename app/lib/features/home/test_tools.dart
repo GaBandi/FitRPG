@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/comic.dart';
 import '../hero/shop_screen.dart';
+import '../raid/raid_screen.dart';
 import '../steps/steps_card.dart';
 import '../world/boss_test_screen.dart';
 import '../world/world_controller.dart';
@@ -68,6 +69,11 @@ class TestTools extends ConsumerWidget {
               Icons.castle,
               'Bosskampf testen',
               () => open(const BossTestScreen()),
+            ),
+            (
+              Icons.groups,
+              'Raid mit Freunden testen',
+              () => open(const RaidScreen()),
             ),
             (
               Icons.restart_alt,

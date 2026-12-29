@@ -245,7 +245,9 @@ class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
     bool hero,
     bool eased,
   ) async {
-    if (journey.safetyHold && !await _confirmSafety(journey)) return;
+    if (journey.safetyHold && !await confirmSafety(context, ref, journey)) {
+      return;
+    }
     if (!mounted) return;
     final controller = ref.read(worldProvider.notifier);
     final navigator = Navigator.of(context);
@@ -300,27 +302,32 @@ class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
     );
     if (won && mounted) navigator.pop();
   }
+}
 
-  Future<bool> _confirmSafety(Journey journey) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Erst abklären'),
-        content: Text(journey.content.label('fitnessTest', 'safety_advice')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Später'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Ist abgeklärt'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return false;
-    await ref.read(worldProvider.notifier).clearSafetyHold();
-    return true;
-  }
+/// Nach einem Ja bei den Sicherheitsfragen einmal nachfragen.
+Future<bool> confirmSafety(
+  BuildContext context,
+  WidgetRef ref,
+  Journey journey,
+) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Erst abklären'),
+      content: Text(journey.content.label('fitnessTest', 'safety_advice')),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Später'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Ist abgeklärt'),
+        ),
+      ],
+    ),
+  );
+  if (ok != true) return false;
+  await ref.read(worldProvider.notifier).clearSafetyHold();
+  return true;
 }

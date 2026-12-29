@@ -26,6 +26,7 @@ final _borrowed = <String, (String, ColorFilter)>{
   'dornwolf': ('muskelkater', _tint(.12, .8, .95, 1.25)),
   'knochenwaechter': ('plankenstein', _tint(.1, 1.5, 1.4, 1.15)),
   'steintroll': ('beinhard', _tint(.12, 1.05, 1.02, .95)),
+  'massemammut': ('beinhard', _tint(.25, .8, 1.05, 1.35)),
   'hohlkoenig': ('beinhard', _tint(.2, .85, .45, 1.3)),
 };
 

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:fitness_world/fitness_world.dart';
 
+import '../../raid/raid_link.dart';
 import '../motion/exercise.dart';
 import '../motion/pose.dart';
 import '../motion/rep_tracker.dart';
@@ -111,8 +112,11 @@ class SightBack extends FightEvent {
 }
 
 class FightEnded extends FightEvent {
-  const FightEnded({required this.won});
+  const FightEnded({required this.won, this.timeUp = false});
   final bool won;
+
+  /// Ein Raid ist abgelaufen, niemand hat sich zurückgezogen.
+  final bool timeUp;
 }
 
 /// Führt einen Kampf vom Aufstellen bis zum Ergebnis.
@@ -132,6 +136,7 @@ class FightSession {
     double? enemyLife,
     bool heroMode = false,
     bool eased = false,
+    this.raid,
   }) : _first = exercise,
        tracker = RepTracker(exercise),
        fight = Fight(
@@ -154,7 +159,7 @@ class FightSession {
 
   /// So lange muss der Körper vor dem Start ruhig im Bild sein.
   static const _steadySec = 1.0;
-  static const _countdownSec = 3.0;
+  static const _countdownSec = 3.0, _raidCountdownSec = 5.0;
   static const _warnSec = 10;
 
   /// Wie lange eine angefangene Wiederholung die Runde überziehen darf.
@@ -171,6 +176,10 @@ class FightSession {
   /// Runde gegen eine Wachablösung.
   final ({Exercise exercise, double share})? switchTo;
   RepTracker tracker;
+
+  /// Gemeinsamer Kampf: Uhr, Leben und Ausgang kommen vom Server, der Kampf
+  /// wartet deshalb auf niemanden.
+  final RaidLink? raid;
   final Fight fight;
   late final double enemyStartLife;
 
@@ -264,7 +273,12 @@ class FightSession {
   static String _sec(double v) => WorldContent.decimal(v);
 
   int get roundNumber => min(fight.round + 1, enemy.rounds.length);
-  bool get won => fight.state == FightState.won;
+  bool get won => raid == null
+      ? fight.state == FightState.won
+      : raid!.state?.phase == RaidPhase.won;
+
+  /// Die letzte Raidrunde ist um, gleich kommt das Ergebnis.
+  bool counting = false;
 
   /// Schaden durch Abwehr, den manche Sets austeilen.
   double _reflected = 0;
@@ -277,6 +291,12 @@ class FightSession {
         : ((frame.ms - _lastMs!) / 1000).clamp(0.0, _maxStepSec);
     _lastMs = frame.ms;
     final tracked = tracker.update(frame);
+    if (raid case final raid?) {
+      if (phase != FightPhase.finished) {
+        _followRaid(raid, dt, tracked, events);
+      }
+      return events;
+    }
 
     switch (phase) {
       case FightPhase.setup:
@@ -301,6 +321,93 @@ class FightSession {
         break;
     }
     return events;
+  }
+
+  /// Folgt der gemeinsamen Uhr, auch wenn die Kamera gerade niemanden sieht.
+  void _followRaid(
+    RaidLink raid,
+    double dt,
+    List<TrackerEvent> tracked,
+    List<FightEvent> events,
+  ) {
+    // Nur der Server entscheidet über Sieg und Niederlage.
+    fight
+      ..enemyLife = max(1, raid.life)
+      ..life = max(1, fight.life);
+    final clock = raid.clock;
+    if (clock == null || clock < -_raidCountdownSec) {
+      phase = FightPhase.setup;
+      phaseLeft = -(clock ?? 0);
+      return;
+    }
+    if (clock < 0) {
+      if (phase == FightPhase.setup) phaseLeft = _raidCountdownSec + 1;
+      phase = FightPhase.countdown;
+      _tickTo(-clock, events);
+      return;
+    }
+
+    final rounds = enemy.rounds;
+    var index = 0, start = 0.0;
+    double end() => start + rounds[index].sec;
+    while (index < rounds.length - 1 &&
+        clock >= end() + rounds[index].restAfterSec) {
+      start = end() + rounds[index].restAfterSec;
+      index++;
+    }
+    final left = end() - clock, last = index == rounds.length - 1;
+
+    if (phase == FightPhase.round && fight.round == index) {
+      _track(tracked, events);
+      fight.enemyLife = max(1, fight.enemyLife);
+      _attacks(fight.roundSecondsLeft - max(0, left), events);
+      fight.life = max(1, fight.life);
+      if (left > 0) {
+        if (!_warned && left <= _warnSec) {
+          _warned = true;
+          events.add(const RoundAlmostOver(_warnSec));
+        }
+        return;
+      }
+      _overtime += dt;
+      if (tracker.state == TrackerState.moving && _overtime < _overtimeSec) {
+        return;
+      }
+      phase = FightPhase.rest;
+      phaseLeft = _raidCountdownSec + 1;
+      if (last) {
+        counting = true;
+      } else {
+        events.add(RoundEnded(rounds[index].restAfterSec));
+      }
+    }
+
+    // Wer später kommt oder weg war, steigt in der laufenden Runde ein.
+    final target = left > 0 || last ? index : index + 1;
+    while (fight.round < target) {
+      fight.endRound();
+    }
+    if (left > 0) {
+      _startRound(events);
+    } else {
+      phase = FightPhase.rest;
+      counting = last;
+      if (!last) _tickTo(left + rounds[index].restAfterSec, events);
+    }
+  }
+
+  void _tickTo(double left, List<FightEvent> events) {
+    final before = phaseLeft.ceil();
+    phaseLeft = left;
+    if (left.ceil() < before && left <= _countdownSec) {
+      events.add(CountdownTick(left.ceil()));
+    }
+  }
+
+  /// Der Server hat entschieden.
+  FightEnded finishRaid() {
+    phase = FightPhase.finished;
+    return FightEnded(won: won, timeUp: !won);
   }
 
   /// Verkürzt die Pause auf den Countdown.
@@ -346,52 +453,8 @@ class FightSession {
     List<TrackerEvent> tracked,
     List<FightEvent> events,
   ) {
-    for (final event in tracked) {
-      switch (event) {
-        case TrackerReady():
-          break;
-        case RepStarted(:final ms):
-          repStartMs = ms;
-          _deep = false;
-        case RepCompleted(:final rep):
-          repStartMs = null;
-          _score(rep, events);
-        case RepTooShallow():
-          repStartMs = null;
-          misses++;
-          fight.miss();
-          events.add(HeroMissed(exercise));
-        case TrackerLost():
-          repStartMs = null;
-      }
-    }
-
-    final sighted = tracker.state != TrackerState.searching;
-    if (sighted != _sighted) {
-      _sighted = sighted;
-      events.add(sighted ? const SightBack() : const SightLost());
-    }
-    if (tracker.state == TrackerState.moving) {
-      if (!_deep && tracker.p >= 1) {
-        _deep = true;
-        events.add(const DepthReached());
-      }
-    } else {
-      repStartMs = null;
-    }
-
-    if (tracker.visible) {
-      for (final a in fight.advance(dt)) {
-        _reflected += a.reflected;
-        events.add(
-          EnemyAttacked(
-            damage: a.damage,
-            blocked: a.blocked,
-            reflected: a.reflected,
-          ),
-        );
-      }
-    }
+    _track(tracked, events);
+    if (tracker.visible) _attacks(dt, events);
     if (fight.state == FightState.running) {
       final broken = fight.phaseBroken;
       if (!broken && !_warned && fight.roundSecondsLeft <= _warnSec) {
@@ -425,6 +488,55 @@ class FightSession {
     events.add(FightEnded(won: won));
   }
 
+  void _track(List<TrackerEvent> tracked, List<FightEvent> events) {
+    for (final event in tracked) {
+      switch (event) {
+        case TrackerReady():
+          break;
+        case RepStarted(:final ms):
+          repStartMs = ms;
+          _deep = false;
+        case RepCompleted(:final rep):
+          repStartMs = null;
+          _score(rep, events);
+        case RepTooShallow():
+          repStartMs = null;
+          misses++;
+          fight.miss();
+          events.add(HeroMissed(exercise));
+        case TrackerLost():
+          repStartMs = null;
+      }
+    }
+
+    final sighted = tracker.state != TrackerState.searching;
+    if (sighted != _sighted) {
+      _sighted = sighted;
+      events.add(sighted ? const SightBack() : const SightLost());
+    }
+    if (tracker.state == TrackerState.moving) {
+      if (!_deep && tracker.p >= 1) {
+        _deep = true;
+        events.add(const DepthReached());
+      }
+    } else {
+      repStartMs = null;
+    }
+  }
+
+  void _attacks(double seconds, List<FightEvent> events) {
+    for (final a in fight.advance(seconds)) {
+      _reflected += a.reflected;
+      events.add(
+        EnemyAttacked(
+          damage: a.damage,
+          blocked: a.blocked,
+          reflected: a.reflected,
+        ),
+      );
+    }
+  }
+
   void _score(RepMeasurement rep, List<FightEvent> events) {
     final seconds = rep.seconds;
     final range = rep.depth.clamp(0.0, 1.0);
@@ -454,6 +566,7 @@ class FightSession {
       nextBrisk: fight.wantsBrisk,
     );
     reps.add(scored);
+    raid?.hit(dealt, grade);
     events.add(HeroHit(scored));
   }
 
