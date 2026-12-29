@@ -40,12 +40,19 @@ flutter:
     - family: Roboto
       fonts:
         - asset: assets/fonts/Roboto-Regular.ttf
-        - asset: assets/fonts/Roboto-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/Roboto-Bold.ttf
+    - family: Barlow
+      fonts:
+        - asset: assets/fonts/Barlow-Medium.ttf
+        - asset: assets/fonts/Barlow-Bold.ttf
           weight: 700
-        - asset: assets/fonts/Roboto-Black.ttf
+        - asset: assets/fonts/Barlow-Black.ttf
           weight: 900
+    - family: Barlow Condensed
+      fonts:
+        - asset: assets/fonts/BarlowCondensed-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/BarlowCondensed-ExtraBold.ttf
+          weight: 800
 
 # Ogg, Opus und Co. braucht die Tonführung nicht.
 hooks:

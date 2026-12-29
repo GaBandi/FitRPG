@@ -243,10 +243,12 @@ void main() {
     expect(find.text('Freundschaft 4 von 5'), findsOneWidget);
     await tap(tester, find.text('Mitnehmen'));
     expect(find.text('Bleibt im Gym'), findsOneWidget);
-    await tester.pageBack();
+    await tester.tap(find.text('Held'));
+    await settle(tester);
+    expect(find.text('110 Leben'), findsOneWidget);
+    await tester.tap(find.text('Burg'));
     await settle(tester);
     await toTop(tester);
-    expect(find.text('110 Leben'), findsOneWidget);
 
     await tap(tester, find.text('Moosling'));
     await tap(tester, find.text('Wechseln'));
@@ -283,8 +285,9 @@ void main() {
     await tester.drag(find.byType(ListView).last, const Offset(0, -3000));
     await tester.pump();
     expect(find.textContaining('Noch nicht verfügbar'), findsOneWidget);
-    await tester.pageBack();
+    await tester.tap(find.text('Burg'));
     await settle(tester);
+    await toTop(tester);
     await tap(tester, find.text('Moosling'));
     await tap(tester, find.text('Wechseln'));
     expect(find.text('Wer kommt mit?'), findsOneWidget);
@@ -297,8 +300,9 @@ void main() {
     await open(tester);
     await tap(tester, find.textContaining('Monstern eingezogen'));
     await tap(tester, find.text('Mitnehmen'));
-    await tester.pageBack();
+    await tester.tap(find.text('Burg'));
     await settle(tester);
+    await toTop(tester);
     await tap(tester, find.text('Moosling'));
     await tap(tester, find.text('Kampf starten'));
     await camera.stand(tester, 36);
@@ -433,7 +437,7 @@ void main() {
     expect(find.textContaining('Ausfallschritt'), findsOneWidget);
     await tester.pageBack();
     await settle(tester);
-    expect(find.text('Fitness RPG'), findsOneWidget);
+    expect(find.text('Burg'), findsOneWidget);
   });
 
   testWidgets('ohne Testversion gibt es keine Abkürzungen', (tester) async {
@@ -450,7 +454,7 @@ void main() {
     await tap(tester, find.textContaining('Birkenweiler ·'));
     await tap(tester, find.textContaining('Losgehen'));
     expect(find.text('Unterwegs: Birkenweiler'), findsWidgets);
-    await tester.pageBack();
+    await tester.tap(find.text('Burg'));
     await settle(tester);
     await tap(tester, find.textContaining('Erfahrung bis Level'));
     expect(find.text('Dein Held'), findsOneWidget);

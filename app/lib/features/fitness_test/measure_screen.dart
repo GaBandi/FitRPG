@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/comic.dart';
 import '../training/audio/coach_audio.dart';
 import '../training/audio/tone_picker.dart';
 import '../training/camera/pose_source.dart';
@@ -186,6 +187,8 @@ class _MeasureScreenState extends ConsumerState<MeasureScreen> with PhoneTurn {
   @override
   Widget build(BuildContext context) => Theme(
     data: ThemeData(
+      fontFamily: 'Barlow',
+      filledButtonTheme: comicTheme().filledButtonTheme,
       colorScheme: ColorScheme.fromSeed(
         seedColor: FightColors.moss,
         brightness: Brightness.dark,
