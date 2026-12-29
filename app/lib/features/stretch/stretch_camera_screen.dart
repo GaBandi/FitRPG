@@ -185,7 +185,12 @@ class _StretchCameraScreenState extends ConsumerState<StretchCameraScreen> {
             onClose: _close,
           ),
           (_, false) => const FightNotice(text: 'Kamera startet …'),
-          _ => _view(context),
+          // Die Schrift ist schon für zwei Meter Abstand gemacht. Noch größer
+          // würde sie das Kamerabild verdecken.
+          _ => MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.1,
+            child: _view(context),
+          ),
         },
       ),
     ),
