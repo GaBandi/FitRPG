@@ -64,7 +64,7 @@ select{background:var(--deep);padding:0 14px;width:100%;font-size:17px}
 @keyframes pop{0%{opacity:0;transform:scale(.7)}10%{opacity:1;transform:scale(1.06)}20%{transform:none}75%{opacity:1}100%{opacity:0}}
 #hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(27% + var(--b));width:max-content;max-width:88%;background:var(--ink);color:var(--deep);font-weight:800;font-size:clamp(20px,5vmin,32px);line-height:1.2;text-align:center;padding:10px 18px;border-radius:6px}
 #hint:empty{display:none}
-#track{position:absolute;left:0;right:0;bottom:0;width:100%;height:calc(24% + var(--b));background:#2b0710cc}
+#track{position:absolute;left:0;right:0;bottom:0;width:100%;height:calc(24% + var(--b));background:#2b0710}
 #debug{position:absolute;right:calc(10px + var(--r));bottom:calc(24% + var(--b) + 4px);font-size:13px;opacity:.75;text-shadow:0 1px 3px #000}
 #loading{position:absolute;inset:0;background:var(--bg);display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;font-size:20px}
 #loading b{font-size:26px;font-weight:800}
@@ -76,8 +76,8 @@ select{background:var(--deep);padding:0 14px;width:100%;font-size:17px}
 #stage.hold:not(.wide) #hint{bottom:calc(40% + var(--b))}
 #stage.hold:not(.wide) #debug{bottom:calc(38% + var(--b) + 4px)}
 #stage.hold:not(.wide) #flash{top:26%}
-/* Quer: links das Bild mit Zähler und Knöpfen, rechts die Tiefenanzeige über die ganze Höhe */
-#stage.wide{--panel:calc(clamp(230px,30%,280px) + var(--r))}
+/* Quer: links das Bild mit Zähler und Knöpfen, rechts Ansage und Zielkurve über die ganze Höhe */
+#stage.wide{--panel:calc(clamp(230px,36%,340px) + var(--r))}
 #stage.wide #video,#stage.wide #view,#stage.wide #overlay{left:var(--l);width:calc(100% - var(--panel) - var(--l));height:100%}
 #stage.wide #hud{right:calc(var(--panel) + 12px)}
 #stage.wide #count b{font-size:clamp(96px,28vmin,190px)}

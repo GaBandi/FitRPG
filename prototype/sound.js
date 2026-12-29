@@ -31,6 +31,10 @@ function notes(list, type = 'sine', vol = 0.25) {
   });
 }
 export const play = {
+  // Takt wie im Kampf: Klick vor dem Wechsel, fallend für runter, steigend für hoch
+  soon: () => notes([[1047, 0, 0.06]]),
+  down: () => notes([[880, 0, 0.1], [587, 0.09, 0.1], [392, 0.18, 0.25]]),
+  up: () => notes([[392, 0, 0.1], [587, 0.09, 0.1], [880, 0.18, 0.25]]),
   ready: () => notes([[523, 0, 0.18], [784, 0.14, 0.3]]),
   hit: note => notes((note >= 90 ? [659, 831, 988, 1319] : note >= 75 ? [659, 831, 988] : note >= 70 ? [659, 831] : [659]).map((f, i) => [f, i * 0.07, 0.45])),
   shallow: () => notes([[165, 0, 0.3], [139, 0.16, 0.4]], 'sawtooth', 0.12),

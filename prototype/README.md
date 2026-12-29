@@ -26,6 +26,7 @@ Dort läuft er in jedem aktuellen Browser ohne Konto. Die Seite lädt nichts von
 | `core/stretches.js` | Messung, Schwellen und Texte je Dehnübung |
 | `core/hold.js` | ruhiges Halten, Seitenwechsel, Atemvorgabe |
 | `core/scoring.js` | Note, Schaden, Kombo |
+| `core/pacer.js` | Takt: kündigt Runter und Hoch vorher an, ohne Einfluss auf die Note |
 | `core/demo.js` | künstlicher Körper für Menü und Tests |
 | `view.js` | Bildlage: dreht Kamerabild und Oberfläche bei gesperrter Bildschirmdrehung |
 | `pose.js` | MediaPipe, liefert nur Körperpunkte |
@@ -65,7 +66,7 @@ Die Schwellen sind Startwerte und noch nicht mit echten Dehnungen abgeglichen.
 
 ## Quermodus
 
-Unter „Bild“ wählbar, für Liegestütze voreingestellt. Dreht sich der Bildschirm mit, passt sich nur die Aufteilung an. Ist die Bildschirmdrehung gesperrt, dreht die App Kamerabild und Oberfläche selbst. Statt der Zielkurve gibt es quer eine Tiefenanzeige über die ganze Bildhöhe, damit sie vom Boden aus lesbar ist: Der Ball ist die eigene Tiefe, der Ring das Zieltempo, bei voller Tiefe wird alles gold. Die richtige Seite erkennt sie an den gestreckten Armen in der Stützposition, sonst hilft der Knopf „Drehen“. Die Kamera läuft im Format 4:3, weil 16:9 hochkant links und rechts Bild abschneidet.
+Unter „Bild“ wählbar, für Liegestütze voreingestellt. Dreht sich der Bildschirm mit, passt sich nur die Aufteilung an. Ist die Bildschirmdrehung gesperrt, dreht die App Kamerabild und Oberfläche selbst. Ansage und Zielkurve füllen quer die ganze Bildhöhe, damit sie vom Boden aus lesbar sind. Die richtige Seite erkennt sie an den gestreckten Armen in der Stützposition, sonst hilft der Knopf „Drehen“. Die Kamera läuft im Format 4:3, weil 16:9 hochkant links und rechts Bild abschneidet.
 
 ## Bisher geprüft
 
