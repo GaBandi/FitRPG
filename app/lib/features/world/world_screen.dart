@@ -1,12 +1,485 @@
+import 'dart:async';
+
+import 'package:fitness_world/fitness_world.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Einstieg in die Karte. Platzhalter, bis die Spielwelt einzieht.
-class WorldScreen extends StatelessWidget {
+import '../../core/comic.dart';
+import '../hero/item_view.dart';
+import '../hero/shop_screen.dart';
+import '../steps/steps_card.dart';
+import '../training/fight/enemy_art.dart';
+import 'adventure_fight.dart';
+import 'map_painter.dart';
+import 'world_controller.dart';
+
+/// Die Karte und alles, was unterwegs wartet.
+class WorldScreen extends ConsumerWidget {
   const WorldScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Karte')),
-    body: const Center(child: Text('Hier kommt die Spielwelt hin.')),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final world = ref.watch(worldProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Karte')),
+      body: switch (world) {
+        AsyncValue(:final value?) => ListView(
+          padding: const EdgeInsets.only(bottom: 24),
+          children: [
+            WorldMap(value),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [_Here(value), WaitingList(value)],
+              ),
+            ),
+          ],
+        ),
+        AsyncError() => const Center(
+          child: Text('Der Spielstand lässt sich nicht lesen.'),
+        ),
+        _ => const Center(child: CircularProgressIndicator()),
+      },
+    );
+  }
+}
+
+Future<void> _confirmTravel(
+  BuildContext context,
+  WidgetRef ref,
+  Journey journey,
+  String place,
+) async {
+  final content = journey.content;
+  final target = journey.destinations
+      .where((d) => d.place == place)
+      .firstOrNull;
+  final visited = journey.visited.contains(place);
+  final go = await showModalBottomSheet<bool>(
+    context: context,
+    backgroundColor: ComicColors.paper,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (context) => SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              content.name('places', place),
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              visited || target != null
+                  ? content.text('places', place)
+                  : 'Hier warst du noch nicht.',
+            ),
+            const SizedBox(height: 16),
+            if (target == null)
+              Text(
+                place == journey.place && journey.trip == null
+                    ? 'Hier bist du gerade.'
+                    : journey.trip != null
+                    ? 'Du bist gerade unterwegs.'
+                    : 'Von hier aus führt kein direkter Weg dorthin.',
+              )
+            else if (target.locked)
+              const Text('Der Wächter lässt dich noch nicht vorbei.')
+            else
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text('Losgehen, ${formatSteps(target.steps)} Schritte'),
+              ),
+          ],
+        ),
+      ),
+    ),
   );
+  if (go == true) await ref.read(worldProvider.notifier).travelTo(place);
+}
+
+class WorldMap extends ConsumerWidget {
+  const WorldMap(this.journey, {super.key});
+
+  final Journey journey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final open = {for (final d in journey.destinations) d.place};
+    return LayoutBuilder(
+      builder: (context, box) {
+        final size = Size(box.maxWidth, box.maxWidth * 1.25);
+        final hero = heroPoint(journey, size);
+        return SizedBox.fromSize(
+          size: size,
+          child: Stack(
+            clipBehavior: Clip.hardEdge,
+            children: [
+              CustomPaint(size: size, painter: MapPainter(journey)),
+              for (final place in journey.places)
+                _node(
+                  context,
+                  ref,
+                  place,
+                  mapPoint(place, size),
+                  size,
+                  open.contains(place['id']),
+                ),
+              Positioned(
+                left: hero.dx - 17,
+                top: hero.dy - (journey.trip == null ? 52 : 33),
+                child: const IgnorePointer(child: _HeroPin()),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _node(
+    BuildContext context,
+    WidgetRef ref,
+    Json place,
+    Offset at,
+    Size size,
+    bool reachable,
+  ) {
+    const width = 116.0;
+    final id = place['id'] as String;
+    final visited = journey.visited.contains(id);
+    final known =
+        visited ||
+        reachable ||
+        journey.target == id ||
+        journey.routes.any(
+          (r) =>
+              (r['from'] == id && journey.visited.contains(r['to'])) ||
+              (r['to'] == id && journey.visited.contains(r['from'])),
+        );
+    final guarded =
+        visited && place['gate'] != null && !journey.cleared.contains(id);
+    final name = known ? journey.content.name('places', id) : '?';
+    return Positioned(
+      left: (at.dx - width / 2).clamp(2, size.width - width - 2),
+      top: at.dy - 22,
+      width: width,
+      child: Semantics(
+        button: known,
+        label: known ? name : 'Unbekannter Ort',
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: known
+              ? () => unawaited(_confirmTravel(context, ref, journey, id))
+              : null,
+          child: Column(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: guarded
+                      ? ComicColors.red
+                      : visited
+                      ? ComicColors.yellow
+                      : reachable
+                      ? Colors.white
+                      : ComicColors.grey,
+                  border: Border.all(color: ComicColors.ink, width: 3),
+                  boxShadow: const [
+                    BoxShadow(color: ComicColors.ink, offset: Offset(2, 3)),
+                  ],
+                ),
+                child: Icon(
+                  known ? _icon(place['kind'] as String) : Icons.question_mark,
+                  color: guarded ? Colors.white : ComicColors.ink,
+                  size: 25,
+                ),
+              ),
+              if (known)
+                Container(
+                  margin: const EdgeInsets.only(top: 3),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  decoration: BoxDecoration(
+                    color: ComicColors.card,
+                    border: Border.all(color: ComicColors.ink, width: 1.5),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    textScaler: MediaQuery.textScalerOf(context)
+                        .clamp(maxScaleFactor: 1.15),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static IconData _icon(String kind) => switch (kind) {
+    'camp' => Icons.local_fire_department,
+    'village' => Icons.cottage,
+    'swamp' => Icons.grass,
+    'ruin' => Icons.cyclone,
+    'gorge' => Icons.landscape,
+    'outpost' => Icons.fort,
+    'chapel' => Icons.church,
+    'cave' => Icons.dark_mode,
+    'pass' => Icons.terrain,
+    _ => Icons.castle,
+  };
+}
+
+class _HeroPin extends StatelessWidget {
+  const _HeroPin();
+
+  @override
+  Widget build(BuildContext context) => const Stack(
+    alignment: Alignment.topCenter,
+    children: [
+      Icon(Icons.location_on, size: 34, color: ComicColors.ink),
+      Padding(
+        padding: EdgeInsets.only(top: 2),
+        child: Icon(Icons.location_on, size: 29, color: ComicColors.red),
+      ),
+    ],
+  );
+}
+
+/// Wo man ist, wie weit es noch ist und wohin es weitergehen kann.
+class _Here extends ConsumerWidget {
+  const _Here(this.journey);
+
+  final Journey journey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final content = journey.content;
+    final text = Theme.of(context).textTheme;
+    final gate = journey.trip == null && journey.gateClosed
+        ? journey.placeData(journey.place)['gate'] as String
+        : null;
+    return ComicPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TripStatus(journey),
+          if (journey.trip != null) ...[
+            const SizedBox(height: 12),
+            OutlinedButton(
+              onPressed: () =>
+                  unawaited(ref.read(worldProvider.notifier).turnBack()),
+              child: const Text('Umkehren'),
+            ),
+          ] else ...[
+            const SizedBox(height: 4),
+            Text(content.text('places', journey.place)),
+            if (gate != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                '${content.name('enemies', gate)} versperrt den Weg zu neuen '
+                'Orten.',
+                style: const TextStyle(
+                  color: ComicColors.red,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            Text('Wohin als Nächstes?', style: text.titleMedium),
+            for (final d in journey.destinations)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: OutlinedButton.icon(
+                  icon: Icon(d.locked ? Icons.lock : Icons.directions_walk),
+                  label: Text(
+                    '${content.name('places', d.place)} · '
+                    '${formatSteps(d.steps)} Schritte',
+                  ),
+                  onPressed: d.locked
+                      ? null
+                      : () => unawaited(
+                          _confirmTravel(context, ref, journey, d.place),
+                        ),
+                ),
+              ),
+          ],
+          for (final shop in journey.shops)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: FilledButton.icon(
+                icon: const Icon(Icons.storefront),
+                label: Text(content.label('shops', shop)),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => ShopScreen(shop)),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Überschrift, Balken und Restweg. Auch auf der Startseite.
+class TripStatus extends StatelessWidget {
+  const TripStatus(this.journey, {super.key});
+
+  final Journey journey;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = journey.content;
+    final title = Theme.of(context).textTheme.titleLarge;
+    final target = journey.target;
+    if (target == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(content.name('places', journey.place), style: title),
+          if (journey.bank >= 1)
+            Text(
+              '${formatSteps(journey.bank.floor())} Schritte im Vorrat',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Unterwegs: ${content.name('places', target)}', style: title),
+        const SizedBox(height: 8),
+        ComicBar(value: journey.tripProgress, label: 'Weg geschafft'),
+        const SizedBox(height: 4),
+        Text('Noch ${formatSteps(journey.stepsToTarget)} Schritte'),
+      ],
+    );
+  }
+}
+
+/// Offene Kämpfe und Truhen. Man holt sie nach, wann es passt.
+class WaitingList extends ConsumerWidget {
+  const WaitingList(this.journey, {super.key});
+
+  final Journey journey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final content = journey.content;
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (journey.chests.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          Text('Gefunden', style: text.titleLarge),
+          for (final MapEntry(:key, value: chest) in journey.chests.entries)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: ComicPanel(
+                color: const Color(0xFFFFE9A8),
+                onTap: () => unawaited(_openChest(context, ref, key, chest)),
+                child: Row(
+                  children: [
+                    const Icon(Icons.inventory_2, size: 34),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        content.label('chests', chest),
+                        style: text.titleMedium,
+                      ),
+                    ),
+                    const Text('Öffnen'),
+                  ],
+                ),
+              ),
+            ),
+        ],
+        if (journey.fights.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          Text('Offene Kämpfe', style: text.titleLarge),
+          for (final fight in journey.fights)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: ComicPanel(
+                padding: const EdgeInsets.all(10),
+                onTap: () =>
+                    unawaited(openAdventureFight(context, ref, fight.key)),
+                child: Row(
+                  children: [
+                    SizedBox.square(
+                      dimension: 64,
+                      child: EnemyArt(fight.enemy),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            content.name('enemies', fight.enemy),
+                            style: text.titleMedium,
+                          ),
+                          Text(
+                            [
+                              fight.isGate
+                                  ? 'Wächter: ${content.name('places', fight.key.substring(5))}'
+                                  : 'Gegner Level ${content.enemies[fight.enemy]!.level}',
+                              if (fight.life != null) 'verwundet',
+                            ].join(' · '),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+
+  Future<void> _openChest(
+    BuildContext context,
+    WidgetRef ref,
+    String key,
+    String chest,
+  ) async {
+    final reward = await ref.read(worldProvider.notifier).openChest(key);
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(journey.content.label('chests', chest)),
+        content: SizedBox(
+          width: 400,
+          child: SingleChildScrollView(
+            child: RewardPanel(content: journey.content, reward: reward),
+          ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Einpacken'),
+          ),
+        ],
+      ),
+    );
+  }
 }

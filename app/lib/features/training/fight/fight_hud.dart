@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'enemy_art.dart';
 import 'fight_colors.dart';
-import 'fight_painters.dart';
 import 'fight_session.dart';
 
 /// Kurze große Meldung nach einer Wiederholung oder einem Angriff.
@@ -149,9 +149,7 @@ class _EnemyBar extends StatelessWidget {
         SizedBox(
           width: 104,
           height: 104,
-          child: CustomPaint(
-            painter: MooslingPainter(hurt: hurt, attack: attack),
-          ),
+          child: EnemyArt(session.enemy.id, hurt: hurt, attack: attack),
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -172,7 +170,7 @@ class _EnemyBar extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               _Bar(
-                value: fight.enemyLife / session.enemy.life,
+                value: fight.enemyLife / fight.enemyMaxLife,
                 color: FightColors.blood,
                 height: 20,
                 label: 'Leben des Gegners',

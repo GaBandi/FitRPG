@@ -24,7 +24,11 @@ Der Workflow `.github/workflows/app.yml` macht dasselbe bei jedem Pull Request u
 | `lib/features/steps/` | Schritte abgleichen, verbuchen, anzeigen |
 | `lib/features/home/`, `settings/` | Startseite, Export und Import |
 | `lib/features/training/` | Der Kampf vor der Kamera, Einstieg `TrainingScreen` |
-| `lib/features/world/` | Platz für Karte, Gegner und Ausrüstung, Einstieg `WorldScreen` |
+| `lib/features/world/` | Karte, offene Kämpfe, Truhen. `WorldController` verbucht Schritte und speichert den Fortschritt |
+| `lib/features/hero/` | Level, Ausrüstung, Läden |
+| `lib/features/fitness_test/` | Einstiegstest mit Sicherheitsfragen und Messung |
+| `lib/core/comic.dart` | Farben und Bausteine im Comic-Stil |
+| `assets/enemies/` | Platz für Gegnerbilder, Namen und Maße stehen dort in der README |
 | `packages/step_history/` | Eigenes Plugin für den Schrittverlauf aus Core Motion |
 
 ## So bleiben die Schritte richtig
@@ -47,6 +51,12 @@ final document = await ref.read(stepLedgerProvider).claim('world', (current, ste
 
 `claim` gibt jedem Bereich jeden Schritt genau einmal und speichert den neuen Stand im selben Zug. Sonstige Änderungen laufen über `saveStoreProvider`. Nach einem Import müssen Provider, die Spielstände zwischenspeichern, neu laden.
 
+## Das Abenteuer
+
+Alle Spielregeln für Reise, Beute, Level und Einstufung stehen ohne Oberfläche in `content/lib/src/journey.dart`. `WorldController` lädt den Stand, ruft dort eine Methode auf und speichert ihn, immer eins nach dem anderen. `adventure_fight.dart` übergibt dem Kampf über `FightSetup` Einstufung, Ausrüstung und Level und verbucht das Ergebnis.
+
+Eine weitere Übung kommt in `gameExercises` in `world_controller.dart`. Danach fragt die App den Test für sie nach, bietet sie vor jedem Kampf an und lässt Ausrüstung dafür als Beute zu.
+
 ## Der Kampf
 
 | Ordner in `lib/features/training/` | Aufgabe |
@@ -59,13 +69,12 @@ final document = await ref.read(stepLedgerProvider).claim('world', (current, ste
 
 - Die Zeit im Kampf kommt nur aus den Kamerabildern. Fehlt die Sicht länger als 0,7 Sekunden, stehen Uhr und Gegner still, und die angefangene Wiederholung wird weder gewertet noch bestraft.
 - Eine weitere Übung braucht eine Unterklasse von `Exercise`, die `TrainingScreen` an `FightScreen` übergibt.
-- „Locker“, „Normal“ und „Fordernd“ ersetzen die Einstufung, bis es den Einstiegstest gibt.
-- Erfahrung, Gold und Beute vergibt der Kampf noch nicht.
+- Ohne `FightSetup` ist der Kampf ein freies Training: „Locker“, „Normal“ und „Fordernd“ ersetzen die Einstufung, Beute gibt es nicht.
 - `AppDelegate.swift` übernimmt Ansagen, Ton im Lautlos-Modus und das Wachhalten des Bildschirms.
 
 ## Online-Testversion
 
-`lib/main_web.dart` zeigt nur den Kampf und läuft mit der Kamera des Browsers. `.github/workflows/prototype.yml` veröffentlicht ihn bei jeder Änderung auf `main` unter [gabandi.github.io/FitRPG/kampf](https://gabandi.github.io/FitRPG/kampf/). Kampf, Zählung und Anzeige sind derselbe Code wie auf dem iPhone. Nur Kamera, Ton und Speicher kommen aus `lib/web/` und `web/kampf.js`, die Erkennung aus `prototype/pose.js`. In Safari gibt es keine Ansagen, weil sie dort die Kamera anhalten ([WebKit-Fehler 218815](https://bugs.webkit.org/show_bug.cgi?id=218815)).
+`lib/main_web.dart` läuft mit der Kamera des Browsers. `.github/workflows/prototype.yml` veröffentlicht sie bei jeder Änderung auf `main`: nur den Kampf unter [gabandi.github.io/FitRPG/kampf](https://gabandi.github.io/FitRPG/kampf/) und das ganze Spiel unter [gabandi.github.io/FitRPG/spiel](https://gabandi.github.io/FitRPG/spiel/). Schritte gibt es im Browser nicht, dort fügt man Testschritte von Hand hinzu. Kampf, Zählung und Anzeige sind derselbe Code wie auf dem iPhone. Nur Kamera, Ton und Speicher kommen aus `lib/web/` und `web/kampf.js`, die Erkennung aus `prototype/pose.js`. In Safari gibt es keine Ansagen, weil sie dort die Kamera anhalten ([WebKit-Fehler 218815](https://bugs.webkit.org/show_bug.cgi?id=218815)).
 
 ## Android
 

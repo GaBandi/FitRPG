@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/providers.dart';
 import '../steps/step_providers.dart';
+import '../world/world_controller.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -99,6 +100,7 @@ class SettingsScreen extends ConsumerWidget {
     );
     if (confirmed != true) return;
     await ref.read(backupProvider).restore(text);
+    ref.invalidate(worldProvider);
     await ref.read(stepsProvider.notifier).refresh();
     if (context.mounted) _say(context, 'Spielstand wiederhergestellt.');
   }

@@ -36,18 +36,22 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/site"
           cp -r index.html *.css *.js core vendor "$RUNNER_TEMP/site/"
-      # Der Kampf aus der App liegt als Unterseite daneben und nutzt pose.js und vendor/ mit.
+      # Kampf und Spiel aus der App liegen als Unterseiten daneben und nutzen pose.js und vendor/ mit.
       - name: Flutter installieren
         working-directory: ${{ runner.temp }}
         run: |
           git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
-      - name: Kampf bauen
+      - name: Kampf und Spiel bauen
         working-directory: app
         run: |
           flutter pub get --enforce-lockfile
           flutter build web --release -t lib/main_web.dart --base-href /FitRPG/kampf/ --no-web-resources-cdn
           cp -r build/web "$RUNNER_TEMP/site/kampf"
+          # Dieselbe App zeigt unter /spiel/ das ganze Spiel, siehe lib/main_web.dart.
+          cp -r build/web "$RUNNER_TEMP/site/spiel"
+          sed -i 's#/FitRPG/kampf/#/FitRPG/spiel/#' "$RUNNER_TEMP/site/spiel/index.html"
+          grep -q 'href="/FitRPG/spiel/"' "$RUNNER_TEMP/site/spiel/index.html"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: ${{ runner.temp }}/site

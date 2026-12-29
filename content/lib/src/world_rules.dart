@@ -200,8 +200,7 @@ class Fight {
     this.heroMode = false,
   }) {
     maxLife = life = rules.maxLife(level, gear);
-    this.enemyLife = enemyLife ??
-        enemy.life * (heroMode ? _d(_r('heroMode')['enemyLifeFactor']) : 1);
+    this.enemyLife = enemyLife ?? enemyMaxLife;
     _comboSec = rules.effect(gear, 'comboStartSec');
     _forgive = rules.effect(gear, 'comboForgivePerFight').round();
   }
@@ -217,6 +216,10 @@ class Fight {
   late final double maxLife;
   late double life;
   late double enemyLife;
+
+  /// Volles Leben des Gegners, im Heldenmodus mehr als in den Daten.
+  double get enemyMaxLife =>
+      enemy.life * (heroMode ? _d(_r('heroMode')['enemyLifeFactor']) : 1);
   int round = 0;
   double _roundSec = 0;
   double _attackTimer = 0;
@@ -336,10 +339,7 @@ class Fight {
   /// Leben des Gegners beim nächsten Versuch nach einem Rückzug.
   double get enemyLifeNextTime => min(
         enemyLife,
-        enemy.life *
-            (heroMode ? _d(_r('heroMode')['enemyLifeFactor']) : 1) *
-            _d(_r('defeat')['maxStartLifePct']) /
-            100,
+        enemyMaxLife * _d(_r('defeat')['maxStartLifePct']) / 100,
       );
 
   int get xpGained => state == FightState.won
