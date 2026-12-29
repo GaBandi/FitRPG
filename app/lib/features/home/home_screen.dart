@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/art.dart';
 import '../../core/comic.dart';
 import '../../core/shield.dart';
+import '../fire/fire_view.dart';
 import '../fitness_test/fitness_test_screen.dart';
 import '../gym/gym_screen.dart';
 import '../gym/partner_view.dart';
@@ -64,6 +65,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   int _tab = 0;
+
+  Future<void> _stretch() async {
+    final done = await Navigator.of(context).push(StretchScreen.route());
+    if (done != true || !mounted) return;
+    await ref.read(worldProvider.notifier).finishStretch();
+  }
 
   void _open(Widget screen) =>
       Navigator.of(context)
@@ -142,9 +149,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             else if (world is AsyncError)
               const Text('Das Abenteuer lässt sich gerade nicht laden.'),
             const SizedBox(height: 12),
-            _StretchPanel(
-              onTap: () => Navigator.of(context).push(StretchScreen.route()),
-            ),
+            _StretchPanel(onTap: () => unawaited(_stretch())),
             if (!trouble) ...[const SizedBox(height: 12), const StepsCard()],
             if (addSteps != null) ...[
               const SizedBox(height: 12),
@@ -196,6 +201,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
       ],
+      const SizedBox(height: 12),
+      FirePanel(journey, today),
       const SizedBox(height: 12),
       LevelPanel(journey, onTap: () => _show(3)),
       const SizedBox(height: 12),

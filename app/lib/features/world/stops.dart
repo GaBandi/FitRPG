@@ -193,6 +193,10 @@ class StopPanel extends ConsumerWidget {
           : MaterialPageRoute(builder: (_) => RestScreen(_name)),
     );
     if (done != true || !context.mounted) return;
+    if (choice == _Rest.stretch) {
+      await ref.read(worldProvider.notifier).finishStretch();
+      if (!context.mounted) return;
+    }
     await _finish(context, ref, 'Gut erholt');
   }
 

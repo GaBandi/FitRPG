@@ -89,14 +89,24 @@ void main() {
   }
 
   Future<void> toTop(WidgetTester tester) async {
-    // Der erste Sprung korrigiert nur geschätzte Höhen.
-    for (var i = 0; i < 3; i++) {
-      tester
-          .state<ScrollableState>(find.byType(Scrollable).first)
-          .position
-          .jumpTo(0);
+    // Die ersten Sprünge korrigieren nur geschätzte Höhen.
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    for (var i = 0; i < 10; i++) {
+      position.jumpTo(0);
       await settle(tester);
+      if (position.pixels == 0) return;
     }
+  }
+
+  /// Sucht im obersten Bildschirm von oben nach unten.
+  Future<void> see(WidgetTester tester, Finder finder) async {
+    final list = find.byType(Scrollable).last;
+    tester.state<ScrollableState>(list).position.jumpTo(0);
+    await settle(tester);
+    await tester.scrollUntilVisible(finder, 150, scrollable: list);
+    expect(finder, findsOneWidget);
   }
 
   testWidgets('von den Schritten über den Test bis zur Beute', (tester) async {
@@ -191,48 +201,64 @@ void main() {
 
   /// Ein Spielstand, in dem der Moosling fast eingezogen ist und der
   /// Steintroll schon neun gemeinsame Kämpfe hinter sich hat.
-  Future<void> saveWithFriends(WidgetTester tester) =>
-      tester.runAsync(() async {
-        final fight = {'enemy': 'moosling', 'life': 5, 'hero': false};
-        await SaveStore(database).write(
-          'world',
-          SaveDocument(
-            version: 1,
-            data: {
-              'xp': 40,
-              'gold': 0,
-              'bank': 0,
-              'place': 'birkenweiler',
-              'trip': null,
-              'visited': ['grenzlager', 'birkenweiler'],
-              'cleared': <String>[],
-              'walked': ['grenzlager__birkenweiler'],
-              'met': ['grenzlager__birkenweiler#0'],
-              'owned': ['knueppel'],
-              'equipped': {'weapon': 'knueppel'},
-              'fights': [
-                {...fight, 'key': 'repeat:0'},
-              ],
-              'chests': <String, String>{},
-              'fitness': {
-                'squat': {'tested': .5, 'share': .5, 'variant': 'full'},
-                'pushup': {'tested': .5, 'share': .5, 'variant': 'full'},
-                'situp': {'tested': .5, 'share': .5, 'variant': 'full'},
-              },
-              'testDay': '2026-06-01',
-              'safetyHold': false,
-              'quickWins': 0,
-              'winsWithoutItem': 0,
-              'fightDay': null,
-              'fightsToday': 0,
-              'counter': 1,
-              'friendship': {'moosling': 4, 'steintroll': 5},
-              'partnerFights': {'steintroll': 9},
-              'partner': null,
-            },
-          ),
-        );
-      });
+  /// An den Tagen [active] war er in dieser Woche schon aktiv.
+  Future<void> saveWithFriends(
+    WidgetTester tester, {
+    List<String> active = const [],
+  }) => tester.runAsync(() async {
+    final fight = {'enemy': 'moosling', 'life': 5, 'hero': false};
+    await SaveStore(database).write(
+      'world',
+      SaveDocument(
+        version: 1,
+        data: {
+          'xp': 40,
+          'gold': 0,
+          'bank': 0,
+          'place': 'birkenweiler',
+          'trip': null,
+          'visited': ['grenzlager', 'birkenweiler'],
+          'cleared': <String>[],
+          'walked': ['grenzlager__birkenweiler'],
+          'met': ['grenzlager__birkenweiler#0'],
+          'owned': ['knueppel'],
+          'equipped': {'weapon': 'knueppel'},
+          'fights': [
+            {...fight, 'key': 'repeat:0'},
+          ],
+          'chests': <String, String>{},
+          'fitness': {
+            'squat': {'tested': .5, 'share': .5, 'variant': 'full'},
+            'pushup': {'tested': .5, 'share': .5, 'variant': 'full'},
+            'situp': {'tested': .5, 'share': .5, 'variant': 'full'},
+          },
+          'testDay': '2026-06-01',
+          'safetyHold': false,
+          'quickWins': 0,
+          'winsWithoutItem': 0,
+          'fightDay': null,
+          'fightsToday': 0,
+          'counter': 1,
+          'friendship': {'moosling': 4, 'steintroll': 5},
+          'partnerFights': {'steintroll': 9},
+          'partner': null,
+          'fire': {
+            'goal': null,
+            'nextGoal': null,
+            'streak': 0,
+            'best': 0,
+            'total': 0,
+            'logs': 1,
+            'paused': false,
+            'news': <String>[],
+            'open': '2026-06-08',
+            'days': active,
+            'stretchDays': <String>[],
+          },
+        },
+      ),
+    );
+  });
 
   testWidgets('Partner wählen, gemeinsam gewinnen, neuer Freund zieht ein', (
     tester,
@@ -240,7 +266,7 @@ void main() {
     await saveWithFriends(tester);
     await open(tester);
     await tap(tester, find.text('1 von 7 Monstern eingezogen'));
-    expect(find.text('Freundschaft 4 von 5'), findsOneWidget);
+    await see(tester, find.text('Freundschaft 4 von 5'));
     await tap(tester, find.text('Mitnehmen'));
     expect(find.text('Bleibt im Gym'), findsOneWidget);
     await tester.tap(find.text('Held'));
@@ -438,6 +464,59 @@ void main() {
     await tester.pageBack();
     await settle(tester);
     expect(find.text('Burg'), findsOneWidget);
+  });
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('Wochenziel wählen, pausieren, Truhe, Schrift $scale', (
+      tester,
+    ) async {
+      await saveWithFriends(tester, active: ['2026-06-08', '2026-06-09']);
+      await open(tester, scale: scale, testTools: true);
+      await tap(tester, find.text('Dein Feuer'));
+      await tap(tester, find.text('3 Tage'));
+      await see(tester, find.text('2 von 3 aktiven Tagen'));
+      await tap(tester, find.text('4 Tage'));
+      expect(find.textContaining('Ab Montag gelten 4 Tage'), findsOneWidget);
+      await tap(tester, find.text('Pause machen'));
+      await tap(tester, find.text('Pause beenden'));
+      // Nach der Pause genügen zwei Tage, und die sind schon da.
+      await tester.pageBack();
+      await settle(tester);
+      await see(tester, find.text('1 Woche Streak'));
+      await see(tester, find.text('Woche geschafft!'));
+      await toTop(tester);
+      await tap(tester, find.text('Wochentruhe'));
+      await tap(tester, find.text('Einpacken'));
+      expect(find.text('Wochentruhe'), findsNothing);
+      await tap(tester, find.text('Eine Woche verpassen'));
+      await tap(tester, find.text('Eine Woche verpassen'));
+      await tester.pump(const Duration(seconds: 5));
+      await settle(tester);
+      await see(tester, find.textContaining('ausgegangen'));
+    });
+  }
+
+  testWidgets('ein Kampf macht den Tag aktiv und schafft das Wochenziel', (
+    tester,
+  ) async {
+    await saveWithFriends(tester, active: ['2026-06-09']);
+    await open(tester);
+    await tap(tester, find.text('Dein Feuer'));
+    await tap(tester, find.text('2 Tage'));
+    await tester.pageBack();
+    await settle(tester);
+    await toTop(tester);
+    await tap(tester, find.text('Moosling'));
+    await tap(tester, find.text('Kampf starten'));
+    await camera.stand(tester, 5);
+    for (var i = 0; i < 5 && find.text('Sieg!').evaluate().isEmpty; i++) {
+      await camera.squat(tester, 5);
+    }
+    await settle(tester);
+    expect(
+      find.textContaining('Wochenziel geschafft!', skipOffstage: false),
+      findsOneWidget,
+    );
   });
 
   testWidgets('ohne Testversion gibt es keine Abkürzungen', (tester) async {

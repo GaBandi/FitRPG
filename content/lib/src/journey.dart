@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'week_fire.dart';
 import 'world_content.dart';
 import 'world_rules.dart';
 
@@ -126,6 +127,7 @@ class Journey {
   Journey.start(this.rules, {this.exercises = const {'squat', 'pushup'}})
       : gold = rules.content.startGold,
         place = rules.content.area['start'] as String,
+        fire = WeekFire(rules.content.rules['weekFire'] as Json),
         visited = {rules.content.area['start'] as String} {
     for (final id in rules.content.startItems) {
       _gain(id);
@@ -174,7 +176,15 @@ class Journey {
             Detour.fromJson(d as Json),
         ],
         choiceClues = _set(j['choiceClues'] ?? const <String>[]),
+        fire = j['fire'] == null
+            ? WeekFire(rules.content.rules['weekFire'] as Json)
+            : WeekFire.fromJson(
+                rules.content.rules['weekFire'] as Json,
+                j['fire'] as Json,
+              ),
         _counter = j['counter'] as int {
+    // Ältere Spielstände kennen nur den Tag des letzten Kampfs.
+    if (j['fire'] == null && fightDay != null) fire.addActive(fightDay!);
     if (j['friendship'] case final Json saved) {
       friendship = saved.cast<String, int>();
     } else {
@@ -211,6 +221,7 @@ class Journey {
         'stops': [for (final s in stops) s.toJson()],
         'detours': [for (final d in detours) d.toJson()],
         'choiceClues': [...choiceClues],
+        'fire': fire.toJson(),
         'counter': _counter,
       };
 
@@ -273,6 +284,9 @@ class Journey {
 
   /// Hinweise aus Entscheidungen. Alle anderen ergeben sich aus der Reise.
   Set<String> choiceClues = {};
+
+  /// Wochenziel und Streak.
+  final WeekFire fire;
   int _counter = 0;
 
   // --- Nachschlagen -------------------------------------------------------
@@ -286,17 +300,18 @@ class Journey {
 
   List<Json> get _encounters =>
       (content.area['encounters'] as List).cast<Json>();
-  Json encounterData(String id) =>
-      _encounters.firstWhere((e) => e['id'] == id);
+  Json encounterData(String id) => _encounters.firstWhere((e) => e['id'] == id);
 
   int get level => rules.levelForXp(xp);
   List<Item> get gear => [for (final id in equipped.values) content.items[id]!];
 
-  /// Alles, was gerade einen Bonus gibt: Ausrüstung und Trainingspartner.
+  /// Alles, was gerade einen Bonus gibt: Ausrüstung, Trainingspartner und das
+  /// Feuer im Gym.
   List<Item> get boosts => [
         ...gear,
         if (partner case final id?)
           Item.partner(content.enemies[id]!, partnerLevel(id)),
+        if (fire.goldPct > 0) Item.fire(fire.goldPct),
       ];
   double get maxLife => rules.maxLife(level, boosts);
 
@@ -382,9 +397,8 @@ class Journey {
   }
 
   /// Echte Schritte bis zum Ende des laufenden Umwegs, sonst 0.
-  int get stepsToDetourEnd => detours.isEmpty
-      ? 0
-      : ((detours.first.left / _stride) - 1e-6).ceil();
+  int get stepsToDetourEnd =>
+      detours.isEmpty ? 0 : ((detours.first.left / _stride) - 1e-6).ceil();
 
   void _walkDetours() {
     while (detours.isNotEmpty && bank > 0) {
@@ -506,8 +520,7 @@ class Journey {
   /// Schließt eine Begegnung oder Rast ab und liefert das kleine Geschenk.
   Reward finishStop(String key, Random random) {
     final stop = stops.firstWhere((s) => s.key == key);
-    final range =
-        (encounterData(stop.encounter)['gold'] as List).cast<int>();
+    final range = (encounterData(stop.encounter)['gold'] as List).cast<int>();
     stops.remove(stop);
     return _reward(
       0,
@@ -816,6 +829,46 @@ class Journey {
     }
   }
 
+  // --- Wochenziel ---------------------------------------------------------
+
+  void _weekDone(int target) =>
+      chests['week:${_counter++}'] = 'wochentruhe_$target';
+
+  /// Verbucht Tagessummen der Schritte und schließt vergangene Wochen ab.
+  /// [steps] muss alle Schritte bis heute enthalten. Liefert, ob sich etwas
+  /// geändert hat.
+  bool updateWeek(Map<String, int> steps, String today) {
+    final due = fire.isDue(today);
+    if (!fire.addSteps(steps) && !due) return false;
+    fire.settle(today).forEach(_weekDone);
+    return true;
+  }
+
+  void _checkWeek(String today) {
+    if (fire.check(today) case final target?) _weekDone(target);
+  }
+
+  /// Eine Dehnübung wurde auf beiden Seiten voll gehalten.
+  void finishStretch(String today) {
+    fire.addStretch(today);
+    _checkWeek(today);
+  }
+
+  void setWeekGoal(int days, String today) {
+    fire.setGoal(days, today);
+    _checkWeek(today);
+  }
+
+  void setWeekPause(bool on, String today) {
+    on ? fire.pause() : fire.resume(today);
+    _checkWeek(today);
+  }
+
+  /// Nur für die Online-Testversion.
+  void addTestWeek({required bool done}) {
+    if (fire.addTestWeek(done: done) case final target?) _weekDone(target);
+  }
+
   // --- Kämpfe -------------------------------------------------------------
 
   int fightsLeft(String today) =>
@@ -846,6 +899,7 @@ class Journey {
       if (fight.round == 0 && fight.life > 0) {
         return _reward(0, 0, const []);
       }
+      _activeToday(today);
       // Beim Boss gehören zwei Übungen zum Kampf.
       for (final id in {exercise, ...fight.shares.keys}) {
         if (fitness[id] case final f?) {
@@ -863,6 +917,7 @@ class Journey {
     }
 
     fights.remove(open);
+    _activeToday(today);
     if (fight.round < 2) quickWins++;
     final loot = rules.loot(
       fight.enemy,
@@ -895,6 +950,11 @@ class Journey {
       friend: _befriend(fight.enemy, fight.averageGrade),
       partnerLevel: partnerLevel,
     );
+  }
+
+  void _activeToday(String today) {
+    fire.addActive(today);
+    _checkWeek(today);
   }
 
   /// Zählt einen gemeinsamen Kampf und liefert die neue Stufe nach Aufstieg.

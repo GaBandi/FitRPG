@@ -9,6 +9,7 @@ import '../../core/save_store.dart';
 import '../../core/world.dart';
 import '../steps/step_ledger.dart';
 import '../steps/step_providers.dart';
+import '../steps/step_source.dart';
 import '../training/motion/exercise.dart';
 
 /// Übungen, die im Abenteuer und im Einstiegstest vorkommen. Zurzeit
@@ -39,7 +40,7 @@ class WorldController extends AsyncNotifier<Journey> {
   Future<Journey> build() async {
     // Nach jedem Abgleich liegen vielleicht neue Schritte bereit.
     ref.listen(stepsProvider, (_, next) {
-      if (next is AsyncData) unawaited(_collect());
+      if (next case AsyncData(:final value)) unawaited(_collect(value));
     });
     _rules = await ref.watch(worldRulesProvider.future);
     return _inOrder(() async {
@@ -48,10 +49,16 @@ class WorldController extends AsyncNotifier<Journey> {
     });
   }
 
-  Future<void> _collect() async {
+  Future<void> _collect(StepsState steps) async {
     final next = await AsyncValue.guard(() async {
       await future;
-      return _inOrder(_claim);
+      return _inOrder(() async {
+        final claimed = await _claim();
+        // Ohne gelungenen Abgleich fehlen vielleicht Schritte von gestern.
+        // Dann warten vergangene Wochen, bis sie da sind.
+        final known = !steps.syncFailed || steps.access != StepAccess.granted;
+        return (known ? await _updateWeek() : null) ?? claimed;
+      });
     });
     // Klappt es nicht, gelten die Schritte weiter als neu.
     if (next.value case final journey? when ref.mounted) {
@@ -74,6 +81,17 @@ class WorldController extends AsyncNotifier<Journey> {
       return _encode(journey);
     });
     return document == null ? null : _decode(document);
+  }
+
+  Future<Journey?> _updateWeek() async {
+    final days = await ref.read(stepLedgerProvider).recentDays(14);
+    final store = ref.read(saveStoreProvider);
+    final journey = _decode(await store.read(_area));
+    if (!journey.updateWeek({for (final d in days) d.day: d.steps}, today)) {
+      return null;
+    }
+    await store.write(_area, _encode(journey));
+    return journey;
   }
 
   /// Führt [action] auf dem gespeicherten Stand aus und speichert das Ergebnis.
@@ -128,6 +146,20 @@ class WorldController extends AsyncNotifier<Journey> {
 
   /// Nur für die Online-Testversion.
   Future<void> resetFightsToday() => _change((j) => j.fightsToday = 0);
+
+  Future<void> setWeekGoal(int days) =>
+      _change((j) => j.setWeekGoal(days, today));
+
+  Future<void> setWeekPause({required bool on}) =>
+      _change((j) => j.setWeekPause(on, today));
+
+  Future<void> finishStretch() => _change((j) => j.finishStretch(today));
+
+  Future<void> clearFireNews() => _change((j) => j.fire.news.clear());
+
+  /// Nur für die Online-Testversion.
+  Future<void> addTestWeek({required bool done}) =>
+      _change((j) => j.addTestWeek(done: done));
 
   Future<bool> buy(String item) => _change((j) => j.buy(item));
 

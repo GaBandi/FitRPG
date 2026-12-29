@@ -27,6 +27,7 @@ Der Workflow `.github/workflows/app.yml` macht dasselbe bei jedem Pull Request u
 | `lib/features/world/` | Karte, offene Kämpfe, Truhen. `WorldController` verbucht Schritte und speichert den Fortschritt |
 | `lib/features/hero/` | Level, Ausrüstung, Läden |
 | `lib/features/gym/` | Gym mit eingezogenen Monstern, Wahl des Trainingspartners |
+| `lib/features/fire/` | Wochenziel und Streak: das Feuer auf der Startseite und im Gym, Trophäen, Pause |
 | `lib/features/stretch/` | Dehnen am Rastplatz: Seitbeuge und Hüftbeuger, je 20 Sekunden auf zwei Seiten |
 | `lib/features/fitness_test/` | Einstiegstest mit Sicherheitsfragen und Messung |
 | `lib/core/comic.dart` | Look „Glut und Eisen“: Farben, Schrift, Kacheln, Balken. `ember` ist die Akzentfarbe, `ink` die schwarze Kontur, `text` die Schriftfarbe |
