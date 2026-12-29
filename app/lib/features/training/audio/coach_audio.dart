@@ -1,18 +1,17 @@
-import 'dart:math';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 
 import '../fight/fight_session.dart';
+import 'tones.dart';
 
 /// Ton und Stimme im Kampf.
 abstract class CoachAudio {
-  Future<void> start();
+  /// Mit [ToneSet.off] bleibt nur die Stimme.
+  Future<void> start(ToneSet set);
 
-  /// Der Führungston: fällt beim Absenken, steigt beim Hochdrücken.
-  /// [depth] ist 0 im Stand und 1 bei voller Tiefe.
+  /// Der Atemton beim Dehnen, je größer [depth], desto tiefer.
   void follow(double depth, {required bool active});
 
   void play(Cue cue);
@@ -20,40 +19,43 @@ abstract class CoachAudio {
   Future<void> stop();
 }
 
-/// Kurze Klänge als (Tonhöhe in Hertz, Beginn und Dauer in Sekunden).
+/// Kurze Klänge: weich, warm und nie tiefer als 196 Hertz, sonst hört man sie am
+/// Handylautsprecher nicht. Fallend heißt runter, steigend hoch.
 enum Cue {
-  ready([(523, 0, .18), (784, .14, .3)]),
-  tick([(660, 0, .12)]),
-  go([(880, 0, .4)]),
-  bottom([(1175, 0, .1)]),
-  // Takt: zwei Klicks als Vorwarnung, dann fällt oder steigt der Klang.
-  soon([(1047, 0, .06)]),
-  down([(880, 0, .1), (587, .09, .1), (392, .18, .25)]),
-  up([(392, 0, .1), (587, .09, .1), (880, .18, .25)]),
-  hit([(659, 0, .4)]),
-  good([(659, 0, .45), (831, .07, .45)]),
-  strong([(659, 0, .45), (831, .07, .45), (988, .14, .45)]),
+  ready([(294, 0, .7), (440, .16, .8)]),
+  tick([(330, 0, .7)]),
+  go([(294, 0, .8), (440, .1, .8), (587, .2, .9)]),
+  bottom([(523, 0, .45)]),
+  soon([(330, 0, .4)]),
+  down([(440, 0, .75), (262, .13, 1)]),
+  up([(262, 0, .75), (440, .13, 1)]),
+  hit([(330, 0, .8)]),
+  good([(262, 0, .7), (330, .09, .8)]),
+  strong([(220, 0, .7), (330, .09, .7), (440, .18, .8)]),
   perfect([
-    (659, 0, .45),
-    (831, .07, .45),
-    (988, .14, .45),
-    (1319, .21, .5), //
+    (220, 0, .7),
+    (330, .09, .7),
+    (440, .18, .7),
+    (523, .27, .8), //
   ]),
-  miss([(165, 0, .3), (139, .16, .4)]),
-  paused([(392, 0, .18), (294, .16, .3)]),
-  blocked([(1568, 0, .08), (1175, .05, .2)]),
-  hurt([(110, 0, .25), (82, .08, .4)]),
-  bounced([(2093, 0, .06), (1480, .04, .14)]),
-  phaseBroken([(392, 0, .15), (523, .1, .15), (784, .2, .15), (1047, .3, .6)]),
+  miss([(208, 0, .9), (196, .2, .9)]),
+  paused([(330, 0, .7), (247, .18, .8)]),
+  blocked([(392, 0, .7), (330, .07, .8)]),
+  hurt([(233, 0, 1), (196, .12, 1)]),
+  bounced([(440, 0, .6), (392, .06, .6)]),
+  phaseBroken([(220, 0, .8), (330, .12, .8), (440, .24, .8), (587, .36, .9)]),
   // Nach dem Klang der Wiederholung: Tempo der nächsten.
-  nowBrisk([(988, .55, .07), (988, .67, .07), (988, .79, .07)]),
-  nowSlow([(330, .55, .45)]),
-  win([(523, 0, .3), (659, .15, .3), (784, .3, .3), (1047, .45, .8)]),
-  lose([(392, 0, .4), (330, .25, .4), (262, .5, .8)]);
+  nowBrisk([(392, .55, .7), (392, .69, .7), (392, .83, .7)]),
+  nowSlow([(262, .55, .8)]),
+  win([(220, 0, .8), (330, .16, .8), (440, .32, .8), (659, .5, .9)]),
+  lose([(330, 0, .8), (262, .25, .8), (220, .5, .9)]);
 
   const Cue(this.notes);
 
-  final List<(double, double, double)> notes;
+  final List<Note> notes;
+
+  Float32List render(ToneSet set) =>
+      renderNotes(set, notes, tail: this == soon ? .4 : 1);
 
   static Cue forTier(String tier) => switch (tier) {
     'perfect' => perfect,
@@ -128,25 +130,30 @@ class FightCoach {
 
 class DeviceCoachAudio implements CoachAudio {
   static const _channel = MethodChannel('fitness_rpg/coach');
-  static const _sampleRate = 44100;
 
   final _soloud = SoLoud.instance;
   final _cues = <Cue, AudioSource>{};
   AudioSource? _tone;
   SoundHandle? _toneHandle;
-  bool _sounding = false;
+  bool _sounding = false, _stopped = false;
 
   @override
-  Future<void> start() async {
+  Future<void> start(ToneSet set) async {
+    if (_stopped) return;
     // Erst die Audiositzung, dann der Klang: So bleibt es auch im
     // Lautlos-Modus hörbar.
     await _native('start');
+    if (set == ToneSet.off) return;
     try {
       if (!_soloud.isInitialized) await _soloud.init(bufferSize: 512);
       for (final cue in Cue.values) {
-        _cues[cue] = await _soloud.loadMem('${cue.name}.wav', _wav(cue.notes));
+        if (_stopped) return;
+        _cues[cue] = await _soloud.loadMem(
+          '${set.name}-${cue.name}.wav',
+          wav(cue.render(set)),
+        );
       }
-      final tone = await _soloud.loadWaveform(WaveForm.triangle, false, 1, 0);
+      final tone = await _soloud.loadWaveform(WaveForm.sin, false, 1, 0);
       _soloud.setWaveformFreq(tone, 560);
       _tone = tone;
       _toneHandle = _soloud.play(tone, volume: 0);
@@ -167,7 +174,7 @@ class DeviceCoachAudio implements CoachAudio {
       _sounding = active;
       _soloud.fadeVolume(
         handle,
-        active ? 0.18 : 0,
+        active ? 0.12 : 0,
         const Duration(milliseconds: 80),
       );
     }
@@ -183,6 +190,7 @@ class DeviceCoachAudio implements CoachAudio {
 
   @override
   Future<void> stop() async {
+    _stopped = true;
     _tone = _toneHandle = null;
     _cues.clear();
     if (_soloud.isInitialized) await _soloud.disposeAllSources();
@@ -197,50 +205,6 @@ class DeviceCoachAudio implements CoachAudio {
     } on PlatformException catch (e) {
       debugPrint('Ansage: $e');
     }
-  }
-
-  /// Rechnet die Töne in eine WAV-Datei um, damit keine Klänge mitgeliefert
-  /// werden müssen.
-  static Uint8List _wav(List<(double, double, double)> notes) {
-    final seconds = notes.map((n) => n.$2 + n.$3).reduce(max);
-    final samples = Float64List((seconds * _sampleRate).ceil());
-    for (final (frequency, start, duration) in notes) {
-      final first = (start * _sampleRate).round();
-      final length = (duration * _sampleRate).round();
-      for (var i = 0; i < length && first + i < samples.length; i++) {
-        final t = i / _sampleRate;
-        final envelope = min(1, t / 0.01) * pow(1 - i / length, 2);
-        samples[first + i] += sin(2 * pi * frequency * t) * envelope * 0.35;
-      }
-    }
-    final data = ByteData(44 + samples.length * 2);
-    void text(int at, String s) {
-      for (var i = 0; i < s.length; i++) {
-        data.setUint8(at + i, s.codeUnitAt(i));
-      }
-    }
-
-    text(0, 'RIFF');
-    data.setUint32(4, 36 + samples.length * 2, Endian.little);
-    text(8, 'WAVEfmt ');
-    data
-      ..setUint32(16, 16, Endian.little)
-      ..setUint16(20, 1, Endian.little)
-      ..setUint16(22, 1, Endian.little)
-      ..setUint32(24, _sampleRate, Endian.little)
-      ..setUint32(28, _sampleRate * 2, Endian.little)
-      ..setUint16(32, 2, Endian.little)
-      ..setUint16(34, 16, Endian.little);
-    text(36, 'data');
-    data.setUint32(40, samples.length * 2, Endian.little);
-    for (var i = 0; i < samples.length; i++) {
-      data.setInt16(
-        44 + i * 2,
-        (samples[i].clamp(-1.0, 1.0) * 32767).round(),
-        Endian.little,
-      );
-    }
-    return data.buffer.asUint8List();
   }
 }
 

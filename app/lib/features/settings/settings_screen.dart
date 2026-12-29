@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/providers.dart';
 import '../steps/step_providers.dart';
+import '../training/audio/tone_picker.dart';
 import '../world/world_controller.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -18,6 +19,10 @@ class SettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Einstellungen')),
       body: ListView(
         children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: TonePicker(),
+          ),
           Builder(
             builder: (context) => ListTile(
               leading: const Icon(Icons.upload_outlined),

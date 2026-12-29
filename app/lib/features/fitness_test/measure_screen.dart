@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../training/audio/coach_audio.dart';
+import '../training/audio/tone_picker.dart';
 import '../training/camera/pose_source.dart';
 import '../training/fight/camera_stage.dart';
 import '../training/fight/fight_colors.dart';
@@ -67,7 +68,7 @@ class _MeasureScreenState extends ConsumerState<MeasureScreen> with PhoneTurn {
             : 'Die Kamera ist abgebrochen.',
       ),
     );
-    unawaited(_audio.start());
+    unawaited(startCoach(ref, _audio));
     unawaited(_open());
   }
 
@@ -151,7 +152,6 @@ class _MeasureScreenState extends ConsumerState<MeasureScreen> with PhoneTurn {
       }
     }
     if (phase == MeasurePhase.setup) checkTurn(frame);
-    _audio.follow(tracker.p, active: _session.repStartMs != null);
     _pacer
         .update(
           frame.ms,

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../training/audio/coach_audio.dart';
+import '../training/audio/tone_picker.dart';
 import '../training/camera/pose_source.dart';
 import '../training/fight/fight_colors.dart';
 import '../training/fight/fight_hud.dart';
@@ -59,7 +60,7 @@ class _StretchCameraScreenState extends ConsumerState<StretchCameraScreen> {
         );
       },
     );
-    unawaited(_audio.start());
+    unawaited(startCoach(ref, _audio));
     unawaited(_open());
   }
 

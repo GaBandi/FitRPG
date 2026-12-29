@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../audio/coach_audio.dart';
+import '../audio/tone_picker.dart';
 import '../camera/pose_source.dart';
 import '../motion/exercise.dart';
 import '../motion/pose.dart';
@@ -130,7 +131,7 @@ class _FightScreenState extends ConsumerState<FightScreen>
       _onFrame,
       onError: (Object e) => setState(() => _error = _message(e)),
     );
-    unawaited(_audio.start());
+    unawaited(startCoach(ref, _audio));
     unawaited(_open());
     unawaited(_loadHitPicture());
   }
@@ -230,10 +231,6 @@ class _FightScreenState extends ConsumerState<FightScreen>
         _session.switchTo != null &&
         (_session.paused || _session.phase == FightPhase.rest);
     if (_session.phase == FightPhase.setup || moving) checkTurn(frame);
-    _audio.follow(
-      tracker.p,
-      active: _session.phase == FightPhase.round && _session.repStartMs != null,
-    );
     _pacer
         .update(
           frame.ms,
@@ -331,7 +328,6 @@ class _FightScreenState extends ConsumerState<FightScreen>
 
   void _finish() {
     _enemyLifeNextTime = _session.won ? null : _session.fight.enemyLifeNextTime;
-    _audio.follow(0, active: false);
     _reward = widget.setup?.onEnded(_session);
   }
 

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/world.dart';
+import 'audio/tone_picker.dart';
 import 'fight/enemy_art.dart';
 import 'fight/fight_screen.dart';
 import 'motion/exercise.dart';
@@ -110,6 +111,8 @@ class _FightIntro extends ConsumerWidget {
                       .read(trainingSettingsProvider.notifier)
                       .save(intensity: s.single),
                 ),
+                const SizedBox(height: 16),
+                const TonePicker(),
               ],
             ),
           ),

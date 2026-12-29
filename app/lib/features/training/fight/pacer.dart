@@ -92,7 +92,7 @@ class Pacer {
       _turned = false;
       _deepest = 0;
       if ((repStartMs - _goal).abs() > _slackMs) _goal = repStartMs;
-      _cued = max(_cued, 3);
+      _cued = max(_cued, 2);
     } else if (repStartMs == null && _moving) {
       _moving = false;
       // Die Wiederholung zählt schon kurz vor dem Ende der Kurve als fertig.
@@ -108,7 +108,7 @@ class Pacer {
       if (!_turned && depth < _deepest - .15) {
         _turned = true;
         if (ms < _turn) _goal = ms - length / 2;
-        _cued = 6;
+        _cued = 4;
       }
     } else if (ms > _goal + max(length / 2, 1800)) {
       // Niemand ist mitgegangen: noch einmal mit Vorlauf.
@@ -125,19 +125,13 @@ class Pacer {
     _cued = 0;
   }
 
-  /// Vor jedem Wechsel zwei Klicks im Abstand des halben Vorlaufs, dann der
-  /// Klang der Richtung. Nach einer Lücke im Bild zählt nur der letzte.
+  /// Vor jedem Wechsel ein leiser Schlag, dann der Klang der Richtung. Nach einer Lücke im Bild zählt nur der letzte.
   List<Cue> _cues() {
     final soon = _soonMs;
     final due = <(double, Cue)>[
-      (_goal - soon, Cue.soon),
       (_goal - soon / 2, Cue.soon),
       (_goal, Cue.down),
-      if (_moving) ...[
-        (_turn - soon, Cue.soon),
-        (_turn - soon / 2, Cue.soon),
-        (_turn, Cue.up),
-      ],
+      if (_moving) ...[(_turn - soon / 2, Cue.soon), (_turn, Cue.up)],
     ];
     final passed = due.where((d) => d.$1 <= _now).length;
     if (passed <= _cued) return const [];
