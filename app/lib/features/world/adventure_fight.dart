@@ -1,0 +1,253 @@
+import 'dart:async';
+
+import 'package:fitness_world/fitness_world.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/comic.dart';
+import '../fitness_test/fitness_test_screen.dart';
+import '../hero/item_view.dart';
+import '../training/fight/enemy_art.dart';
+import '../training/fight/fight_screen.dart';
+import '../training/motion/exercise.dart';
+import '../training/training_settings.dart';
+import 'world_controller.dart';
+
+/// Öffnet einen Kampf. Ohne Einstufung kommt zuerst der Einstiegstest.
+Future<void> openAdventureFight(
+  BuildContext context,
+  WidgetRef ref,
+  String key,
+) async {
+  final navigator = Navigator.of(context);
+  if (ref.read(worldProvider).value!.untested.isNotEmpty) {
+    final done = await navigator.push(
+      MaterialPageRoute<bool>(builder: (_) => const FitnessTestScreen()),
+    );
+    if (done != true || !navigator.mounted) return;
+  }
+  await navigator.push(
+    MaterialPageRoute<void>(builder: (_) => AdventureFightScreen(key)),
+  );
+}
+
+/// Vorbereitung auf einen Kampf der Reise.
+class AdventureFightScreen extends ConsumerStatefulWidget {
+  const AdventureFightScreen(this.fightKey, {super.key});
+
+  final String fightKey;
+
+  @override
+  ConsumerState<AdventureFightScreen> createState() => _AdventureFightState();
+}
+
+class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
+  Exercise _exercise = gameExercises.first;
+  bool _hero = false;
+
+  @override
+  Widget build(BuildContext context) {
+    // Hält die gewählte Kamera für den Kampf bereit.
+    ref.watch(trainingSettingsProvider);
+    final journey = ref.watch(worldProvider).value;
+    final open = journey?.fights
+        .where((f) => f.key == widget.fightKey)
+        .firstOrNull;
+    // Nach dem Sieg gibt es den Kampf nicht mehr, der Bildschirm schließt sich.
+    if (journey == null || open == null) return const Scaffold();
+
+    final content = journey.content;
+    final enemy = content.enemies[open.enemy]!;
+    final text = Theme.of(context).textTheme;
+    final left = journey.fightsLeft(ref.read(worldProvider.notifier).today);
+    final hero = open.life == null ? _hero : open.hero;
+    final preview = Fight(
+      journey.rules,
+      enemy,
+      shares: const {},
+      heroMode: hero,
+    );
+    final variant = journey.fitness[_exercise.id]?.variant;
+    final weakRounds = enemy.rounds
+        .where((r) => r.weakTo == _exercise.id)
+        .length;
+    return Scaffold(
+      appBar: AppBar(title: Text(open.isGate ? 'Wächter' : 'Kampf')),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  SizedBox(height: 200, child: EnemyArt(enemy.id)),
+                  const SizedBox(height: 12),
+                  Text(
+                    content.name('enemies', enemy.id),
+                    style: text.headlineMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                  Text(
+                    content.text('enemies', enemy.id),
+                    textAlign: TextAlign.center,
+                  ),
+                  if (open.life case final life?) ...[
+                    const SizedBox(height: 12),
+                    ComicBar(
+                      value: life / preview.enemyMaxLife,
+                      label: 'Leben des Gegners',
+                      color: ComicColors.red,
+                    ),
+                    const Text('Noch verwundet vom letzten Mal'),
+                  ],
+                  const SizedBox(height: 16),
+                  if (gameExercises.length > 1) ...[
+                    SegmentedButton<Exercise>(
+                      segments: [
+                        for (final e in gameExercises)
+                          ButtonSegment(value: e, label: Text(e.plural)),
+                      ],
+                      selected: {_exercise},
+                      onSelectionChanged: (s) =>
+                          setState(() => _exercise = s.single),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  IconLine(
+                    Icons.sports_martial_arts,
+                    '${enemy.rounds.length} Runden mit je '
+                    '${preview.roundLength.round()} Sekunden '
+                    '${_exercise.plural}'
+                    '${variant == null ? '' : ' (${content.label('variants', '${_exercise.id}.$variant')})'}. '
+                    'Langsam und tief macht am meisten Schaden.',
+                  ),
+                  if (weakRounds > 0)
+                    IconLine(
+                      Icons.bolt,
+                      'In $weakRounds von ${enemy.rounds.length} Runden ist er '
+                      'gegen ${_exercise.plural} besonders schwach.',
+                    ),
+                  const IconLine(
+                    Icons.phone_iphone,
+                    'Stell das Handy hochkant auf Hüfthöhe und geh zurück, bis '
+                    'Schultern bis Knie im Bild sind.',
+                  ),
+                  const IconLine(
+                    Icons.favorite_outline,
+                    'Wärm dich kurz auf. Bei Schmerzen oder Schwindel hör '
+                    'sofort auf.',
+                  ),
+                  if (journey.heroModeUnlocked(_exercise.id))
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Heldenmodus'),
+                      subtitle: const Text(
+                        'Längere Runden, zäherer Gegner, mehr Gold',
+                      ),
+                      value: hero,
+                      onChanged: open.life == null
+                          ? (on) => setState(() => _hero = on)
+                          : null,
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    left > 0
+                        ? left == 1
+                              ? 'Heute noch 1 Kampf'
+                              : 'Heute noch $left Kämpfe'
+                        : content.label('messages', 'dailyLimit'),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  FilledButton.icon(
+                    icon: const Icon(Icons.play_arrow),
+                    label: const Text('Kampf starten'),
+                    onPressed: left > 0
+                        ? () => _start(journey, open, enemy, hero)
+                        : null,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _start(
+    Journey journey,
+    OpenFight open,
+    Enemy enemy,
+    bool hero,
+  ) async {
+    if (journey.safetyHold && !await _confirmSafety(journey)) return;
+    if (!mounted) return;
+    final controller = ref.read(worldProvider.notifier);
+    final navigator = Navigator.of(context);
+    var won = false;
+    await navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => FightScreen(
+          rules: journey.rules,
+          enemy: enemy,
+          exercise: _exercise,
+          setup: FightSetup(
+            share: journey.share(_exercise.id),
+            gear: journey.gear,
+            level: journey.level,
+            enemyLife: open.life,
+            heroMode: hero,
+            onEnded: (session) async {
+              won = session.won;
+              final reward = await controller.finishFight(
+                open.key,
+                session.fight,
+                _exercise.id,
+              );
+              return RewardPanel(
+                content: journey.content,
+                reward: reward,
+                note: won && enemy.boss
+                    ? 'Das ganze Tal gehört wieder den Leuten, die darin wohnen. '
+                          'Du hast das Abenteuer geschafft!'
+                    : null,
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    if (won && mounted) navigator.pop();
+  }
+
+  Future<bool> _confirmSafety(Journey journey) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Erst abklären'),
+        content: Text(journey.content.label('fitnessTest', 'safety_advice')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Später'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Ist abgeklärt'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return false;
+    await ref.read(worldProvider.notifier).clearSafetyHold();
+    return true;
+  }
+}

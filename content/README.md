@@ -11,7 +11,7 @@ Inhalte und Regeln der ersten Version: ein Gebiet mit 10 Orten, 5 Gegner, 20 Aus
 | `data/enemies.json`, `items.json`, `levels.json` | Gegner mit Beute, Ausrüstung, Level |
 | `data/fitness_test.json`, `exercises.json` | Einstiegstest, Übungen und Varianten |
 | `data/rules.json` | Alle Stellschrauben der Regeln |
-| `lib/` | Laden der Daten (`WorldContent`), Rechenregeln (`WorldRules`), ein Kampf ohne Oberfläche (`Fight`) |
+| `lib/` | Laden der Daten (`WorldContent`), Rechenregeln (`WorldRules`), ein Kampf ohne Oberfläche (`Fight`), der Fortschritt eines Spielers (`Journey`) |
 | `tool/sim.py` | Balancing-Simulation |
 
 ## In der App benutzen

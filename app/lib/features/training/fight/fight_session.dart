@@ -102,6 +102,7 @@ class FightSession {
     List<Item> gear = const [],
     int level = 1,
     double? enemyLife,
+    bool heroMode = false,
   }) : tracker = RepTracker(exercise),
        fight = Fight(
          rules,
@@ -110,6 +111,7 @@ class FightSession {
          gear: gear,
          level: level,
          enemyLife: enemyLife,
+         heroMode: heroMode,
        ) {
     enemyStartLife = fight.enemyLife;
   }

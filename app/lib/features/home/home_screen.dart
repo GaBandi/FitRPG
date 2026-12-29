@@ -1,12 +1,18 @@
 import 'dart:async';
 
+import 'package:fitness_world/fitness_world.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/comic.dart';
+import '../fitness_test/fitness_test_screen.dart';
+import '../hero/hero_screen.dart';
 import '../settings/settings_screen.dart';
 import '../steps/step_providers.dart';
 import '../steps/steps_card.dart';
+import '../steps/test_steps.dart';
 import '../training/training_screen.dart';
+import '../world/world_controller.dart';
 import '../world/world_screen.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -53,15 +59,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final world = ref.watch(worldProvider);
+    final addSteps = ref.watch(testStepsProvider);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Fitness RPG'),
         actions: [
-          IconButton(
-            tooltip: 'Einstellungen',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => _open(const SettingsScreen()),
-          ),
+          // In der Online-Testversion gibt es keine Datei zum Sichern.
+          if (addSteps == null)
+            IconButton(
+              tooltip: 'Einstellungen',
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: () => _open(const SettingsScreen()),
+            ),
         ],
       ),
       body: RefreshIndicator(
@@ -69,17 +79,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const StepsCard(),
+            if (world case AsyncValue(value: final journey?))
+              ..._adventure(journey)
+            else if (world is AsyncError)
+              const Text('Das Abenteuer lässt sich gerade nicht laden.'),
             const SizedBox(height: 16),
-            FilledButton.icon(
-              icon: const Icon(Icons.map_outlined),
-              label: const Text('Karte öffnen'),
-              onPressed: () => _open(const WorldScreen()),
-            ),
-            const SizedBox(height: 8),
+            const StepsCard(),
+            if (addSteps != null) ...[
+              const SizedBox(height: 16),
+              _TestSteps((steps) async {
+                await addSteps(steps);
+                await _refresh();
+              }),
+            ],
+            const SizedBox(height: 16),
             OutlinedButton.icon(
               icon: const Icon(Icons.fitness_center),
-              label: const Text('Training starten'),
+              label: const Text('Freies Training'),
               onPressed: () => _open(const TrainingScreen()),
             ),
           ],
@@ -87,4 +103,86 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
     );
   }
+
+  List<Widget> _adventure(Journey journey) {
+    final today = ref.read(worldProvider.notifier).today;
+    return [
+      ComicPanel(
+        color: const Color(0xFFCDEFFF),
+        onTap: () => _open(const WorldScreen()),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TripStatus(journey),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              icon: const Icon(Icons.map_outlined),
+              label: Text(
+                journey.trip == null
+                    ? 'Ziel auf der Karte wählen'
+                    : 'Zur Karte',
+              ),
+              onPressed: () => _open(const WorldScreen()),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
+      LevelPanel(journey, onTap: () => _open(const HeroScreen())),
+      if (journey.untested.isNotEmpty || journey.offerRetest(today)) ...[
+        const SizedBox(height: 16),
+        ComicPanel(
+          color: const Color(0xFFFFE9A8),
+          onTap: () => _open(const FitnessTestScreen()),
+          child: Row(
+            children: [
+              const Icon(Icons.speed, size: 34),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  journey.untested.isNotEmpty
+                      ? 'Mach den Einstiegstest, dann passen die Gegner zu dir.'
+                      : journey.content.label('messages', 'retestOffer'),
+                ),
+              ),
+              const Icon(Icons.chevron_right),
+            ],
+          ),
+        ),
+      ],
+      WaitingList(journey),
+    ];
+  }
+}
+
+class _TestSteps extends StatelessWidget {
+  const _TestSteps(this.onAdd);
+
+  final Future<void> Function(int steps) onAdd;
+
+  @override
+  Widget build(BuildContext context) => ComicPanel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Testschritte', style: Theme.of(context).textTheme.titleMedium),
+        const Text(
+          'Im Browser gibt es keinen Schrittzähler. Zum Ausprobieren kannst du '
+          'hier Schritte hinzufügen.',
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final steps in const [500, 2000, 5000])
+              OutlinedButton(
+                onPressed: () => onAdd(steps),
+                child: Text('+${formatSteps(steps)}'),
+              ),
+          ],
+        ),
+      ],
+    ),
+  );
 }

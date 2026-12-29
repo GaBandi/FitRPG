@@ -4,6 +4,6 @@ Ein Fitness-Rollenspiel fürs Handy: Schritte bringen dich auf der Karte voran, 
 
 | Ordner | Inhalt |
 | --- | --- |
-| `app/` | Die Flutter-App: Schrittzähler, Spielstand, erster Kampf |
+| `app/` | Die Flutter-App: Schritte, Karte, Kämpfe, Beute, Ausrüstung |
 | `prototype/` | Kamera-Prototyp: Skelett, Wiederholungen, Bewertung |
 | `content/` | Spielwelt: Orte, Gegner, Ausrüstung, Balancing |

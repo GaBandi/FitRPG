@@ -1,0 +1,158 @@
+import 'dart:math';
+
+import 'package:fitness_rpg/app.dart';
+import 'package:fitness_rpg/core/providers.dart';
+import 'package:fitness_rpg/features/steps/step_ledger.dart';
+import 'package:fitness_rpg/features/steps/step_providers.dart';
+import 'package:fitness_rpg/features/training/audio/coach_audio.dart';
+import 'package:fitness_rpg/features/training/camera/pose_source.dart';
+import 'package:fitness_rpg/features/world/world_controller.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import '../../fakes.dart';
+import '../training/fake_camera.dart';
+
+void main() {
+  late Database database;
+  late FakePoseSource camera;
+  late FakeStepSource source;
+  final now = DateTime(2026, 6, 10, 12);
+
+  setUp(() async {
+    rootBundle.clear();
+    database = await openTestDatabase();
+    camera = FakePoseSource();
+    source = FakeStepSource(() => now);
+  });
+  tearDown(() => database.close());
+
+  /// Datenbank und Spielwelt antworten in echter Zeit.
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 12; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<void> open(WidgetTester tester, {double scale = 1}) async {
+    tester.view.physicalSize = const Size(375 * 3, 667 * 3);
+    tester.view.devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = scale;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          stepSourceProvider.overrideWithValue(source),
+          stepLedgerProvider.overrideWithValue(
+            StepLedger(database, source, now: () => now),
+          ),
+          randomProvider.overrideWithValue(Random(1)),
+          clockProvider.overrideWithValue(() => now),
+          poseSourceProvider.overrideWithValue(() => camera),
+          coachAudioProvider.overrideWithValue(FakeAudio.new),
+        ],
+        child: const FitnessRpgApp(),
+      ),
+    );
+    await settle(tester);
+  }
+
+  Future<void> tap(WidgetTester tester, Finder finder) async {
+    if (finder.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        finder,
+        150,
+        scrollable: find.byType(Scrollable).last,
+      );
+    }
+    await tester.ensureVisible(finder.first);
+    await tester.pump();
+    await tester.tap(finder.first);
+    await settle(tester);
+  }
+
+  testWidgets('von den Schritten über den Test bis zur Beute', (tester) async {
+    source.walk(DateTime(2026, 6, 10, 9), 1600);
+    await open(tester);
+    expect(find.text('1.600 Schritte im Vorrat'), findsOneWidget);
+
+    await tap(tester, find.text('Ziel auf der Karte wählen'));
+    await tap(tester, find.text('Birkenweiler · 1.500 Schritte'));
+    await tap(tester, find.text('Losgehen, 1.500 Schritte'));
+    expect(find.text('100 Schritte im Vorrat'), findsOneWidget);
+    expect(find.text('Offene Kämpfe', skipOffstage: false), findsOneWidget);
+
+    // Der erste Kampf führt zuerst in den Einstiegstest.
+    await tap(tester, find.text('Moosling'));
+    expect(find.text('Wie fit bist du gerade?'), findsOneWidget);
+    for (var i = 0; i < 3; i++) {
+      await tap(tester, find.text('Nein').at(i));
+    }
+    await tap(tester, find.text('Weiter'));
+    await tap(tester, find.text('Weiter'));
+    await tap(tester, find.text('Ich bin warm'));
+    await camera.stand(tester, 4.5);
+    for (var i = 0; i < 7; i++) {
+      await camera.squat(tester, 5);
+    }
+    await tap(tester, find.text('Ich höre auf'));
+    expect(find.text('7 Kniebeugen'), findsOneWidget);
+    expect(find.textContaining('Einstufung 8'), findsOneWidget);
+    await tap(tester, find.text('Fertig'));
+
+    expect(find.text('Heute noch 4 Kämpfe'), findsOneWidget);
+    await tap(tester, find.text('Kampf starten'));
+    await camera.stand(tester, 5);
+    for (var i = 0; i < 40 && find.text('Sieg!').evaluate().isEmpty; i++) {
+      await camera.squat(tester, 5);
+    }
+    await settle(tester);
+    expect(find.text('Sieg!'), findsOneWidget);
+    expect(find.text('+40 Erfahrung'), findsOneWidget);
+    expect(find.text('Noch einmal', skipOffstage: false), findsNothing);
+    await tap(tester, find.text('Weiter'));
+
+    // Zurück auf der Karte ist der Kampf verschwunden.
+    expect(find.text('Offene Kämpfe', skipOffstage: false), findsNothing);
+    await tap(tester, find.text('Dorfschmied'));
+    expect(find.text('Lederwams'), findsOneWidget);
+    expect(find.text('Jagdspeer', skipOffstage: false), findsNothing);
+  });
+
+  testWidgets('Ja bei der Sicherheit rät zum Arzt statt zur Messung', (
+    tester,
+  ) async {
+    await open(tester);
+    await tap(tester, find.textContaining('Mach den Einstiegstest'));
+    await tap(tester, find.text('Ja').first);
+    await tap(tester, find.text('Nein').at(1));
+    await tap(tester, find.text('Nein').at(2));
+    await tap(tester, find.text('Weiter'));
+    expect(find.text('Erst abklären'), findsOneWidget);
+    await tap(tester, find.text('Verstanden'));
+    expect(find.textContaining('Mach den Einstiegstest'), findsNothing);
+  });
+
+  testWidgets('alles passt auch bei großer Schrift', (tester) async {
+    source.walk(DateTime(2026, 6, 10, 9), 1000);
+    await open(tester, scale: 2);
+    await tap(tester, find.text('Ziel auf der Karte wählen'));
+    await tap(tester, find.textContaining('Birkenweiler ·'));
+    await tap(tester, find.textContaining('Losgehen'));
+    expect(find.text('Unterwegs: Birkenweiler'), findsWidgets);
+    await tester.pageBack();
+    await settle(tester);
+    await tap(tester, find.textContaining('Erfahrung bis Level'));
+    expect(find.text('Dein Held'), findsOneWidget);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -2000));
+    await tester.pump();
+  });
+}

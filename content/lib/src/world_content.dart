@@ -75,6 +75,22 @@ class WorldContent {
   /// Name eines Orts, Gegners oder Gegenstands, z. B. `name('enemies', id)`.
   String name(String group, String id) =>
       ((texts[group] as Json)[id] as Json)['name'] as String;
+
+  /// Beschreibung zu [name].
+  String text(String group, String id) =>
+      ((texts[group] as Json)[id] as Json)['text'] as String;
+
+  /// Einfacher Text ohne Beschreibung, z. B. `label('slots', 'weapon')`.
+  String label(String group, String id) => (texts[group] as Json)[id] as String;
+
+  /// Wirkung eines Gegenstands in Worten.
+  String effectText(Json effect) {
+    final suffix =
+        effect['type'] == 'damagePct' ? '.${effect['exercise']}' : '';
+    return label('effects', '${effect['type']}$suffix')
+        .replaceAll('{value}', '${effect['value']}'.replaceAll('-', '−'))
+        .replaceAll('{minGrade}', '${effect['minGrade']}');
+  }
 }
 
 class Enemy {

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'enemy_art.dart';
 import 'fight_colors.dart';
-import 'fight_painters.dart';
 import 'fight_session.dart';
 
 class FightResultView extends StatelessWidget {
@@ -11,17 +11,21 @@ class FightResultView extends StatelessWidget {
     required this.enemyName,
     required this.onAgain,
     required this.onDone,
+    this.reward,
   });
 
   final FightSession session;
   final String enemyName;
-  final VoidCallback onAgain;
+  final VoidCallback? onAgain;
   final VoidCallback onDone;
+
+  /// Was der Kampf eingebracht hat, nur im Abenteuer.
+  final Widget? reward;
 
   @override
   Widget build(BuildContext context) {
     final fight = session.fight, reps = session.reps;
-    final left = (fight.enemyLifeNextTime / session.enemy.life * 100).round();
+    final left = (fight.enemyLifeNextTime / fight.enemyMaxLife * 100).round();
     final misses = session.misses;
     return SafeArea(
       child: ListView(
@@ -29,7 +33,7 @@ class FightResultView extends StatelessWidget {
         children: [
           SizedBox(
             height: 150,
-            child: CustomPaint(painter: MooslingPainter(beaten: session.won)),
+            child: EnemyArt(session.enemy.id, beaten: session.won),
           ),
           const SizedBox(height: 12),
           Text(
@@ -48,6 +52,10 @@ class FightResultView extends StatelessWidget {
             textAlign: TextAlign.center,
             style: const TextStyle(color: FightColors.muted, fontSize: 17),
           ),
+          if (reward case final reward?) ...[
+            const SizedBox(height: 20),
+            reward,
+          ],
           const SizedBox(height: 24),
           Wrap(
             spacing: 12,
@@ -69,8 +77,12 @@ class FightResultView extends StatelessWidget {
           const SizedBox(height: 24),
           for (final (i, rep) in reps.indexed) _RepRow(i + 1, rep),
           const SizedBox(height: 24),
-          FilledButton(onPressed: onAgain, child: const Text('Noch einmal')),
-          TextButton(onPressed: onDone, child: const Text('Fertig')),
+          if (onAgain == null)
+            FilledButton(onPressed: onDone, child: const Text('Weiter'))
+          else ...[
+            FilledButton(onPressed: onAgain, child: const Text('Noch einmal')),
+            TextButton(onPressed: onDone, child: const Text('Fertig')),
+          ],
         ],
       ),
     );

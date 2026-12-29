@@ -4,20 +4,20 @@
   "start": "grenzlager",
   "places": [
     {"id": "grenzlager", "kind": "camp", "map": [8, 88]},
-    {"id": "birkenweiler", "kind": "village", "map": [22, 78], "shop": "dorfladen"},
-    {"id": "moosbruch", "kind": "swamp", "map": [38, 86], "chest": "moostruhe"},
-    {"id": "alte_muehle", "kind": "ruin", "map": [24, 56], "chest": "muehltruhe"},
-    {"id": "wolfsschlucht", "kind": "gorge", "map": [48, 64], "gate": "dornwolf"},
-    {"id": "brueckenwacht", "kind": "outpost", "map": [64, 56], "shop": "wachladen"},
+    {"id": "birkenweiler", "kind": "village", "map": [20, 73], "shop": "dorfladen"},
+    {"id": "moosbruch", "kind": "swamp", "map": [46, 88], "chest": "moostruhe"},
+    {"id": "alte_muehle", "kind": "ruin", "map": [19, 52], "chest": "muehltruhe"},
+    {"id": "wolfsschlucht", "kind": "gorge", "map": [50, 66], "gate": "dornwolf"},
+    {"id": "brueckenwacht", "kind": "outpost", "map": [70, 53], "shop": "wachladen"},
     {
       "id": "nebelkapelle",
       "kind": "chapel",
-      "map": [80, 68],
+      "map": [86, 71],
       "gate": "knochenwaechter",
       "chest": "kapellentruhe"
     },
-    {"id": "grauhoehle", "kind": "cave", "map": [60, 36], "gate": "knochenwaechter", "chest": "hoehlentruhe"},
-    {"id": "trollpass", "kind": "pass", "map": [78, 26], "gate": "steintroll"},
+    {"id": "grauhoehle", "kind": "cave", "map": [54, 38], "gate": "knochenwaechter", "chest": "hoehlentruhe"},
+    {"id": "trollpass", "kind": "pass", "map": [82, 28], "gate": "steintroll"},
     {"id": "hohlfeste", "kind": "fortress", "map": [90, 10], "gate": "hohlkoenig"}
   ],
   "routes": [

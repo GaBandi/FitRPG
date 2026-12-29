@@ -16,6 +16,29 @@ import 'fight_painters.dart';
 import 'fight_result.dart';
 import 'fight_session.dart';
 
+/// Womit ein Kampf im Abenteuer beginnt.
+class FightSetup {
+  const FightSetup({
+    required this.share,
+    required this.gear,
+    required this.level,
+    required this.onEnded,
+    this.enemyLife,
+    this.heroMode = false,
+  });
+
+  final double share;
+  final List<Item> gear;
+  final int level;
+
+  /// Restleben eines schon verwundeten Gegners.
+  final double? enemyLife;
+  final bool heroMode;
+
+  /// Verbucht den Kampf genau einmal und liefert die Anzeige der Beute.
+  final Future<Widget> Function(FightSession session) onEnded;
+}
+
 /// Ein Kampf vor der Kamera, vom Aufstellen bis zum Ergebnis.
 class FightScreen extends ConsumerStatefulWidget {
   const FightScreen({
@@ -23,11 +46,15 @@ class FightScreen extends ConsumerStatefulWidget {
     required this.rules,
     required this.enemy,
     required this.exercise,
+    this.setup,
   });
 
   final WorldRules rules;
   final Enemy enemy;
   final Exercise exercise;
+
+  /// Ohne [setup] ist es ein freies Training ohne Beute.
+  final FightSetup? setup;
 
   @override
   ConsumerState<FightScreen> createState() => _FightScreenState();
@@ -43,6 +70,8 @@ class _FightScreenState extends ConsumerState<FightScreen>
 
   /// Zeigt nach dem Ergebnis an, wie viel Leben dem Gegner noch bleibt.
   double? _enemyLifeNextTime;
+
+  Future<Widget>? _reward;
 
   bool _ready = false;
   String? _error;
@@ -81,6 +110,18 @@ class _FightScreenState extends ConsumerState<FightScreen>
   }
 
   FightSession _newSession() {
+    if (widget.setup case final setup?) {
+      return FightSession(
+        rules: widget.rules,
+        enemy: widget.enemy,
+        exercise: widget.exercise,
+        share: setup.share,
+        gear: setup.gear,
+        level: setup.level,
+        enemyLife: setup.enemyLife,
+        heroMode: setup.heroMode,
+      );
+    }
     final content = widget.rules.content;
     return FightSession(
       rules: widget.rules,
@@ -223,6 +264,7 @@ class _FightScreenState extends ConsumerState<FightScreen>
   void _finish() {
     _enemyLifeNextTime = _session.won ? null : _session.fight.enemyLifeNextTime;
     _audio.follow(0, active: false);
+    _reward = widget.setup?.onEnded(_session);
   }
 
   void _retreat() {
@@ -261,7 +303,8 @@ class _FightScreenState extends ConsumerState<FightScreen>
             (FightPhase.finished, _, _) => FightResultView(
               session: _session,
               enemyName: _coach.enemyName,
-              onAgain: _again,
+              onAgain: widget.setup == null ? _again : null,
+              reward: _reward == null ? null : _RewardSlot(_reward!),
               onDone: () => Navigator.of(context).pop(),
             ),
             (_, final error?, _) => FightNotice(
@@ -354,4 +397,24 @@ class _FightScreenState extends ConsumerState<FightScreen>
       ],
     );
   }
+}
+
+class _RewardSlot extends StatelessWidget {
+  const _RewardSlot(this.reward);
+
+  final Future<Widget> reward;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+    future: reward,
+    builder: (_, result) =>
+        result.data ??
+        (result.hasError
+            ? const Text(
+                'Der Kampf ließ sich nicht speichern.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: FightColors.blood, fontSize: 17),
+              )
+            : const Center(child: CircularProgressIndicator())),
+  );
 }
