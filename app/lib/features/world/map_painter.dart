@@ -70,10 +70,10 @@ class MapPainter extends CustomPainter {
           path,
           _ink(
             6.5,
-          )..color = walked ? const Color(0xFFB98A4A) : const Color(0xFF5E5148),
+          )..color = walked ? const Color(0xFF9A6A48) : const Color(0xFF50545F),
         );
       final marks = _ink(2.5)
-        ..color = walked ? const Color(0xFFFFDC8A) : const Color(0xFFA79BB0);
+        ..color = walked ? const Color(0xFFFFC9A3) : ComicColors.muted;
       for (var d = 4.0; d < metric.length; d += 12) {
         canvas.drawPath(
           metric.extractPath(d, min(d + 4, metric.length)),
@@ -86,7 +86,7 @@ class MapPainter extends CustomPainter {
           trip.forward
               ? metric.extractPath(0, at)
               : metric.extractPath(at, metric.length),
-          _ink(6)..color = ComicColors.red,
+          _ink(6.5)..color = ComicColors.ember,
         );
       }
     }

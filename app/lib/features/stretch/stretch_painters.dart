@@ -163,11 +163,11 @@ class StretchFigure extends CustomPainter {
     }
 
     for (final leg in f.body) {
-      limb(leg, ComicColors.blue, .12);
+      limb(leg, const Color(0xFF6D7380), .12);
     }
-    if (id != 'sidebend') limb(f.work, ComicColors.red, .12);
-    limb(f.trunk, ComicColors.yellow, .26);
-    if (id == 'sidebend') limb(f.work, ComicColors.red, .09);
+    if (id != 'sidebend') limb(f.work, ComicColors.ember, .12);
+    limb(f.trunk, const Color(0xFF8D919C), .26);
+    if (id == 'sidebend') limb(f.work, ComicColors.ember, .09);
     limb(f.arm, ComicColors.text, .09);
     canvas
       ..drawCircle(
