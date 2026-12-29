@@ -335,7 +335,7 @@ class _FightScreenState extends ConsumerState<FightScreen>
           child: SafeArea(
             top: false,
             child: SizedBox(
-              height: 170,
+              height: MediaQuery.sizeOf(context).height < 720 ? 130 : 170,
               width: double.infinity,
               child: CustomPaint(
                 painter: TrackPainter(

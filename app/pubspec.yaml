@@ -21,6 +21,7 @@ dependencies:
   sqflite: ^2.4.8
   step_history:
     path: packages/step_history
+  web: ^1.1.2
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -32,6 +33,17 @@ flutter:
   uses-material-design: true
   assets:
     - assets/pose/
+  # Sonst lädt die Online-Version die Schrift von einem Google-Server.
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-Regular.ttf
+        - asset: assets/fonts/Roboto-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Roboto-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Roboto-Black.ttf
+          weight: 900
 
 # Ogg, Opus und Co. braucht die Tonführung nicht.
 hooks:

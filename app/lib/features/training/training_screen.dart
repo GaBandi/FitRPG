@@ -56,60 +56,73 @@ class _FightIntro extends ConsumerWidget {
             as String;
     final seconds = enemy.rounds.first.sec;
     return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(16),
+      child: Column(
         children: [
-          const SizedBox(
-            height: 190,
-            child: CustomPaint(painter: MooslingPainter()),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                const SizedBox(
+                  height: 150,
+                  child: CustomPaint(painter: MooslingPainter()),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  content.name('enemies', enemy.id),
+                  style: text.headlineMedium,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 4),
+                Text(description, textAlign: TextAlign.center),
+                const SizedBox(height: 24),
+                _Tip(
+                  Icons.sports_martial_arts,
+                  '${enemy.rounds.length} Runden mit je $seconds Sekunden '
+                  'Kniebeugen. Langsam und tief macht am meisten Schaden.',
+                ),
+                const _Tip(
+                  Icons.phone_iphone,
+                  'Stell das Handy hochkant auf Hüfthöhe und geh zurück, bis '
+                  'Schultern bis Knie im Bild sind. Der Ton führt dich, auch wenn '
+                  'du nicht hinsiehst.',
+                ),
+                const _Tip(
+                  Icons.favorite_outline,
+                  'Wärm dich kurz auf. Bei Schmerzen oder Schwindel hör sofort auf.',
+                ),
+                const SizedBox(height: 16),
+                Text('Wie fordernd soll es sein?', style: text.titleMedium),
+                const SizedBox(height: 8),
+                SegmentedButton<Intensity>(
+                  segments: [
+                    for (final i in Intensity.values)
+                      ButtonSegment(value: i, label: Text(i.label)),
+                  ],
+                  selected: {settings.intensity},
+                  onSelectionChanged: (s) => ref
+                      .read(trainingSettingsProvider.notifier)
+                      .save(intensity: s.single),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 12),
-          Text(
-            content.name('enemies', enemy.id),
-            style: text.headlineMedium,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 4),
-          Text(description, textAlign: TextAlign.center),
-          const SizedBox(height: 24),
-          _Tip(
-            Icons.sports_martial_arts,
-            '${enemy.rounds.length} Runden mit je $seconds Sekunden '
-            'Kniebeugen. Langsam und tief macht am meisten Schaden.',
-          ),
-          const _Tip(
-            Icons.phone_iphone,
-            'Stell das Handy hochkant auf Hüfthöhe und geh zurück, bis '
-            'Schultern bis Knie im Bild sind. Der Ton führt dich, auch wenn '
-            'du nicht hinsiehst.',
-          ),
-          const _Tip(
-            Icons.favorite_outline,
-            'Wärm dich kurz auf. Bei Schmerzen oder Schwindel hör sofort auf.',
-          ),
-          const SizedBox(height: 16),
-          Text('Wie fordernd soll es sein?', style: text.titleMedium),
-          const SizedBox(height: 8),
-          SegmentedButton<Intensity>(
-            segments: [
-              for (final i in Intensity.values)
-                ButtonSegment(value: i, label: Text(i.label)),
-            ],
-            selected: {settings.intensity},
-            onSelectionChanged: (s) => ref
-                .read(trainingSettingsProvider.notifier)
-                .save(intensity: s.single),
-          ),
-          const SizedBox(height: 24),
-          FilledButton.icon(
-            icon: const Icon(Icons.play_arrow),
-            label: const Text('Kampf starten'),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => FightScreen(
-                  rules: rules,
-                  enemy: enemy,
-                  exercise: const Squat(),
+          // Immer sichtbar, auch auf kleinen Bildschirmen.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: FilledButton.icon(
+                icon: const Icon(Icons.play_arrow),
+                label: const Text('Kampf starten'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => FightScreen(
+                      rules: rules,
+                      enemy: enemy,
+                      exercise: const Squat(),
+                    ),
+                  ),
                 ),
               ),
             ),
