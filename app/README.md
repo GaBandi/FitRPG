@@ -27,6 +27,7 @@ Der Workflow `.github/workflows/app.yml` macht dasselbe bei jedem Pull Request u
 | `lib/features/world/` | Karte, offene Kämpfe, Truhen. `WorldController` verbucht Schritte und speichert den Fortschritt |
 | `lib/features/hero/` | Level, Ausrüstung, Läden |
 | `lib/features/gym/` | Gym mit eingezogenen Monstern, Wahl des Trainingspartners |
+| `lib/features/stretch/` | Dehnen am Rastplatz: Seitbeuge und Hüftbeuger, je 20 Sekunden auf zwei Seiten |
 | `lib/features/fitness_test/` | Einstiegstest mit Sicherheitsfragen und Messung |
 | `lib/core/comic.dart` | Farben und Bausteine im Comic-Stil |
 | `assets/enemies/` | Platz für Gegnerbilder, Namen und Maße stehen dort in der README |
@@ -77,6 +78,12 @@ Jede Übung aus `exercises` gehört automatisch zum Abenteuer: Die App fragt den
 - „An der Wand“ ist in `content/data/exercises.json` mit `"camera": false` ausgeblendet, weil die Messung dafür nicht passt.
 - Ohne `FightSetup` ist der Kampf ein freies Training: „Locker“, „Normal“ und „Fordernd“ ersetzen die Einstufung, Beute gibt es nicht.
 - `AppDelegate.swift` übernimmt Ansagen, Ton im Lautlos-Modus und das Wachhalten des Bildschirms.
+
+## Dehnen
+
+`Navigator.of(context).push<bool>(StretchScreen.route())` öffnet Auswahl und Kamera und liefert `true`, wenn eine Übung auf beiden Seiten voll gehalten wurde. Belohnung und Spielstand sind Sache des Aufrufers.
+
+`HoldTracker` misst ruhiges Halten, übertragen aus `prototype/core/hold.js` und `stretches.js`. Beim Wackeln wartet die Zeit, und mehr Tiefe bringt nichts, damit niemand über die eigene Grenze geht. Beim Hüftbeuger wird nicht geprüft, ob wirklich das andere Bein vorn ist, weil die Erkennung von der Seite die Beine verwechseln kann.
 
 ## Online-Testversion
 
