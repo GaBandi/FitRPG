@@ -519,6 +519,103 @@ void main() {
     );
   });
 
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('Kapitel 1: Etappen, Beutewahl, Schmiede, Schrift $scale', (
+      tester,
+    ) async {
+      await open(tester, scale: scale, testTools: true);
+      Future<void> skip() =>
+          tap(tester, find.text('Zur nächsten Etappe springen'));
+
+      await see(tester, find.text('Etappe 1-1'.toUpperCase()));
+      await tap(tester, find.text('Der erste Schritt'));
+      expect(find.text('Geschichte'), findsOneWidget);
+      expect(find.textContaining('Die Große Esse'), findsOneWidget);
+      await see(tester, find.text('1-7 Der hohle Thron'));
+      await tester.pageBack();
+      await settle(tester);
+
+      await skip();
+      await toTop(tester);
+      await tap(tester, find.text('Etappe 1-1 geschafft'));
+      expect(find.textContaining('Ohne Glut kein Eisen'), findsOneWidget);
+      await tap(tester, find.text('Beute aussuchen'));
+      expect(find.text('Such dir eins aus'), findsOneWidget);
+
+      // Aufgeschoben bleibt die Wahl liegen.
+      await tap(tester, find.text('Später entscheiden'));
+      await tap(tester, find.text('Beute zum Aussuchen'));
+      await tap(tester, find.text('Nehmen'));
+      expect(find.text('Such dir eins aus'), findsNothing);
+      expect(find.text('Beute zum Aussuchen'), findsNothing);
+
+      // Bis zum Knochenwächter und seiner Macke.
+      while (find.text('Knochenwächter').evaluate().isEmpty) {
+        await skip();
+        await toTop(tester);
+        await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+        await settle(tester);
+        final journey = ProviderScope.containerOf(
+          tester.element(find.byType(ListView).last),
+        ).read(worldProvider).value!;
+        if (journey.fights.any((f) => f.enemy == 'knochenwaechter')) break;
+      }
+      await toTop(tester);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ListView).last),
+      );
+      await tester.runAsync(container.read(worldProvider.notifier).skipTest);
+      await settle(tester);
+      await tap(tester, find.text('Knochenwächter'));
+      await see(tester, find.text('Macke: Wachablösung'));
+      await tap(tester, find.text('Umrüsten'));
+      expect(find.text('Waffe'), findsOneWidget);
+      await tester.pageBack();
+      await settle(tester);
+      await see(tester, find.text('Beides'));
+      await tester.pageBack();
+      await settle(tester);
+
+      while (container.read(worldProvider).value!.stage != null) {
+        await skip();
+      }
+      await toTop(tester);
+      await see(tester, find.text('Kapitel geschafft!'));
+      await tester.runAsync(
+        () => container.read(saveStoreProvider).read('world').then((doc) async {
+          final data = {...doc!.data, 'iron': 3, 'gold': 200};
+          (data['owned'] as List).add('lederwams');
+          await container
+              .read(saveStoreProvider)
+              .write('world', SaveDocument(version: 1, data: data));
+        }),
+      );
+      container.invalidate(worldProvider);
+      await settle(tester);
+      await tester.tap(find.text('Held'));
+      await settle(tester);
+      await tap(tester, find.textContaining('Schmiede ·'));
+      expect(find.text('3 Eisen'), findsOneWidget);
+      final smelt = find.textContaining('Einschmelzen: +');
+      await tap(tester, smelt);
+      await tap(tester, find.widgetWithText(FilledButton, 'Einschmelzen'));
+      await see(tester, find.textContaining(RegExp(r'^[45] Eisen')));
+      await tap(tester, find.text('Schmieden'));
+      expect(
+        container
+            .read(worldProvider)
+            .value!
+            .owned
+            .where(
+              (id) =>
+                  container.read(worldProvider).value!.content.items[id]!.set !=
+                  null,
+            ),
+        isNotEmpty,
+      );
+    });
+  }
+
   testWidgets('ohne Testversion gibt es keine Abkürzungen', (tester) async {
     await open(tester);
     await tester.drag(find.byType(ListView).first, const Offset(0, -3000));

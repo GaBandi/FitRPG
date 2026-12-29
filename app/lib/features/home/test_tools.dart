@@ -50,6 +50,11 @@ class TestTools extends ConsumerWidget {
           const SizedBox(height: 8),
           for (final (icon, label, action) in [
             (
+              Icons.flag,
+              'Zur nächsten Etappe springen',
+              () => unawaited(_stage(context, ref)),
+            ),
+            (
               Icons.explore,
               'Alle Ereignisse herbeiholen',
               () => unawaited(_encounters(context, controller)),
@@ -90,6 +95,23 @@ class TestTools extends ConsumerWidget {
             ),
         ],
       ),
+    );
+  }
+
+  /// Der erste Sprung führt zum Wächter, der zweite besiegt ihn.
+  Future<void> _stage(BuildContext context, WidgetRef ref) async {
+    final controller = ref.read(worldProvider.notifier);
+    final enemy = await controller.skipStage();
+    final journey = ref.read(worldProvider).value;
+    if (!context.mounted || journey == null) return;
+    _say(
+      context,
+      enemy != null
+          ? '${journey.content.name('enemies', enemy)} wartet oben auf dich. '
+                'Noch einmal springen besiegt ihn.'
+          : journey.stage == null
+          ? 'Kapitel 1 ist geschafft.'
+          : 'Weiter mit Etappe ${journey.stage!.id}. Oben warten Truhen.',
     );
   }
 

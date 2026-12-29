@@ -9,6 +9,9 @@ R=L('rules.json');EN={e['id']:e for e in L('enemies.json')['enemies']};IT={i['id
 for e in EN.values():
     if 'partner' in e:
         for n,v in enumerate(e['partner']['values'],1): IT[f"partner:{e['id']}:{n}"]={'slot':'partner','effects':[dict(e['partner'],value=v)]}
+SETS=L('items.json')['sets'];STAGES=L('story_eschental.json')['stages']
+for s in SETS:
+    for b in s['bonuses']: IT[f"set:{s['id']}:{b['pieces']}"]={'slot':'set','effects':b['effects']}
 LV=L('levels.json');AREA=L('area_eschental.json')
 
 # ---- Referenzregeln (so soll die App rechnen) ----
@@ -19,12 +22,15 @@ def grade(rom,sec,posture):
 def share_of(rep_secs,measure):
     f=R['fitness'];return clamp(sum(min(s,R['damage']['maxCountedSec']) for s in rep_secs)/measure,f['minShare'],f['maxShare'])
 def eff(gear,t): return sum(e['value'] for i in gear for e in IT[i]['effects'] if e['type']==t)
-def equip_pct(gear,ex,g):
+def with_sets(gear):
+    return gear+[f"set:{s['id']}:{b['pieces']}" for s in SETS for b in s['bonuses'] if sum(IT[i].get('set')==s['id'] for i in gear)>=b['pieces']]
+def equip_pct(gear,ex,g,sec=0):
     p=0
     for i in gear:
         for e in IT[i]['effects']:
             if e['type']=='damagePct' and e['exercise'] in('any',ex): p+=e['value']
             if e['type']=='damagePctMinGrade' and g>=e['minGrade']: p+=e['value']
+            if e['type']=='damagePctMinSec' and sec>=e['minSec']: p+=e['value']
     return min(p,R['damage']['equipmentCapPct'])
 def damage(sec,g,share,equipPct=0,comboPct=0,weak=False):
     d=R['damage']
@@ -63,21 +69,21 @@ def test(p,rng):
     return res
 def pace(p,ph,only):
     """wer die Anzeige liest, passt sein Tempo an die Phase an"""
-    need=ph.get('slowSec',0) if ph['type']=='armor' or only else 0
+    need=ph.get('slowSec',0) if ph['type'] in('armor','stone') or only else 0
     return dict(p,sec=max(p['sec'],need*1.15)) if p['sec']>=2.5 else p
-def fight(p,shares,enemy,gear,level,rng,wound=None,only=None,hero=False,start=1.0,weakened=0):
-    e=EN[enemy];hm=R['heroMode'];maxhp=e['life']*(hm['enemyLifeFactor'] if hero else 1);hp=maxhp if wound is None else wound
+def fight(p,shares,enemy,gear,level,rng,wound=None,only=None,hero=False,start=1.0,weakened=0,eased=False):
+    gear=with_sets(gear);e=EN[enemy];Q=e.get('quirk',{});slowN=0;prev=None;delay=next((x for i in gear for x in IT[i]['effects'] if x['type']=='slowDelaySec'),None);hm=R['heroMode'];maxhp=e['life']*(hm['enemyLifeFactor'] if hero else 1);hp=maxhp if wound is None else wound
     life=R['player']['baseLife']+LV['levels'][level-1]['lifeBonus']+eff(gear,'lifeFlat');full=life
     every=e['attack']['everySec']*(1+eff(gear,'enemyAttackDelayPct')/100);C=R['combo'];combo=eff(gear,'comboStartSec');forg=eff(gear,'comboForgivePerFight')
     E=[c*start for c in p['E']];timer=0;grades=[];n=0;PH=e.get('phases',[]);begin=hp
     for ri,rd in enumerate(e['rounds']):
-        ex=only or rd['weakTo'];T=rd['sec']+(hm['extraRoundSec'] if hero else 0);ev=[(t,1,s,g) for t,s,g in do_round(pace(p,PH[ri],only) if PH else p,E,ex,T,rng)]
+        ex=only or rd['weakTo'];T=rd['sec']+(hm['extraRoundSec'] if hero else 0);ev=[(t,1,s,g) for t,s,g in do_round(pace(p,PH[ri] if PH else Q,only) if PH or Q.get('type')=='stone' else p,E,ex,T,rng)]
         ph=PH[ri] if PH else {};weak=ri<weakened;floor=begin*(1-(ri+1)/len(PH)) if PH else -math.inf;streak=0;brisk=False
         aim=ph.get('weakDamageFactor',1) if weak else 1;hit=1+ph.get('weakHitPct',0)/100*weak
-        t=every-timer
-        while t<=T: ev.append((t,0,0,0));t+=every
-        lastatk=-timer;timer=T-(t-every);last=-99
-        for t,kind,s,g in sorted(ev):
+        nxt=every-timer;lastatk=-timer;last=-99;ev.sort()
+        while ev or nxt<=T:
+            if ev and (ev[0][0]<=nxt or nxt>T): t,kind,s,g=ev.pop(0)
+            else: t,kind,s,g=nxt,0,0,0;nxt+=every
             if kind:
                 n+=1;f=hit;wanted=False
                 if ph.get('type')=='armor' and s<ph['weakSlowSec' if weak else 'slowSec']: f*=ph['bounceFactor']
@@ -87,21 +93,31 @@ def fight(p,shares,enemy,gear,level,rng,wound=None,only=None,hero=False,start=1.
                     else: brisk=True
                 if ph.get('type')=='finale':
                     streak=streak+1 if g>=C['minGrade'] else 0;f=1+min(streak*ph['weakStreakPct' if weak else 'streakPct'],ph['maxPct'])/100
+                if Q.get('type')=='stone' and s<Q['easedSlowSec' if eased else 'slowSec']: f*=Q['bounceFactor']
+                if Q.get('type')=='guard' and prev==ex: f*=Q['easedRepeatFactor' if eased else 'repeatFactor']
+                if delay and s>=delay['minSec']:
+                    slowN+=1
+                    if slowN%delay['every']==0: nxt+=delay['value'];lastatk+=delay['value']
                 grades.append(g)
-                hp-=min(hp-floor,f*damage(s,g,shares[ex],equip_pct(gear,ex,g),min(combo*C['pctPerControlledSec'],C['maxPct']),ex==rd['weakTo']))
+                hp-=min(hp-floor,f*damage(s,g,shares[ex],equip_pct(gear,ex,g,s),min(combo*C['pctPerControlledSec'],C['maxPct']),ex==rd['weakTo']))
                 if g>=C['minGrade'] or wanted: combo+=min(s,6);last=t
                 elif forg: forg-=1
                 else: combo=min(combo,C['maxPct']/C['pctPerControlledSec'])*C['keepOnMistake']
                 if hp<=0: return dict(win=True,rounds=ri+1,life=life/full,reps=n,g=sum(grades)/n)
             else:
-                lastatk=t;b=R['block'];life-=aim*e['attack']['damage']*(1+eff(gear,'damageTakenPct')/100)*(b['damageFactor'] if t-last<=b['goodRepWithinSec'] else 1)
+                lastatk=t;b=R['block'];ok=t-last<=b['goodRepWithinSec'];life-=aim*e['attack']['damage']*(1+eff(gear,'damageTakenPct')/100)*(b['damageFactor']*(1+eff(gear,'blockedDamagePct')/100) if ok else 1)
+                if ok: hp-=min(max(0,hp-floor),eff(gear,'blockReflect'))
+                if hp<=0: return dict(win=True,rounds=ri+1,life=max(0,life)/full,reps=n,g=sum(grades)/max(n,1))
                 if life<=0: return dict(win=False,ko=True,hp=hp,rounds=ri+1,life=0,reps=n,g=sum(grades)/max(n,1))
             if PH and hp<=floor+1e-6: timer=t-lastatk;break  # Phase geschafft, Runde endet
+        else: timer=every-(nxt-T)
+        prev=ex
         rest(p,E,rd['restAfterSec']);life=min(full,life+(eff(gear,'healBetweenRounds') if ri<2 else 0))
     return dict(win=False,ko=False,hp=hp,rounds=3,life=life/full,reps=n,g=sum(grades)/max(n,1))
 
 # ---- ganze Reise ----
 PATH=['grenzlager','birkenweiler','moosbruch','wolfsschlucht','brueckenwacht','nebelkapelle','brueckenwacht','grauhoehle','trollpass','hohlfeste']
+WANT={'stone':'schneckentempo','frenzy':'tuersteher'}
 def value(i,only=None):  # einfache Kaufentscheidung
     v=0
     for e in IT[i]['effects']: v+=e['value']*{'damagePct':1 if e.get('exercise') in('any',only) else 0 if only else .5,'comboStartSec':.6,'comboForgivePerFight':4,'enemyAttackDelayPct':.4,'lifeFlat':.4,'damageTakenPct':-.4,'stepPct':.5,'goldPct':.2,'healBetweenRounds':.4,'damagePctMinGrade':.5}[e['type']]
@@ -118,6 +134,19 @@ class Hero:
             it=IT[i]
             if it['minLevel']<=s.level and (it['slot'] not in b or value(i,s.only)>value(b[it['slot']],s.only)): b[it['slot']]=i
         return list(b.values())
+    def gear_for(s,en,start):
+        """das Set zur Macke des Gegners, wenn mindestens zwei Teile da sind; sonst das übliche"""
+        q=EN[en].get('quirk',{}).get('type');w=WANT.get(q) or ('schneckentempo' if EN[en].get('boss') else None)
+        fit=[i for i in s.own if IT[i].get('set')==w and IT[i]['minLevel']<=s.level]
+        if len(fit)<2: return start
+        slots={IT[i]['slot'] for i in fit};return fit+[i for i in start if IT[i]['slot'] not in slots]
+    def offer(s,pool):
+        o=[i for i in pool if i not in s.own and not (s.only=='squat' and i=='jagdspeer')];s.rng.shuffle(o)
+        if not o: return
+        started={IT[i].get('set') for i in s.own}-{None};f=next((i for i in o if IT[i].get('set') in started),None)
+        if f: o.remove(f);o.insert(0,f)
+        n=lambda i:sum(IT[k].get('set')==IT[i].get('set') for k in s.own) if IT[i].get('set') else 0
+        s.own.add(max(o[:R['loot']['choices']],key=lambda i:(n(i),value(i,s.only))))
     def partner(s):
         """bester Schadenspartner, sonst mehr Leben, sonst mehr Erfahrung"""
         for m in ('moosling','beinhard','steintroll','knochenwaechter'):
@@ -128,9 +157,11 @@ class Hero:
             if not c: return
             i=max(c,key=lambda x:value(x,s.only));s.own.add(i);s.gold-=IT[i]['price']
     def fight(s,key,en,start):
-        e=EN[en];m=s.partner();gear=s.gear
+        e=EN[en];m=s.partner();gear=s.gear_for(en,s.gear)
         if m: n=s.together.get(m,0);gear=gear+[f"partner:{m}:{sum(x<=n for x in R['partner']['levelAtFights'])}"];s.together[m]=n+1
-        r=fight(s.p,s.sh,en,gear,s.level,s.rng,s.wound.get(key),s.only,start=start*clamp(s.rng.gauss(1,.1),.7,1.2))
+        s.lost=getattr(s,'lost',{});eased=s.lost.get(key,0)>=R['easeAfterLosses']
+        r=fight(s.p,s.sh,en,gear,s.level,s.rng,s.wound.get(key),s.only,start=start*clamp(s.rng.gauss(1,.1),.7,1.2),eased=eased)
+        if not r['win']: s.lost[key]=s.lost.get(key,0)+1
         first=key not in s.wound;s.log.append((en,first,r,s.level))
         if r['win']:
             s.wound.pop(key,None);s.xp+=round(e['xp']*(1+eff(gear,'xpPct')/100));F=R['friendship'];s.friend[en]=s.friend.get(en,0)+(F['perCleanWin'] if round(r['g'])>=F['cleanGradeAtLeast'] else F['perWin']);s.gold+=round(s.rng.randint(*e['gold'])*(1+eff(s.gear,'goldPct')/100))
@@ -156,6 +187,9 @@ def journey(p,rng,only=None):
         if not done:
             if 'gate' in pl: todo.append(('fight',{'enemy':pl['gate']}))
             if 'chest' in pl: todo.append(('chest',{'chest':pl['chest']}))
+        if not done:
+            for st in STAGES:
+                if b in st['places']: todo+=[('chest',{'chest':c}) for c in st['chests']]
         if 'shop' in pl: todo.append(('merchant',{'shop':pl['shop']}))
     day=0;bank=0;i=0;left=0
     while i<len(todo) and day<200:
@@ -173,6 +207,7 @@ def journey(p,rng,only=None):
             elif k=='chest':
                 c=AREA['chests'][v['chest']];h.gold+=rng.randint(*c['gold'])
                 if 'item' in c: h.own.add(c['item'])
+                if 'choices' in c: h.offer(c['choices'])
             else: h.buy(v['shop'])
             i+=1
     return h,day
@@ -211,6 +246,18 @@ if __name__=='__main__':
                 for i in range(N): rng=random.Random(i);q=person(p,rng);wins+=fight(q,test(q,rng),'hohlkoenig',['hammer_der_tiefe','plattenpanzer','metronom'],8,rng,only=only,weakened=w)['win']
                 o.append(f"{100*wins/N:4.0f}%")
         print(f"{n:22}",' '.join(o[:4]),' | ',' '.join(o[4:]))
+    print('-- Macken: erster Versuch mit beiden Sets und mit üblicher Ausrüstung')
+    KIT={'Türsteher':['absperrkeule','breitschulterplatte','gaesteliste'],'Schneckentempo':['schneckenhammer','kriechpanzer','sanduhr'],'Üblich':['hammer_der_tiefe','plattenpanzer','metronom']}
+    for n,p in PROFILES.items():
+        o=[]
+        for e,l in(('dornwolf',4),('steintroll',7),('hohlkoenig',8)):
+            rs=[]
+            for k in KIT.values():
+                w=0
+                for i in range(N): rng=random.Random(i);q=person(p,rng);w+=fight(q,test(q,rng),e,k,l,rng)['win']
+                rs.append(f"{100*w/N:.0f}")
+            o.append(f"{e} {'/'.join(rs)} %")
+        print(f"{n:22}",'  '.join(o),'  ('+'/'.join(KIT)+')')
     print('-- Heldenmodus, erster Versuch, typische Ausrüstung')
     G={'moosling':(1,['knueppel']),'beinhard':(1,['knueppel']),'muskelkater':(2,['jagdspeer','lederwams']),'plankenstein':(3,['jagdspeer','lederwams']),'dornwolf':(3,['jagdspeer','lederwams']),'knochenwaechter':(5,['klinge_des_schwurs','kettenhemd']),'steintroll':(7,['hammer_der_tiefe','plattenpanzer','metronom']),'hohlkoenig':(8,['hammer_der_tiefe','plattenpanzer','metronom'])}
     for n in('Stark','Sehr stark'):

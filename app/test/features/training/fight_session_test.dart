@@ -92,6 +92,73 @@ void main() {
     ),
   );
 
+  Player against(
+    String enemy, {
+    bool both = false,
+    bool eased = false,
+    List<String> gear = const [],
+  }) {
+    final items = [for (final id in gear) rules.content.items[id]!];
+    return Player(
+      FightSession(
+        rules: rules,
+        enemy: rules.content.enemies[enemy]!,
+        exercise: const Squat(),
+        share: 0.75,
+        level: 7,
+        eased: eased,
+        gear: [...items, ...rules.setBonuses(items)],
+        switchTo: both ? (exercise: const Pushup(), share: 0.75) : null,
+      ),
+    );
+  }
+
+  test('Steinhaut: Regel steht da, schnelle Kniebeugen prallen ab', () {
+    final p = against('steintroll')..untilRound();
+    expect(p.session.phaseCall, 'Steinhaut: ab 4 s');
+    expect(p.events.whereType<RoundStarted>().single.rule, contains('4 Sek'));
+    p.squat(3);
+    expect(p.session.reps.last.bounced, isTrue);
+    expect(p.session.reps.last.hint, 'Langsamer!');
+    p.squat(5);
+    expect(p.session.reps.last.bounced, isFalse);
+    final eased = against('steintroll', eased: true)..untilRound();
+    expect(eased.session.phaseCall, 'Steinhaut: ab 3 s');
+  });
+
+  test('Wachablösung: im Wechsel jede Runde eine neue Übung', () {
+    final p = against('knochenwaechter', both: true)..untilRound();
+    p.squat(4);
+    while (p.session.phase == FightPhase.round) {
+      p.stand(1);
+    }
+    expect(p.events.whereType<RoundEnded>().single.next?.id, 'pushup');
+    expect(p.session.exercise.id, 'pushup');
+    expect(p.session.phaseCall, isNull);
+
+    final same = against('knochenwaechter')..untilRound();
+    same.squat(4);
+    while (same.session.phase == FightPhase.round) {
+      same.stand(1);
+    }
+    expect(same.session.exercise.id, 'squat');
+    expect(same.session.phaseCall, 'Kennt er schon: nur 75 %');
+  });
+
+  test('Türsteher: Abwehr schlägt zurück und zählt als Schaden', () {
+    final p = against(
+      'dornwolf',
+      gear: ['absperrkeule', 'breitschulterplatte', 'gaesteliste'],
+    )..untilRound();
+    while (p.count<EnemyAttacked>() == 0) {
+      p.squat(4);
+    }
+    final attack = p.events.whereType<EnemyAttacked>().first;
+    expect((attack.blocked, attack.damage, attack.reflected), (true, 0, 6));
+    final hits = p.session.reps.fold<double>(0, (sum, r) => sum + r.damage);
+    expect(p.session.damageDealt, hits + 6);
+  });
+
   test('Boss: am Panzer prallen schnelle Kniebeugen ab', () {
     final p = boss()..untilRound();
     expect(p.session.phaseCall, 'Panzer: ab 4 s');

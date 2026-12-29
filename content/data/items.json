@@ -1,6 +1,22 @@
 {
   "schemaVersion": 1,
   "slots": ["weapon", "armor", "boots", "talisman"],
+  "sets": [
+    {
+      "id": "tuersteher",
+      "bonuses": [
+        {"pieces": 2, "effects": [{"type": "blockedDamagePct", "value": -100}]},
+        {"pieces": 3, "effects": [{"type": "blockReflect", "value": 6}]}
+      ]
+    },
+    {
+      "id": "schneckentempo",
+      "bonuses": [
+        {"pieces": 2, "effects": [{"type": "damagePctMinSec", "minSec": 4.5, "value": 15}]},
+        {"pieces": 3, "effects": [{"type": "slowDelaySec", "minSec": 4.5, "every": 3, "value": 1}]}
+      ]
+    }
+  ],
   "items": [
     {
       "id": "knueppel",
@@ -167,6 +183,60 @@
       "minLevel": 7,
       "price": 360,
       "effects": [{"type": "damagePctMinGrade", "minGrade": 90, "value": 10}]
+    },
+    {
+      "id": "absperrkeule",
+      "slot": "weapon",
+      "set": "tuersteher",
+      "rarity": "rare",
+      "minLevel": 2,
+      "price": 140,
+      "effects": [{"type": "damagePct", "exercise": "any", "value": 10}]
+    },
+    {
+      "id": "breitschulterplatte",
+      "slot": "armor",
+      "set": "tuersteher",
+      "rarity": "rare",
+      "minLevel": 2,
+      "price": 140,
+      "effects": [{"type": "lifeFlat", "value": 10}]
+    },
+    {
+      "id": "gaesteliste",
+      "slot": "talisman",
+      "set": "tuersteher",
+      "rarity": "rare",
+      "minLevel": 2,
+      "price": 140,
+      "effects": [{"type": "healBetweenRounds", "value": 5}]
+    },
+    {
+      "id": "schneckenhammer",
+      "slot": "weapon",
+      "set": "schneckentempo",
+      "rarity": "rare",
+      "minLevel": 2,
+      "price": 140,
+      "effects": [{"type": "damagePct", "exercise": "any", "value": 10}]
+    },
+    {
+      "id": "kriechpanzer",
+      "slot": "armor",
+      "set": "schneckentempo",
+      "rarity": "rare",
+      "minLevel": 2,
+      "price": 140,
+      "effects": [{"type": "enemyAttackDelayPct", "value": 10}]
+    },
+    {
+      "id": "sanduhr",
+      "slot": "talisman",
+      "set": "schneckentempo",
+      "rarity": "rare",
+      "minLevel": 2,
+      "price": 140,
+      "effects": [{"type": "comboStartSec", "value": 5}]
     }
   ]
 }

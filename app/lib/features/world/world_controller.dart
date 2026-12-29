@@ -161,6 +161,17 @@ class WorldController extends AsyncNotifier<Journey> {
   Future<void> addTestWeek({required bool done}) =>
       _change((j) => j.addTestWeek(done: done));
 
+  /// Behält eins der angebotenen Teile.
+  Future<bool> takeOffer(String key, String item) =>
+      _change((j) => j.takeOffer(key, item));
+
+  Future<bool> smelt(String item) => _change((j) => j.smelt(item));
+
+  Future<bool> forge(String item) => _change((j) => j.forge(item));
+
+  /// Nur für die Online-Testversion.
+  Future<String?> skipStage() => _change((j) => j.skipStage());
+
   Future<bool> buy(String item) => _change((j) => j.buy(item));
 
   Future<bool> equip(String item) => _change((j) => j.equip(item));

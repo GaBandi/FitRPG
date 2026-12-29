@@ -17,6 +17,7 @@ import '../steps/step_providers.dart';
 import '../steps/step_source.dart';
 import '../steps/steps_card.dart';
 import '../steps/test_steps.dart';
+import '../story/story_view.dart';
 import '../stretch/stretch_painters.dart';
 import '../stretch/stretch_screen.dart';
 import '../training/fight/enemy_art.dart';
@@ -179,6 +180,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           label: const Text('Ziel auf der Karte wählen'),
           onPressed: () => _show(1),
         ),
+      const SizedBox(height: 12),
+      StagePanel(journey),
       WaitingList(journey),
       if (journey.untested.isNotEmpty || journey.offerRetest(today)) ...[
         const SizedBox(height: 12),

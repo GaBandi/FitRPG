@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "chapter": 1,
+  "stages": [
+    {"id": "1-1", "places": ["birkenweiler"], "enemies": ["moosling", "beinhard"], "chests": ["etappe_1"]},
+    {"id": "1-2", "places": ["moosbruch", "alte_muehle"], "enemies": ["moosling", "muskelkater"], "chests": ["etappe_2"]},
+    {"id": "1-3", "places": ["wolfsschlucht"], "enemies": ["dornwolf"], "chests": ["etappe_3"]},
+    {"id": "1-4", "places": ["brueckenwacht"], "enemies": ["plankenstein", "dornwolf"], "chests": ["etappe_4"]},
+    {"id": "1-5", "places": ["grauhoehle"], "enemies": ["knochenwaechter"], "chests": ["etappe_5"]},
+    {"id": "1-6", "places": ["trollpass"], "enemies": ["steintroll"], "chests": ["etappe_6", "etappe_6_troll"], "elite": true},
+    {"id": "1-7", "places": ["hohlfeste"], "enemies": ["hohlkoenig"], "chests": ["etappe_7"], "boss": true}
+  ]
+}

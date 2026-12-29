@@ -49,7 +49,81 @@
     "gluecksmuenze": {"name": "Glücksmünze", "text": "Fällt immer auf die richtige Seite."},
     "kampftrommel": {"name": "Kampftrommel", "text": "Du bist schon im Takt, bevor es losgeht."},
     "metronom": {"name": "Metronom", "text": "Verzeiht dir einen Fehler pro Kampf."},
-    "hohlauge": {"name": "Hohlauge", "text": "Es sieht nur vollkommene Bewegungen."}
+    "hohlauge": {"name": "Hohlauge", "text": "Es sieht nur vollkommene Bewegungen."},
+    "absperrkeule": {"name": "Absperrkeule", "text": "Du kommst hier nicht rein."},
+    "breitschulterplatte": {"name": "Breitschulterplatte", "text": "Füllt jeden Türrahmen."},
+    "gaesteliste": {"name": "Gästeliste", "text": "Der Dornwolf steht nicht drauf."},
+    "schneckenhammer": {"name": "Schneckenhammer", "text": "Kommt spät an, aber er kommt an."},
+    "kriechpanzer": {"name": "Kriechpanzer", "text": "Eile ist darin nicht vorgesehen."},
+    "sanduhr": {"name": "Sanduhr", "text": "Jedes Korn eine saubere Sekunde."}
+  },
+  "sets": {
+    "tuersteher": {"name": "Türsteher", "text": "Abwehren und zurückschlagen. Stark gegen Gegner, die oft angreifen."},
+    "schneckentempo": {"name": "Schneckentempo", "text": "Langsam und schwer. Stark gegen Steinhaut und Panzer."}
+  },
+  "quirks": {
+    "frenzy": {
+      "name": "Dauerangriff",
+      "text": "Greift alle {everySec} Sekunden an. Nur gute Wiederholungen wehren ihn ab.",
+      "tip": "Das Set „Türsteher“ macht aus jeder Abwehr einen Treffer."
+    },
+    "heavy": {
+      "name": "Schwergewicht",
+      "text": "Schlägt selten zu, aber jeder Treffer kostet {damage} Leben.",
+      "tip": "Zähl mit: Eine gute Wiederholung kurz vor dem Schlag wehrt ihn ab."
+    },
+    "guard": {
+      "name": "Wachablösung",
+      "text": "Er merkt sich deine Übung. Machst du in der nächsten Runde dieselbe, zählt sie nur {repeatPct} %.",
+      "tip": "Wechsle nach jeder Runde die Übung."
+    },
+    "stone": {
+      "name": "Steinhaut",
+      "text": "Wiederholungen unter {slowSec} Sekunden prallen ab und zählen nur {bouncePct} %.",
+      "tip": "Das Set „Schneckentempo“ belohnt genau das langsame Tempo, das er verlangt."
+    }
+  },
+  "story": {
+    "chapter": "Kapitel 1: Das Eschental",
+    "intro": "Die Große Esse ist erloschen, das Schmiedefeuer, aus dem alle Kraft im Land kommt. Der innere Schweinehund hat ihre Glut in fünf Stücke geteilt und an fünf Herrscher verschenkt, damit sie bequem werden. Das erste liegt in der Hohlfeste.",
+    "ember": "1. Glutstück"
+  },
+  "stages": {
+    "1-1": {
+      "name": "Der erste Schritt",
+      "text": "Im Grenzlager ist es kalt geworden, seit die Esse nicht mehr brennt. Der Weg nach Birkenweiler ist kurz, aber zwei haben dort schon lange keinen Besuch mehr gehabt.",
+      "done": "In Birkenweiler ist die Schmiede dunkel. „Ohne Glut kein Eisen“, sagt der Schmied und drückt dir in die Hand, was er noch hat."
+    },
+    "1-2": {
+      "name": "Weicher Boden",
+      "text": "Zwei Wege führen weiter, durch den Moosbruch oder zur alten Mühle. Auf beiden schleicht etwas herum, dem selbst alles wehtut.",
+      "done": "Im Schlamm findest du Kreidestaub. Jemand hat hier trainiert, und zwar kurz und lustlos."
+    },
+    "1-3": {
+      "name": "Dreimal geknurrt",
+      "text": "Der Dornwolf lässt niemanden zu Atem kommen. Wer hektisch wird, hat schon verloren.",
+      "done": "Der Wolf legt sich hin. An seinem Halsband hängt ein Zettel: „Lass keinen vorbei. Bequem ist sicher. Gez. S.“"
+    },
+    "1-4": {
+      "name": "Die letzte Wache",
+      "text": "Auf der Straße zur Brücke hält Plankenstein den Unterarmstütz seit hundert Jahren. Er weiß nicht mehr, warum.",
+      "done": "Die Wache hat noch ein Set aus besseren Zeiten. „Damit war nie jemand schnell“, sagt der Hauptmann, „aber angekommen sind alle.“"
+    },
+    "1-5": {
+      "name": "Wachablösung",
+      "text": "In der Grauhöhle steht der Knochenwächter und wartet auf jemanden, der ihn ablöst. Mit derselben Übung beeindruckst du ihn nur einmal.",
+      "done": "„Endlich Feierabend“, klappert er und macht den Weg frei. In seiner Kiste liegt Ausrüstung für jede Schicht."
+    },
+    "1-6": {
+      "name": "Zoll oder Kampf",
+      "text": "Der Steintroll nimmt keine Münzen. Hastige Schläge spürt er nicht einmal. Rüste dich um, bevor du anfängst.",
+      "done": "Der Troll reibt sich die Schulter. „Langsam. Respekt.“ Dann zeigt er zur Feste: „Der da oben ist seit Jahren nicht mehr aufgestanden.“"
+    },
+    "1-7": {
+      "name": "Der hohle Thron",
+      "text": "Der Hohlkönig sitzt auf dem ersten Glutstück und ist innen längst leer. Mit fünf Hinweisen findest du sein Versteck, jeder weitere schwächt ihn.",
+      "done": "„Er hat gesagt, ich darf sitzen bleiben“, flüstert der König. Unter dem Thron glüht das erste Stück der Großen Esse. In Birkenweiler brennt wieder ein Schmiedefeuer, und unter der Feste führt eine rostige Treppe nach unten."
+    }
   },
   "chests": {
     "wegtruhe": "Truhe am Wegrand",
@@ -58,6 +132,14 @@
     "kapellentruhe": "Opferkasten",
     "hoehlentruhe": "Truhe der Wächter",
     "geldbeutel": "Verlorener Geldbeutel",
+    "etappe_1": "Etappe 1-1 geschafft",
+    "etappe_2": "Etappe 1-2 geschafft",
+    "etappe_3": "Etappe 1-3 geschafft",
+    "etappe_4": "Etappe 1-4 geschafft",
+    "etappe_5": "Etappe 1-5 geschafft",
+    "etappe_6": "Etappe 1-6 geschafft",
+    "etappe_6_troll": "Zollkasse des Steintrolls",
+    "etappe_7": "Kapitel 1 geschafft",
     "wochentruhe_2": "Wochentruhe",
     "wochentruhe_3": "Gute Wochentruhe",
     "wochentruhe_4": "Große Wochentruhe"
@@ -159,6 +241,10 @@
     "damagePct.squat": "+{value} % Schaden bei Kniebeugen",
     "damagePct.pushup": "+{value} % Schaden bei Liegestützen",
     "damagePctMinGrade": "+{value} % Schaden ab Note {minGrade}",
+    "damagePctMinSec": "+{value} % Schaden ab {minSec} Sekunden je Wiederholung",
+    "slowDelaySec": "Jede {every}. Wiederholung ab {minSec} Sekunden hält seinen nächsten Angriff um {value} Sekunde auf",
+    "blockedDamagePct": "Abgewehrte Angriffe schaden dir nicht",
+    "blockReflect": "Jede Abwehr schlägt mit {value} Schaden zurück",
     "lifeFlat": "+{value} Leben",
     "damageTakenPct": "{value} % erlittener Schaden",
     "enemyAttackDelayPct": "Gegner braucht {value} % länger bis zum Angriff",

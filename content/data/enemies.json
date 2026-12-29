@@ -36,13 +36,14 @@
     {
       "id": "dornwolf",
       "level": 2,
-      "life": 320,
+      "life": 400,
       "rounds": [
         {"sec": 35, "restAfterSec": 45, "weakTo": "pushup"},
         {"sec": 35, "restAfterSec": 45, "weakTo": "squat"},
         {"sec": 35, "restAfterSec": 0, "weakTo": "pushup"}
       ],
-      "attack": {"everySec": 10, "damage": 13},
+      "attack": {"everySec": 7, "damage": 15},
+      "quirk": {"type": "frenzy"},
       "xp": 60,
       "gold": [12, 20],
       "itemChancePct": 40,
@@ -75,6 +76,7 @@
         {"sec": 35, "restAfterSec": 0, "weakTo": "pushup"}
       ],
       "attack": {"everySec": 16, "damage": 20},
+      "quirk": {"type": "heavy"},
       "xp": 65,
       "gold": [14, 22],
       "itemChancePct": 40,
@@ -91,6 +93,7 @@
         {"sec": 40, "restAfterSec": 0, "weakTo": "squat"}
       ],
       "attack": {"everySec": 13, "damage": 19},
+      "quirk": {"type": "guard", "repeatFactor": 0.75, "easedRepeatFactor": 0.9},
       "xp": 85,
       "gold": [18, 28],
       "itemChancePct": 45,
@@ -100,13 +103,14 @@
     {
       "id": "steintroll",
       "level": 6,
-      "life": 450,
+      "life": 560,
       "rounds": [
         {"sec": 40, "restAfterSec": 50, "weakTo": "pushup"},
         {"sec": 40, "restAfterSec": 50, "weakTo": "squat"},
         {"sec": 40, "restAfterSec": 0, "weakTo": "pushup"}
       ],
       "attack": {"everySec": 16, "damage": 28},
+      "quirk": {"type": "stone", "slowSec": 4, "easedSlowSec": 3, "bounceFactor": 0.25},
       "xp": 120,
       "gold": [26, 40],
       "itemChancePct": 50,

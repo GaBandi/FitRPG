@@ -25,7 +25,8 @@ Der Workflow `.github/workflows/app.yml` macht dasselbe bei jedem Pull Request u
 | `lib/features/home/`, `settings/` | Startseite, Export und Import |
 | `lib/features/training/` | Der Kampf vor der Kamera, Einstieg `TrainingScreen` |
 | `lib/features/world/` | Karte, offene Kämpfe, Truhen. `WorldController` verbucht Schritte und speichert den Fortschritt |
-| `lib/features/hero/` | Level, Ausrüstung, Läden |
+| `lib/features/story/` | Etappen und Geschichte, Macke vor dem Kampf, Beutewahl aus Truhen |
+| `lib/features/hero/` | Level, Ausrüstung mit Sets, Läden, Schmiede |
 | `lib/features/gym/` | Gym mit eingezogenen Monstern, Wahl des Trainingspartners |
 | `lib/features/fire/` | Wochenziel und Streak: das Feuer auf der Startseite und im Gym, Trophäen, Pause |
 | `lib/features/stretch/` | Dehnen am Rastplatz: Seitbeuge und Hüftbeuger, je 20 Sekunden auf zwei Seiten |

@@ -6,13 +6,20 @@ import 'world_rules.dart';
 
 /// Ein Kampf, der auf den Spieler wartet.
 class OpenFight {
-  OpenFight(this.key, this.enemy, {this.life, this.hero = false});
+  OpenFight(
+    this.key,
+    this.enemy, {
+    this.life,
+    this.hero = false,
+    this.losses = 0,
+  });
 
   OpenFight.fromJson(Json j)
       : key = j['key'] as String,
         enemy = j['enemy'] as String,
         life = (j['life'] as num?)?.toDouble(),
-        hero = j['hero'] as bool? ?? false;
+        hero = j['hero'] as bool? ?? false,
+        losses = j['losses'] as int? ?? 0;
 
   final String key;
   final String enemy;
@@ -23,10 +30,19 @@ class OpenFight {
   /// Der angefangene Kampf läuft im Heldenmodus und bleibt darin.
   bool hero;
 
+  /// So oft ist dieser Kampf schon verloren gegangen.
+  int losses;
+
   /// Wächter eines Orts. Erst nach seinem Fall geht es zu neuen Orten weiter.
   bool get isGate => key.startsWith('gate:');
 
-  Json toJson() => {'key': key, 'enemy': enemy, 'life': life, 'hero': hero};
+  Json toJson() => {
+        'key': key,
+        'enemy': enemy,
+        'life': life,
+        'hero': hero,
+        'losses': losses,
+      };
 }
 
 /// Ein Ereignis, das auf eine Antwort wartet: Entscheidung, Begegnung oder
@@ -115,6 +131,10 @@ typedef Reward = ({
   int? newLevel,
   FriendGain? friend,
   int? partnerLevel,
+  int iron,
+
+  /// Schlüssel in [Journey.offers], wenn man sich ein Teil aussuchen darf.
+  String? offer,
 });
 
 typedef Destination = ({Json route, String place, int steps, bool locked});
@@ -176,6 +196,12 @@ class Journey {
             Detour.fromJson(d as Json),
         ],
         choiceClues = _set(j['choiceClues'] ?? const <String>[]),
+        iron = j['iron'] as int? ?? 0,
+        stagesDone = _set(j['stagesDone'] ?? const <String>[]),
+        offers = {
+          for (final e in (j['offers'] as Json? ?? const {}).entries)
+            e.key: (e.value as List).cast<String>(),
+        },
         fire = j['fire'] == null
             ? WeekFire(rules.content.rules['weekFire'] as Json)
             : WeekFire.fromJson(
@@ -190,6 +216,8 @@ class Journey {
     } else {
       _creditOldWins();
     }
+    // Wer schon weiter ist, bekommt die Truhen seiner Etappen nachträglich.
+    _checkStages();
   }
 
   static Set<String> _set(Object? list) => {...(list! as List).cast<String>()};
@@ -221,6 +249,9 @@ class Journey {
         'stops': [for (final s in stops) s.toJson()],
         'detours': [for (final d in detours) d.toJson()],
         'choiceClues': [...choiceClues],
+        'iron': iron,
+        'stagesDone': [...stagesDone],
+        'offers': offers,
         'fire': fire.toJson(),
         'counter': _counter,
       };
@@ -285,6 +316,15 @@ class Journey {
   /// Hinweise aus Entscheidungen. Alle anderen ergeben sich aus der Reise.
   Set<String> choiceClues = {};
 
+  /// Eisen aus eingeschmolzenen Teilen, für die Schmiede.
+  int iron = 0;
+
+  /// Etappen, deren Truhe schon ausgeteilt wurde.
+  Set<String> stagesDone = {};
+
+  /// Offene Beutewahl: Fundstelle zu den Teilen, von denen man eins behält.
+  Map<String, List<String>> offers = {};
+
   /// Wochenziel und Streak.
   final WeekFire fire;
   int _counter = 0;
@@ -309,6 +349,7 @@ class Journey {
   /// Feuer im Gym.
   List<Item> get boosts => [
         ...gear,
+        ...rules.setBonuses(gear),
         if (partner case final id?)
           Item.partner(content.enemies[id]!, partnerLevel(id)),
         if (fire.goldPct > 0) Item.fire(fire.goldPct),
@@ -485,6 +526,7 @@ class Journey {
     place = to;
     trip = null;
     if (!visited.add(to)) return;
+    _checkStages();
     final data = placeData(to);
     if (data['gate'] case final String enemy) {
       if (content.enemies[enemy]!.boss) return _revealBoss();
@@ -499,6 +541,30 @@ class Journey {
       chests['place:$id'] = chest;
     }
   }
+
+  // --- Geschichte ---------------------------------------------------------
+
+  /// Orte, an denen niemand mehr im Weg steht.
+  bool _passed(String place) =>
+      visited.contains(place) &&
+      (placeData(place)['gate'] == null || cleared.contains(place));
+
+  void _checkStages() {
+    for (final s in content.stages) {
+      if (!s.places.any(_passed) || !stagesDone.add(s.id)) continue;
+      for (final chest in s.chests) {
+        chests['stage:${s.id}:$chest'] = chest;
+      }
+    }
+  }
+
+  /// Die Etappe, die gerade ansteht, `null` nach dem Kapitel.
+  Stage? get stage =>
+      content.stages.where((s) => !stagesDone.contains(s.id)).firstOrNull;
+
+  /// Gefundene Stücke der Großen Esse. Das erste öffnet die Schmiede.
+  int get embers =>
+      content.stages.where((s) => s.boss && stagesDone.contains(s.id)).length;
 
   // --- Ereignisse und Hinweise -------------------------------------------
 
@@ -619,6 +685,39 @@ class Journey {
     }
   }
 
+  /// Springt zum Ort der nächsten Etappe. Steht dort schon ein Wächter im Weg,
+  /// gilt er als besiegt. Liefert die Kennung des wartenden Gegners.
+  String? skipStage() {
+    final s = stage;
+    if (s == null) return null;
+    final to = s.places.first;
+    trip = null;
+    detours.clear();
+    place = to;
+    if (visited.add(to)) {
+      // Ungefähr so weit wäre man auf dem normalen Weg.
+      xp = max(xp, content.levels[min(stagesDone.length + 1, 7)]['totalXp']);
+      if (placeData(to)['gate'] case final String enemy) {
+        if (s.boss) {
+          for (final c in allClues.where((c) => !clues.contains(c))) {
+            if (cluesMissing > 0) choiceClues.add(c);
+          }
+          _revealBoss();
+        } else {
+          fights.add(OpenFight('gate:$to', enemy));
+        }
+        return enemy;
+      }
+      _findPlaceChest(to);
+    } else {
+      fights.removeWhere((f) => f.key == 'gate:$to');
+      cleared.add(to);
+      _findPlaceChest(to);
+    }
+    _checkStages();
+    return null;
+  }
+
   // --- Beute, Läden, Ausrüstung -------------------------------------------
 
   /// Hilft der Gegenstand bei einer Übung, die die App erkennt?
@@ -646,7 +745,91 @@ class Journey {
       // Schon im Laden gekauft: Dafür liegt der halbe Preis in der Truhe.
       _gain(id) ? items.add(id) : found += content.items[id]!.price ~/ 2;
     }
-    return _reward(0, found, items);
+    var ironFound = 0;
+    String? offer;
+    if (chest['choices'] case final List pool) {
+      final picks = _offerFrom(pool.cast<String>(), random);
+      if (picks.isEmpty) {
+        ironFound = _lootRules['ironInsteadOfChoice'] as int;
+      } else {
+        offers[offer = key] = picks;
+      }
+    }
+    return _reward(0, found, items, ironGain: ironFound, offer: offer);
+  }
+
+  Json get _lootRules => content.rules['loot'] as Json;
+
+  /// Zieht bis zu drei Teile, die man noch nicht hat. Eins davon gehört
+  /// möglichst zu einem Set, das man schon angefangen hat.
+  List<String> _offerFrom(List<String> pool, Random random) {
+    final open = [
+      for (final id in pool)
+        if (!owned.contains(id) && isUseful(content.items[id]!)) id,
+    ]..shuffle(random);
+    final started = {for (final id in owned) content.items[id]!.set}
+      ..remove(null);
+    final fits = open
+        .where((id) => started.contains(content.items[id]!.set))
+        .firstOrNull;
+    if (fits != null) {
+      open
+        ..remove(fits)
+        ..insert(0, fits);
+    }
+    return (open.take(_lootRules['choices'] as int).toList())..shuffle(random);
+  }
+
+  /// Behält eins der angebotenen Teile, die anderen sind weg.
+  bool takeOffer(String key, String id) {
+    if (!(offers[key]?.contains(id) ?? false)) return false;
+    offers.remove(key);
+    // Inzwischen gekauft oder geschmiedet: Dann gibt es dafür Eisen.
+    if (!_gain(id)) iron += _smeltIron(content.items[id]!);
+    return true;
+  }
+
+  // --- Schmiede -----------------------------------------------------------
+
+  Json get _forge => content.rules['forge'] as Json;
+  bool get forgeOpen => embers > 0;
+  int get forgeIron => _forge['iron'] as int;
+  int get forgeGold => _forge['gold'] as int;
+
+  int _smeltIron(Item item) =>
+      (_forge['smelt'] as Json)[item.rarity] as int? ?? 0;
+
+  /// Eisen für ein Teil, 0 wenn es sich nicht einschmelzen lässt.
+  int smeltValue(String id) => !owned.contains(id) ||
+          equipped.containsValue(id) ||
+          content.startItems.contains(id)
+      ? 0
+      : _smeltIron(content.items[id]!);
+
+  bool smelt(String id) {
+    final value = smeltValue(id);
+    if (!forgeOpen || value == 0) return false;
+    owned.remove(id);
+    iron += value;
+    return true;
+  }
+
+  /// Setteile, die noch fehlen.
+  List<Item> get forgeable => [
+        for (final i in content.items.values)
+          if (i.set != null && !owned.contains(i.id)) i,
+      ];
+
+  bool forge(String id) {
+    if (!forgeOpen ||
+        iron < forgeIron ||
+        gold < forgeGold ||
+        !forgeable.any((i) => i.id == id)) {
+      return false;
+    }
+    iron -= forgeIron;
+    gold -= forgeGold;
+    return _gain(id);
   }
 
   /// Läden, die gerade erreichbar sind. Ein Händler vom Wegrand bleibt an
@@ -899,6 +1082,7 @@ class Journey {
       if (fight.round == 0 && fight.life > 0) {
         return _reward(0, 0, const []);
       }
+      open.losses++;
       _activeToday(today);
       // Beim Boss gehören zwei Übungen zum Kampf.
       for (final id in {exercise, ...fight.shares.keys}) {
@@ -936,6 +1120,7 @@ class Journey {
       final id = key.substring('gate:'.length);
       cleared.add(id);
       _findPlaceChest(id);
+      _checkStages();
       _revealBoss();
     }
     if (key.split(':') case ['choice', final encounter, final option, _]) {
@@ -949,8 +1134,14 @@ class Journey {
       loot.items,
       friend: _befriend(fight.enemy, fight.averageGrade),
       partnerLevel: partnerLevel,
+      ironGain: loot.iron,
     );
   }
+
+  /// Nach mehreren Niederlagen darf man die Macke dieses Gegners halbieren.
+  bool canEase(OpenFight fight) =>
+      fight.losses >= (content.rules['easeAfterLosses'] as int) &&
+      (content.enemies[fight.enemy]!.quirk?.canEase ?? false);
 
   void _activeToday(String today) {
     fire.addActive(today);
@@ -973,7 +1164,10 @@ class Journey {
     List<String> items, {
     FriendGain? friend,
     int? partnerLevel,
+    int ironGain = 0,
+    String? offer,
   }) {
+    iron += ironGain;
     final before = level;
     xp += gainedXp;
     gold += gainedGold;
@@ -985,6 +1179,8 @@ class Journey {
       newLevel: level > before ? level : null,
       friend: friend,
       partnerLevel: partnerLevel,
+      iron: ironGain,
+      offer: offer,
     );
   }
 }

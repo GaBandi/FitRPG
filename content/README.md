@@ -1,6 +1,6 @@
 # Spielwelt (`fitness_world`)
 
-Inhalte und Regeln der ersten Version: ein Gebiet mit 10 Orten, 8 Gegner, 20 Ausrüstungsteile, 10 Level, Beute und Einstiegstest. Reines Dart ohne Flutter-Abhängigkeit.
+Inhalte und Regeln der ersten Version: ein Gebiet mit 10 Orten, 8 Gegner, 26 Ausrüstungsteile mit zwei Sets, 10 Level, Kapitel 1 der Geschichte mit sieben Etappen, Beute und Einstiegstest. Reines Dart ohne Flutter-Abhängigkeit.
 
 ## Dateien
 
@@ -8,6 +8,7 @@ Inhalte und Regeln der ersten Version: ein Gebiet mit 10 Orten, 8 Gegner, 20 Aus
 | --- | --- |
 | `data/texts_de.json` | Alle Namen und Texte. Für einen anderen Stil oder eine andere Sprache reicht es, diese Datei zu ersetzen. |
 | `data/area_eschental.json` | Orte, Wege, Ereignisse, Truhen, Läden |
+| `data/story_eschental.json` | Etappen von Kapitel 1: Orte, Gegner, Truhen |
 | `data/enemies.json`, `items.json`, `levels.json` | Gegner mit Beute, Ausrüstung, Level |
 | `data/fitness_test.json`, `exercises.json` | Einstiegstest, Übungen und Varianten |
 | `data/rules.json` | Alle Stellschrauben der Regeln |
@@ -39,6 +40,11 @@ final rules = WorldRules(world);
 - **Entscheidung:** `bonusSteps` spart Weg, `detourSteps` ist ein Umweg, der neue Schritte vor der Wanderung verbraucht. Truhe und Hinweis eines Umwegs gibt es an seinem Ende, den Hinweis bei einem Kampf nach dem Sieg.
 - **Hinweise:** Acht in `clues`, ab fünf (`needed`) erscheint der Boss an seinem Ort. Wächter und Umwege reichen dafür immer aus. Jeder weitere schwächt eine Phase ab.
 - **Bossphasen:** `phases` in `enemies.json`, eine je Runde. Eine Phase endet, wenn ein Drittel des Startlebens weg ist oder die Zeit abläuft. Mit nur einer Übung wechselt in Phase 2 das Tempo.
+- **Etappen:** Eine Etappe ist geschafft, wenn einer ihrer `places` erreicht und sein Wächter besiegt ist. Dann liegen ihre `chests` bereit. Das wird auch beim Laden geprüft, ältere Spielstände bekommen ihre Truhen also nachträglich.
+- **Beutewahl:** Eine Truhe mit `choices` bietet bis zu drei Teile an, die noch fehlen, möglichst eins zu einem angefangenen Set. Die Wahl liegt in `Journey.offers` und wartet, bis sie getroffen ist. Wer schon alles hat, bekommt Eisen.
+- **Macken:** `quirk` in `enemies.json`. `stone` lässt schnelle Wiederholungen abprallen, `guard` bestraft dieselbe Übung in zwei Runden hintereinander. `frenzy` und `heavy` beschreiben nur die Angriffswerte. Nach zwei Niederlagen (`easeAfterLosses`) lassen sich `stone` und `guard` abschwächen.
+- **Sets:** `sets` in `items.json`, Boni ab zwei und drei angelegten Teilen. Sie wirken wie ein zusätzliches Ausrüstungsteil.
+- **Schmiede:** offen ab dem ersten Glutstück, also nach dem Boss. Einschmelzen bringt Eisen, für Eisen und Gold gibt es fehlende Setteile (`forge` in `rules.json`).
 - **Kampf:** Die App meldet gültige Wiederholungen mit `rep`, zu flache mit `miss`. Bei schlechter Sicht meldet sie nichts und ruft auch `advance` nicht auf.
 - **Einstufung:** wird je Übung und Variante gespeichert. Sie misst, wie lange jemand in Bewegung bleibt, nicht die Note. Sonst bekäme man für unsauberes Üben leichtere Gegner. Nach oben ändert sie sich nur durch einen neuen Test, den der Spieler freiwillig macht.
 - **Freundschaft:** Jeder Sieg bringt Punkte, ein sauberer doppelt so viele (`friendship` in `rules.json`). Danach zieht der Gegner ins Gym ein. Wer kein `partner` in `enemies.json` hat, zieht nicht ein, zurzeit der Boss.

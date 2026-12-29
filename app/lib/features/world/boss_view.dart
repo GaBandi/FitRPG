@@ -6,7 +6,7 @@ import '../training/motion/exercise.dart';
 
 const bossVictory =
     'Das ganze Tal gehört wieder den Leuten, die darin wohnen. '
-    'Du hast das Abenteuer geschafft!';
+    'Der Hohlkönig darf endlich aufstehen.';
 
 /// Womit man den Boss bekämpft. Mit nur einer Übung wechselt in der zweiten
 /// Phase das Tempo.
@@ -99,7 +99,28 @@ class BossBriefing extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 4),
-        Text('Womit trittst du an?', style: text.titleMedium),
+        PlanPicker(plan: plan, onPlan: onPlan),
+      ],
+    );
+  }
+}
+
+/// Wahl zwischen beiden Übungen im Wechsel und nur einer.
+class PlanPicker extends StatelessWidget {
+  const PlanPicker({super.key, required this.plan, required this.onPlan});
+
+  final BossPlan plan;
+  final ValueChanged<BossPlan> onPlan;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Womit trittst du an?',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
