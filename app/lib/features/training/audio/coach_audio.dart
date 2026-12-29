@@ -119,9 +119,15 @@ class FightCoach {
       case SightBack():
         audio.play(Cue.ready);
         audio.say('Weiter');
-      case FightEnded(:final won):
+      case FightEnded(:final won, :final timeUp):
         audio.play(won ? Cue.win : Cue.lose);
-        audio.say(won ? 'Sieg! $enemyName ist besiegt.' : 'Rückzug.');
+        audio.say(
+          won
+              ? 'Sieg! $enemyName ist besiegt.'
+              : timeUp
+              ? 'Die Zeit ist um.'
+              : 'Rückzug.',
+        );
     }
   }
 

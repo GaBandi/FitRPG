@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/comic.dart';
 import '../../../core/shield.dart';
+import '../../raid/raid_link.dart';
+import '../../raid/raid_team.dart';
 import 'camera_stage.dart';
 import 'enemy_art.dart';
 import 'fight_colors.dart';
@@ -26,6 +28,7 @@ class FightHud extends StatelessWidget {
     required this.hint,
     required this.flash,
     this.cheer,
+    this.raid,
     required this.hurt,
     required this.attack,
     required this.blocked,
@@ -47,6 +50,9 @@ class FightHud extends StatelessWidget {
 
   /// Zuspruch in der Pause, `null` ohne Trainingspartner.
   final Widget? cheer;
+
+  /// Die Mitstreiter in einem Raid.
+  final RaidLink? raid;
   final double hurt, attack, heroHurt;
 
   /// Der letzte Angriff ist an dir abgeprallt.
@@ -192,6 +198,16 @@ class FightHud extends StatelessWidget {
                 children: [
                   SizedBox(height: CameraStage.topHeight, child: clock),
                   life,
+                  if (raid case final raid?)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Align(
+                          alignment: Alignment.topLeft,
+                          child: RaidTeam(raid),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -226,7 +242,23 @@ class FightHud extends StatelessWidget {
             left: left,
             right: area.width - right,
             bottom: pad.bottom + edge,
-            child: _HeroBar(session: session),
+            child: Row(
+              children: [
+                Expanded(child: _HeroBar(session: session)),
+                if (raid case final raid? when wide) ...[
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: SizedBox(
+                      height: CameraStage.heroHeight,
+                      child: Align(
+                        alignment: Alignment.bottomRight,
+                        child: RaidTeam(raid, wide: true),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
         ],
       ),
@@ -269,15 +301,30 @@ class FightHud extends StatelessWidget {
     );
   }
 
+  String get _placingTitle {
+    final raid = this.raid;
+    if (raid == null) return 'Aufstellen';
+    if (raid.clock != null) return 'Start in ${session.phaseLeft.ceil()} s';
+    final here = [...?raid.state?.players.where((p) => p.online)];
+    return here.length < 2
+        ? 'Warte auf Mitstreiter'
+        : 'Bereit: ${here.where((p) => p.ready).length} von ${here.length}';
+  }
+
   Widget? _center() {
     switch (session.phase) {
       case FightPhase.setup:
-        return _Card(title: 'Aufstellen', text: hint);
+        return _Card(title: _placingTitle, text: hint);
       case FightPhase.countdown:
         final name = session.phaseName(0);
         return _BigNumber(
           session.phaseLeft.ceil(),
           name == null ? 'Gleich geht es los' : 'Gleich kommt: $name',
+        );
+      case FightPhase.rest when session.counting:
+        return const _Card(
+          title: 'Zeit um',
+          text: 'Die letzten Treffer zählen noch …',
         );
       case FightPhase.rest:
         return Column(
@@ -304,12 +351,17 @@ class FightHud extends StatelessWidget {
               const SizedBox(height: 16),
             ],
             if (cheer case final cheer?) ...[cheer, const SizedBox(height: 16)],
-            if (session.phaseLeft > 3)
+            if (raid case final raid?)
+              SizedBox(width: 340, child: RaidBoard(raid.state!, brief: true))
+            else if (session.phaseLeft > 3)
               FilledButton(onPressed: onSkipRest, child: const Text('Weiter')),
           ],
         );
       case FightPhase.round when session.paused:
-        return _Card(title: 'Pausiert', text: hint);
+        return _Card(
+          title: raid == null ? 'Pausiert' : 'Nicht im Bild',
+          text: hint,
+        );
       case FightPhase.round:
         return switch (flash) {
           final flash? => _FlashText(flash),

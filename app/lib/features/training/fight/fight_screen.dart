@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/comic.dart';
+import '../../raid/raid_boss.dart';
+import '../../raid/raid_link.dart';
+import '../../raid/raid_team.dart';
 import '../audio/coach_audio.dart';
 import '../audio/tone_picker.dart';
 import '../camera/pose_source.dart';
@@ -27,13 +30,14 @@ class FightSetup {
     required this.share,
     required this.gear,
     required this.level,
-    required this.onEnded,
+    this.onEnded,
     this.enemyLife,
     this.heroMode = false,
     this.eased = false,
     this.switchTo,
     this.weakened = 0,
     this.cheer,
+    this.raid,
   });
 
   final double share;
@@ -57,8 +61,11 @@ class FightSetup {
   /// Der Trainingspartner, zu sehen in den Pausen.
   final Widget? cheer;
 
+  /// Gemeinsamer Kampf mit anderen.
+  final RaidLink? raid;
+
   /// Verbucht den Kampf genau einmal und liefert die Anzeige der Beute.
-  final Future<Widget> Function(FightSession session) onEnded;
+  final Future<Widget> Function(FightSession session)? onEnded;
 }
 
 /// Ein Kampf vor der Kamera, vom Aufstellen bis zum Ergebnis.
@@ -99,6 +106,11 @@ class _FightScreenState extends ConsumerState<FightScreen>
 
   Future<Widget>? _reward;
 
+  late final RaidLink? _raid = widget.setup?.raid;
+
+  /// Stand beim Ende des Raids. Die anderen dürfen schon weiterspielen.
+  RaidState? _raidResult;
+
   bool _ready = false;
   String? _error;
   PoseFrame _frame = const PoseFrame(0, null);
@@ -132,9 +144,12 @@ class _FightScreenState extends ConsumerState<FightScreen>
     _audio = ref.read(coachAudioProvider)();
     _coach = FightCoach(
       _audio,
-      widget.rules.content.name('enemies', widget.enemy.id),
+      _raid != null
+          ? raidBossName
+          : widget.rules.content.name('enemies', widget.enemy.id),
     );
     _session = _newSession();
+    _raid?.addListener(_onRaid);
     _frames = source.frames.listen(
       _onFrame,
       onError: (Object e) => setState(() => _error = _message(e)),
@@ -167,6 +182,7 @@ class _FightScreenState extends ConsumerState<FightScreen>
         enemyLife: setup.enemyLife,
         heroMode: setup.heroMode,
         eased: setup.eased,
+        raid: setup.raid,
       );
     }
     final content = widget.rules.content;
@@ -193,7 +209,10 @@ class _FightScreenState extends ConsumerState<FightScreen>
         cameraId:
             cameraId ?? ref.read(trainingSettingsProvider).value?.cameraId,
       );
-      if (mounted) setState(() => _ready = true);
+      if (!mounted) return;
+      setState(() => _ready = true);
+      // Erst mit laufender Kamera, sonst beginnt der Raid ohne dich.
+      _raid?.ready(on: true);
     } on PoseSourceException catch (e) {
       if (mounted) setState(() => _error = e.message);
     }
@@ -212,8 +231,30 @@ class _FightScreenState extends ConsumerState<FightScreen>
     await ref.read(trainingSettingsProvider.notifier).save(cameraId: next.id);
   }
 
+  /// Neues von den anderen.
+  void _onRaid() {
+    final raid = _raid!, state = raid.state;
+    if (!mounted || _raidResult != null) return;
+    // Der Raidbildschirm darunter erklärt, was los ist.
+    if (raid.problem != null) return Navigator.of(context).pop();
+    setState(() {
+      if (state?.phase case RaidPhase.won || RaidPhase.lost) {
+        _raidResult = state;
+        _coach.onEvent(_session.finishRaid());
+      } else if (state?.hitBy case final nr? when nr != state!.you) {
+        if (!_hurt.isAnimating) {
+          _power = .2;
+          _hurt.reverse(from: .5);
+        }
+      }
+    });
+  }
+
   @override
   void dispose() {
+    _raid
+      ?..removeListener(_onRaid)
+      ..ready(on: false);
     _frames?.cancel();
     _flashTimer?.cancel();
     for (final c in [_hurt, _mock, _attack, _heroHurt]) {
@@ -348,11 +389,11 @@ class _FightScreenState extends ConsumerState<FightScreen>
 
   void _finish() {
     _enemyLifeNextTime = _session.won ? null : _session.fight.enemyLifeNextTime;
-    _reward = widget.setup?.onEnded(_session);
+    _reward = widget.setup?.onEnded?.call(_session);
   }
 
   void _retreat() {
-    if (_session.reps.isEmpty) {
+    if (_raid != null || _session.reps.isEmpty) {
       Navigator.of(context).pop();
       return;
     }
@@ -386,6 +427,19 @@ class _FightScreenState extends ConsumerState<FightScreen>
         body: AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle.light,
           child: switch ((_session.phase, _error, _ready)) {
+            (FightPhase.finished, _, _) when _raidResult != null => SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  RaidResult(_raidResult!),
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('Weiter'),
+                  ),
+                ],
+              ),
+            ),
             (FightPhase.finished, _, _) => FightResultView(
               session: _session,
               enemyName: _coach.enemyName,
@@ -427,6 +481,7 @@ class _FightScreenState extends ConsumerState<FightScreen>
           hint: _hint(_frame),
           flash: _flash,
           cheer: widget.setup?.cheer,
+          raid: _raid,
           hurt: _hurt.value,
           attack: _attack.value,
           blocked: _blocked,

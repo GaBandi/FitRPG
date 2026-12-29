@@ -96,6 +96,10 @@ Ereignisse zeigt `stops.dart`, die Hinweise `clues.dart`, die Phasen des Bosses 
 
 `lib/main_web.dart` läuft mit der Kamera des Browsers. `.github/workflows/prototype.yml` veröffentlicht sie bei jeder Änderung auf `main`: nur den Kampf unter [gabandi.github.io/FitRPG/kampf](https://gabandi.github.io/FitRPG/kampf/) und das ganze Spiel unter [gabandi.github.io/FitRPG/spiel](https://gabandi.github.io/FitRPG/spiel/). Schritte gibt es im Browser nicht, dort fügt man Testschritte von Hand hinzu. Kampf, Zählung und Anzeige sind derselbe Code wie auf dem iPhone. Nur Kamera, Ton und Speicher kommen aus `lib/web/` und `web/kampf.js`, die Erkennung aus `prototype/pose.js`. In Safari gibt es keine Ansagen, weil sie dort die Kamera anhalten ([WebKit-Fehler 218815](https://bugs.webkit.org/show_bug.cgi?id=218815)).
 
+### Raids
+
+`features/raid/` spricht mit dem Server aus [`raid-server/`](../raid-server/README.md). `RaidLink` hält die Verbindung und schickt Treffer nach einem Funkloch noch einmal. Der Kampf ist derselbe wie im Abenteuer, nur Uhr, Leben und Ausgang kommen von allen gemeinsam. Einladungen öffnen `/spiel/?raid=CODE`. Solange `raidServer` leer ist, gibt es nur den Übungsraid mit simulierten Mitstreitern. Auf dem iPhone gibt es noch keine Raids.
+
 ## Android
 
 Das Projekt enthält Android, aber noch keine Schrittquelle und keine Kamera für den Kampf. Die App zeigt dort „Kein Schrittzähler“. Was fehlt, steht in `packages/step_history/README.md`.
