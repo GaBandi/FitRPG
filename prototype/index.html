@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kampftraining</title>
+<meta name="claude:search" content="Kamera-Prototyp für ein Fitness-Rollenspiel. Die Kamera zeichnet ein Skelett über den Körper, zählt Kniebeugen und Liegestütze und bewertet jede Wiederholung nach Umfang, Tempo und Haltung. Dunkelrote Spieloberfläche mit Zielkurve wie bei einem Rhythmusspiel. Auch: Rep Counter, Pose-Erkennung, Fitness-RPG.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Grenze:wght@600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="menu" class="screen">
+  <header>
+    <h1>Kampftraining</h1>
+    <p>Langsam und tief schlägt schnell und flach.</p>
+  </header>
+  <div class="choices" role="radiogroup" aria-label="Übung">
+    <button role="radio" data-ex="squat" aria-checked="true"><canvas aria-hidden="true"></canvas><b>Kniebeuge</b><span>Schwerer Schlag</span></button>
+    <button role="radio" data-ex="pushup" aria-checked="false"><canvas aria-hidden="true"></canvas><b>Liegestütz</b><span>Starker Angriff</span></button>
+  </div>
+  <p id="setup"></p>
+  <div class="actions">
+    <button id="start" class="primary">Kamera starten</button>
+    <label class="file" for="file">Video auswerten</label>
+    <input id="file" type="file" accept="video/*">
+  </div>
+  <p id="notice" role="status" hidden></p>
+  <details>
+    <summary>Technik</summary>
+    <label for="model">Erkennung</label>
+    <select id="model"><option value="full">Genau (Standard)</option><option value="lite">Schnell, für ältere Handys</option></select>
+    <label for="delegate">Berechnung</label>
+    <select id="delegate"><option value="GPU">Grafikchip (Standard)</option><option value="CPU">Prozessor, falls das Skelett falsch sitzt</option></select>
+  </details>
+  <p class="small">Das Kamerabild wird nur auf deinem Gerät verarbeitet und nie gespeichert. Hör auf, wenn etwas wehtut.</p>
+</main>
+
+<section id="stage" class="screen" hidden aria-label="Training">
+  <video id="video" playsinline muted></video>
+  <canvas id="overlay"></canvas>
+  <div id="hud">
+    <div id="count" aria-live="polite"><b>0</b><span>Kniebeugen</span></div>
+    <div id="combo" hidden></div>
+    <div class="tools">
+      <button id="switch" hidden aria-label="Kamera wechseln">Kamera</button>
+      <button id="mute" aria-pressed="false">Ton aus</button>
+      <button id="stop">Beenden</button>
+    </div>
+  </div>
+  <div id="flash" aria-live="assertive"></div>
+  <p id="hint" role="status"></p>
+  <canvas id="track" aria-hidden="true"></canvas>
+  <p id="debug"></p>
+  <div id="loading"><b>Erkennung wird geladen</b><div><i></i></div><span>Beim ersten Mal rund 27 MB</span></div>
+</section>
+
+<main id="result" class="screen" hidden>
+  <header><h1 id="r-title"></h1><p id="r-sub"></p></header>
+  <dl id="r-stats"></dl>
+  <div id="r-reps"></div>
+  <form id="check">
+    <h2>Hat die Kamera richtig gezählt?</h2>
+    <div class="row"><span id="real-label">Deine echte Anzahl</span>
+      <div class="stepper"><button type="button" id="less" aria-label="Eine weniger">−</button><output id="real" aria-labelledby="real-label">0</output><button type="button" id="more" aria-label="Eine mehr">+</button></div></div>
+    <div class="row"><label for="angle">Das Handy stand</label>
+      <select id="angle"><option value="seitlich">seitlich</option><option value="schraeg">schräg vorn</option><option value="frontal">frontal</option></select></div>
+    <button id="save" class="primary">Testdaten speichern</button>
+    <p id="save-state" class="small" role="status">Speichert nur Zahlen: Körperpunkte und Bewertung, kein Bild. Damit kann Claude die Zählung verbessern.</p>
+  </form>
+  <div class="actions"><button id="again" class="secondary">Nächster Satz</button><button id="home" class="plain">Übung wechseln</button></div>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

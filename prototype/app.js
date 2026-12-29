@@ -1,0 +1,242 @@
+import { RepTracker } from './core/tracker.js';
+import { EXERCISES } from './core/exercises.js';
+import { createPose } from './pose.js';
+import { Recorder } from './recorder.js';
+import { figure, skeleton, track, TIER_COLOR } from './draw.js';
+import * as sound from './sound.js';
+
+const $ = id => document.getElementById(id);
+const num = (v, d = 1) => v.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+const store = {
+  get(k, d) { try { return localStorage.getItem('kt-' + k) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('kt-' + k, v); } catch { /* ohne Speicher geht es auch */ } },
+};
+
+let exercise = store.get('exercise', 'squat'), muted = store.get('muted') === '1';
+let engine = null, engineKey = '', run = null, wake = null;
+
+// ---------- Menü ----------
+const cards = [...document.querySelectorAll('.choices button')];
+function choose(id) {
+  exercise = EXERCISES[id] ? id : 'squat'; store.set('exercise', exercise);
+  cards.forEach(b => { const on = b.dataset.ex === exercise; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; });
+  $('setup').textContent = exercise === 'squat'
+    ? 'Stell das Handy hochkant auf Hüfthöhe und geh etwa 2 bis 3 Meter zurück. Am genauesten klappt es von der Seite.'
+    : 'Stell das Handy quer auf den Boden, etwa 2 Meter neben dich. Von der Seite kann die App auch deine Haltung bewerten.';
+}
+cards.forEach((b, i) => {
+  b.onclick = () => choose(b.dataset.ex);
+  b.onkeydown = e => { if (/^Arrow/.test(e.key)) { e.preventDefault(); const n = cards[(i + 1) % cards.length]; choose(n.dataset.ex); n.focus(); } };
+});
+choose(exercise);
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function animate(t) {
+  if (!$('menu').hidden) {
+    // Unten kurz halten, oben kurz stehen: so soll es aussehen.
+    const u = (t / 5200) % 1, d = still ? 0.75 : Math.min(1, Math.max(0, (1 - Math.cos(2 * Math.PI * u)) / 2 * 1.12 - 0.06));
+    cards.forEach(b => figure(b.firstElementChild, b.dataset.ex, d, b.getAttribute('aria-checked') === 'true'));
+  }
+  requestAnimationFrame(animate);
+})(0);
+for (const id of ['model', 'delegate']) { $(id).value = store.get(id, $(id).value); if (!$(id).value) $(id).selectedIndex = 0; $(id).onchange = () => store.set(id, $(id).value); }
+
+function show(id) { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; scrollTo(0, 0); }
+function notice(text) { $('notice').textContent = text; $('notice').hidden = !text; }
+
+// ---------- Start ----------
+async function loadEngine() {
+  const key = $('model').value + $('delegate').value;
+  if (engine && engineKey === key) return;
+  engine?.close(); engine = null;
+  $('loading').hidden = false;
+  engine = await createPose({ model: $('model').value, delegate: $('delegate').value, onProgress: v => { $('loading').querySelector('i').style.width = v * 100 + '%'; } });
+  engineKey = key;
+}
+const cameraErrors = {
+  NotAllowedError: 'Die Kamera ist nicht freigegeben. Falls die Seite nach dem Erlauben neu geladen hat, tippe noch einmal auf „Kamera starten“. In der Claude-App geht die Kamera nicht: Öffne diesen Link dort in Safari.',
+  NotFoundError: 'An diesem Gerät wurde keine Kamera gefunden. Du kannst stattdessen ein Video auswerten.',
+  NotReadableError: 'Eine andere App benutzt gerade die Kamera. Schließ sie und versuch es noch einmal.',
+};
+async function openCamera(deviceId) {
+  if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'NotAllowedError' });
+  const size = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
+  return navigator.mediaDevices.getUserMedia({ audio: false, video: deviceId ? { ...size, deviceId: { exact: deviceId } } : { ...size, facingMode: store.get('facing', 'user') } });
+}
+$('start').onclick = () => { sound.unlock(); begin({ camera: true }); };
+$('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) { sound.unlock(); begin({ file: f }); } };
+
+async function begin({ camera, file }) {
+  notice(''); $('start').disabled = true;
+  let stream = null;
+  try {
+    if (camera) stream = await openCamera();
+  } catch (e) {
+    console.warn(e); $('start').disabled = false;
+    return notice(cameraErrors[e.name] ?? 'Die Kamera lässt sich nicht öffnen. Du kannst stattdessen ein Video auswerten.');
+  }
+  const video = $('video');
+  try {
+    show('stage'); $('hint').textContent = '';
+    if (stream) { video.srcObject = stream; }
+    else { video.srcObject = null; video.src = URL.createObjectURL(file); }
+    video.muted = true;
+    const loaded = new Promise((ok, no) => { video.onloadeddata = ok; video.onerror = () => no(new Error('video')); });
+    if (stream) video.play().catch(() => {});
+    else video.load();
+    await Promise.all([loadEngine(), loaded]);
+    $('loading').hidden = true;
+    startRun({ stream, live: !!stream });
+    await video.play();
+  } catch (e) {
+    console.error(e); stream?.getTracks().forEach(t => t.stop()); run = null; sound.follow(0, false); show('menu');
+    notice(e.message === 'video' ? 'Dieses Video kann der Browser nicht abspielen.' : 'Die Erkennung ließ sich nicht starten. Lade die Seite neu oder stell unter „Technik“ auf Prozessor um.');
+  } finally { $('start').disabled = false; }
+}
+
+// ---------- Training ----------
+function startRun({ stream, live }) {
+  const mirror = live && isFront(stream);
+  run = { stream, live, mirror, tracker: new RepTracker(exercise), rec: new Recorder(), trace: [], hits: [], repStart: null, times: [], last: -1, searchingSince: null, best: 0 };
+  $('stage').classList.toggle('mirror', mirror);
+  $('count').lastElementChild.textContent = EXERCISES[exercise].plural;
+  updateCount(); $('hint').textContent = EXERCISES[exercise].setupHint;
+  $('switch').hidden = !live;
+  if (live) keepAwake();
+  const me = run;
+  $('video').onended = () => { if (run === me && !live) finish(); };
+  const tick = () => { if (run !== me) return; step(); next(); };
+  const next = () => ($('video').requestVideoFrameCallback ? $('video').requestVideoFrameCallback(tick) : requestAnimationFrame(tick));
+  next();
+}
+function isFront(stream) {
+  const t = stream.getVideoTracks()[0], f = t.getSettings().facingMode;
+  return f ? f === 'user' : !/back|rück|rear|environment/i.test(t.label);
+}
+
+function step() {
+  const video = $('video');
+  if (video.readyState < 2) return;
+  const t = run.live ? performance.now() : video.currentTime * 1000;
+  if (t <= run.last) return;
+  run.last = t;
+  const t0 = performance.now(), aspect = video.videoWidth / video.videoHeight;
+  // MediaPipe braucht über mehrere Sätze hinweg steigende Zeitstempel, deshalb hier immer die Uhr.
+  const pose = engine.detect(video, performance.now());
+  const cost = performance.now() - t0;
+  const { state, p, problem, events } = run.tracker.update(t, pose, aspect);
+  run.rec.add(t, pose, aspect);
+
+  const visible = state !== 'searching' && !problem;
+  run.trace.push({ t, p: visible ? p : null });
+  while (run.trace.length && t - run.trace[0].t > 5000) run.trace.shift();
+  for (const e of events) react(e, t);
+  if (state === 'searching') run.repStart = null;
+
+  skeleton($('overlay'), video, pose?.lm, { exercise, p, mirror: run.mirror });
+  track($('track'), { now: t, trace: run.trace, repStart: run.repStart, hits: run.hits, minDepth: EXERCISES[exercise].minDepth });
+  sound.follow(p, state === 'moving' && visible);
+  $('hint').textContent = hintFor(state, problem);
+
+  run.times.push(t0); while (run.times[0] < t0 - 1000) run.times.shift();
+  $('debug').textContent = `${run.times.length} Bilder/s, ${Math.round(cost)} ms, ${engine.delegate}`;
+
+  // Wer nach dem Satz zum Handy geht, muss nichts mehr drücken.
+  if (state === 'searching') { run.searchingSince ??= t; if (run.live && run.tracker.reps.length && t - run.searchingSince > 6000) finish(); }
+  else run.searchingSince = null;
+}
+function hintFor(state, problem) {
+  const ex = EXERCISES[exercise];
+  if (problem === 'nobody') return ex.setupHint;
+  if (problem === 'unclear') return 'Nicht alles im Bild. Geh etwas zurück.';
+  if (state === 'searching') return ex.startHint;
+  if (state === 'ready' && !run.tracker.reps.length && !run.tracker.shallow) return 'Los! Langsam runter, langsam hoch.';
+  return '';
+}
+function react(e, t) {
+  if (e.type === 'ready') sound.play.ready();
+  if (e.type === 'start') run.repStart = e.t;
+  if (e.type === 'paused') { run.repStart = null; sound.play.paused(); }
+  if (e.type === 'shallow') { run.repStart = null; run.hits.push({ t, label: 'zu flach' }); sound.play.shallow(); flash('Zu flach', 'Geh tiefer', '#c98f86'); }
+  if (e.type === 'rep') {
+    const r = e.rep; run.repStart = null; run.best = Math.max(run.best, r.combo);
+    run.hits.push({ t: r.end, label: String(r.note), tier: r.tier });
+    sound.play.hit(r.note); flash(r.tier, r.hint ? `${r.note} Punkte. ${r.hint}.` : `${r.note} Punkte`, TIER_COLOR[r.tier]);
+  }
+  if (run.hits.length > 8) run.hits.shift();
+  updateCount();
+}
+function updateCount() {
+  $('count').firstElementChild.textContent = run.tracker.reps.length;
+  const c = run.tracker.combo; $('combo').hidden = c < 2; $('combo').textContent = `Kombo ${c}`;
+}
+function flash(big, small, color) {
+  const f = $('flash'), b = document.createElement('b'), s = document.createElement('span');
+  b.textContent = big; b.style.color = color; s.textContent = small;
+  f.replaceChildren(b, s); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+}
+async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); } catch { /* dann eben nicht */ } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && run?.live) { keepAwake(); $('video').play().catch(() => {}); } });
+
+function showMute() { $('mute').textContent = muted ? 'Ton an' : 'Ton aus'; sound.setMuted(muted); }
+$('mute').onclick = () => { muted = !muted; store.set('muted', muted ? '1' : '0'); showMute(); };
+showMute();
+$('stop').onclick = () => finish();
+$('switch').onclick = async () => {
+  const me = run; $('switch').disabled = true;
+  try {
+    const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && d.deviceId);
+    const now = me.stream.getVideoTracks()[0].getSettings().deviceId, i = cams.findIndex(d => d.deviceId === now), next = cams[(i + 1) % cams.length];
+    if (cams.length < 2) { flash('Nur eine Kamera', '', '#f3d9c0'); return; }
+    me.stream.getTracks().forEach(t => t.stop());
+    const s = await openCamera(next.deviceId);
+    if (run !== me) { s.getTracks().forEach(t => t.stop()); return; }
+    me.stream = s; me.mirror = isFront(s); me.tracker.reset(); store.set('facing', me.mirror ? 'user' : 'environment');
+    $('stage').classList.toggle('mirror', me.mirror); $('video').srcObject = s; await $('video').play();
+    flash('', next.label, '#f3d9c0');
+  } catch (e) { console.warn(e); if (run === me) { finish(); show('menu'); notice('Diese Kamera ließ sich nicht öffnen. Tippe noch einmal auf „Kamera starten“.'); } }
+  finally { $('switch').disabled = false; }
+};
+
+// ---------- Ergebnis ----------
+let done = null;
+function finish() {
+  if (!run) return;
+  const r = run; run = null;
+  r.stream?.getTracks().forEach(t => t.stop());
+  const v = $('video'); v.pause(); if (v.src) { URL.revokeObjectURL(v.src); v.removeAttribute('src'); } v.srcObject = null;
+  sound.follow(0, false); wake?.release?.().catch?.(() => {}); wake = null;
+  const tr = r.tracker, reps = tr.reps, n = reps.length, ex = EXERCISES[exercise];
+  done = { rec: r.rec, reps, shallow: tr.shallow, aborted: tr.aborted, exercise, live: r.live, engine: engine.model + ' ' + engine.delegate };
+  $('r-title').textContent = n ? `${n} ${n === 1 ? ex.name : ex.plural}` : 'Noch kein Treffer';
+  const extra = [tr.shallow && `${tr.shallow} zu flach`, tr.aborted && `${tr.aborted} nicht gewertet, weil die Sicht fehlte`].filter(Boolean).join(', ');
+  $('r-sub').textContent = extra || (n ? 'Jede Bewegung wurde gewertet.' : 'Prüf, ob dein ganzer Körper im Bild war.');
+  const avg = f => reps.reduce((a, x) => a + f(x), 0) / n;
+  $('r-stats').hidden = !n;
+  if (n) fill($('r-stats'), [['Note', Math.round(avg(x => x.note))], ['Schaden', Math.round(avg(x => x.damage) * n)], ['Sekunden je Wdh.', num(avg(x => x.seconds))], ['Beste Kombo', r.best]].map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, String(v)))));
+  fill($('r-reps'), reps.map(x => {
+    const bar = el('i'); bar.style.cssText = `width:${x.note}%;background:${TIER_COLOR[x.tier]}`;
+    const pct = v => Math.round(v * 100) + ' %';
+    return el('div', { className: 'rep' }, el('span', {}, String(x.n)), el('div', { className: 'bar' }, bar), el('b', {}, String(x.note)),
+      el('p', {}, `${num(x.seconds)} s, Umfang ${pct(x.range)}, Tempo ${pct(x.tempo)}, Haltung ${x.posture === null ? 'von vorn nicht messbar' : pct(x.posture)}`));
+  }));
+  $('real').value = n; $('save').disabled = false; $('save').textContent = 'Testdaten speichern';
+  $('check').hidden = !r.rec.frames.length;
+  show('result');
+}
+function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
+function fill(node, kids) { node.replaceChildren(...kids); }
+$('less').onclick = () => { $('real').value = Math.max(0, +$('real').value - 1); };
+$('more').onclick = () => { $('real').value = +$('real').value + 1; };
+$('check').onsubmit = async e => {
+  e.preventDefault(); $('save').disabled = true; $('save').textContent = 'Speichert …';
+  const { rec, ...meta } = done;
+  try {
+    await rec.save({ ...meta, real: +$('real').value, counted: done.reps.length, angle: $('angle').value });
+    $('save').textContent = 'Gespeichert'; $('save-state').textContent = 'Danke. Sag Claude im Chat Bescheid, dann wird der Satz ausgewertet.';
+  } catch (err) {
+    console.warn(err); $('save').disabled = false; $('save').textContent = 'Noch einmal versuchen';
+    $('save-state').textContent = 'Das Speichern hat nicht geklappt. Bist du bei Claude angemeldet?';
+  }
+};
+$('again').onclick = () => { sound.unlock(); if (done.live) begin({ camera: true }); else { show('menu'); $('file').click(); } };
+$('home').onclick = () => show('menu');
