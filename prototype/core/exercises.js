@@ -4,6 +4,9 @@ import { J, angle, tilt, ramp } from './geometry.js';
 const LEFT = { sh: J.shL, el: J.elL, wr: J.wrL, hip: J.hipL, kn: J.knL, an: J.anL };
 const RIGHT = { sh: J.shR, el: J.elR, wr: J.wrR, hip: J.hipR, kn: J.knR, an: J.anR };
 
+/** Kniewinkel = zero - slope * Oberschenkelneigung, angepasst an Kniebeugen von vier Personen. */
+const THIGH = { zero: 176, slope: 1.2 };
+
 /** Mischt Bild- und Raumwinkel: das Bild ist präziser, der Raum verträgt schräge Kameras. */
 const blended = (b, i, j, k) => (angle(b.p2(i), b.p2(j), b.p2(k)) + angle(b.p3(i), b.p3(j), b.p3(k))) / 2;
 
@@ -26,11 +29,16 @@ export const EXERCISES = {
     full: 95,      // Kniewinkel, ab dem die Tiefe voll zählt
     minDepth: 0.6, // Anteil des Wegs, ab dem es ein Treffer ist
     measure(b) {
-      const { q, side } = sideQuality(b, ['sh', 'hip', 'kn', 'an']);
-      const bend = bothSides(b, s => blended(b, s.hip, s.kn, s.an), ['hip', 'kn', 'an']);
+      // Füße sind nicht nötig: fehlen sie, folgt der Kniewinkel aus der Neigung des Oberschenkels.
+      // So reicht ein Bild von den Schultern bis zu den Knien, und man kann näher am Handy stehen.
+      const { q, side } = sideQuality(b, ['sh', 'hip', 'kn']);
+      const feet = ramp(sideQuality(b, ['hip', 'kn', 'an']).q, 0.4, 0.7);
+      const knee = feet && bothSides(b, s => blended(b, s.hip, s.kn, s.an), ['hip', 'kn', 'an']);
+      const thigh = feet < 1 && bothSides(b, s => (tilt(b.p2(s.hip), b.p2(s.kn)) + tilt(b.p3(s.hip), b.p3(s.kn))) / 2, ['hip', 'kn']);
+      const bend = feet * knee + (1 - feet) * (THIGH.zero - THIGH.slope * thigh);
       const lean = tilt(b.mid3(J.shL, J.shR), b.mid3(J.hipL, J.hipR));
       let kneeRatio = null;
-      if (b.yaw < 40) {
+      if (b.yaw < 40 && feet > 0.5) {
         const d = (i, j) => Math.abs(b.p2(i)[0] - b.p2(j)[0]);
         const ankles = d(J.anL, J.anR);
         if (ankles > 0.03) kneeRatio = d(J.knL, J.knR) / ankles;
@@ -48,7 +56,7 @@ export const EXERCISES = {
         ? { score: kneeScore, hint: 'Knie nach außen drücken' }
         : { score: leanScore, hint: 'Oberkörper aufrechter halten' };
     },
-    setupHint: 'Stell dich so hin, dass du von Kopf bis Fuß im Bild bist.',
+    setupHint: 'Stell dich so hin, dass Schultern bis Knie im Bild sind.',
     startHint: 'Stell dich aufrecht hin.',
   },
   pushup: {

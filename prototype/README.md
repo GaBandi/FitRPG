@@ -36,10 +36,11 @@ npm start       # http://localhost:8080, Kamera nur über localhost oder HTTPS
 ## Messung
 
 - **Beugung** ist das Mittel aus Bildwinkel und Raumwinkel. Der Bildwinkel ist genauer, der Raumwinkel verträgt schräge Kameras. Die besser sichtbare Körperseite zählt deutlich mehr.
+- **Füße** müssen bei Kniebeugen nicht im Bild sein. Fehlen sie, wird der Kniewinkel aus der Neigung des Oberschenkels geschätzt.
 - **Umfang**: volle Punkte ab 95° Kniewinkel oder 90° Ellbogenwinkel, Treffer ab 60 % des Wegs. Wer oben nicht ausstreckt, verliert Umfang.
 - **Tempo**: 0 Punkte bei 1 Sekunde, volle Punkte ab 5 Sekunden. Pausen unten zählen höchstens 1 Sekunde.
 - **Haltung**: beim Liegestütz die Linie Schulter, Hüfte, Knöchel (auf Knien bis zum Knie), bei der Kniebeuge Vorlage und von vorn die Knieposition. Ist sie nicht messbar, zählen nur Umfang und Tempo.
 
 ## Bisher geprüft
 
-Sieben frei verfügbare Übungsvideos (seitlich, schräg, frontal): Alle 49 vollständig gezeigten Wiederholungen wurden gezählt, 32 Liegestütze und 17 Kniebeugen, ohne Fehlzählung. Die Schwellen wurden an denselben Videos eingestellt, das ist also kein unabhängiger Test. Dafür gibt es in der App „Testdaten speichern“.
+Sieben frei verfügbare Übungsvideos (seitlich, schräg, frontal): Alle 49 vollständig gezeigten Wiederholungen wurden gezählt, 32 Liegestütze und 17 Kniebeugen, ohne Fehlzählung. Mit unten abgeschnittenem Bild, also ohne Füße, wurden ebenfalls alle 17 Kniebeugen gezählt, die Noten weichen um höchstens 5 Punkte ab. Die Schwellen wurden an denselben Videos eingestellt, das ist also kein unabhängiger Test. Dafür gibt es in der App „Testdaten speichern“.

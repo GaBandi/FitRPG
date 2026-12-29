@@ -30,6 +30,7 @@ button,select,.file{font:inherit;color:inherit;min-height:48px;border-radius:6px
 .choices canvas{width:calc(100% + 32px);margin:0 -16px;height:clamp(190px,38vh,320px)}
 .choices b{font-size:22px;font-weight:800;line-height:1.15}
 .choices span{opacity:.75}
+.field{display:grid;gap:4px}.field label{font-weight:700}
 details{border-top:1px solid #ffffff2e;padding-top:12px}
 summary{cursor:pointer;font-weight:700;min-height:32px}
 details label{display:block;margin:12px 0 4px}

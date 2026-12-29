@@ -21,7 +21,7 @@ function choose(id) {
   exercise = EXERCISES[id] ? id : 'squat'; store.set('exercise', exercise);
   cards.forEach(b => { const on = b.dataset.ex === exercise; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; });
   $('setup').textContent = exercise === 'squat'
-    ? 'Stell das Handy hochkant auf Hüfthöhe und geh etwa 2 bis 3 Meter zurück. Am genauesten klappt es von der Seite.'
+    ? 'Stell das Handy hochkant auf Hüfthöhe. Es reicht, wenn Schultern bis Knie im Bild sind, die Füße dürfen fehlen. Am genauesten klappt es von der Seite.'
     : 'Stell das Handy quer auf den Boden, etwa 2 Meter neben dich. Von der Seite kann die App auch deine Haltung bewerten.';
 }
 cards.forEach((b, i) => {
@@ -38,7 +38,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
   requestAnimationFrame(animate);
 })(0);
-for (const id of ['model', 'delegate']) { $(id).value = store.get(id, $(id).value); if (!$(id).value) $(id).selectedIndex = 0; $(id).onchange = () => store.set(id, $(id).value); }
+for (const id of ['model', 'delegate', 'camera']) { $(id).value = store.get(id, $(id).value); if (!$(id).value) $(id).selectedIndex = 0; $(id).onchange = () => store.set(id, $(id).value); }
 
 function show(id) { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; scrollTo(0, 0); }
 function notice(text) { $('notice').textContent = text; $('notice').hidden = !text; }
@@ -60,7 +60,15 @@ const cameraErrors = {
 async function openCamera(deviceId) {
   if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'NotAllowedError' });
   const size = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
-  return navigator.mediaDevices.getUserMedia({ audio: false, video: deviceId ? { ...size, deviceId: { exact: deviceId } } : { ...size, facingMode: store.get('facing', 'user') } });
+  const open = video => navigator.mediaDevices.getUserMedia({ audio: false, video: { ...size, ...video } });
+  if (deviceId) return open({ deviceId: { exact: deviceId } });
+  const want = $('camera').value, stream = await open({ facingMode: want === 'user' ? 'user' : 'environment' });
+  if (want !== 'wide') return stream;
+  // Namen der Kameras gibt es erst nach der Freigabe, deshalb öffnen, suchen und wechseln.
+  const wide = (await navigator.mediaDevices.enumerateDevices()).find(d => d.kind === 'videoinput' && /ultra/i.test(d.label));
+  if (!wide || stream.getVideoTracks()[0].getSettings().deviceId === wide.deviceId) return stream;
+  stream.getTracks().forEach(t => t.stop());
+  try { return await open({ deviceId: { exact: wide.deviceId } }); } catch { return open({ facingMode: 'environment' }); }
 }
 $('start').onclick = () => { sound.unlock(); begin({ camera: true }); };
 $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) { sound.unlock(); begin({ file: f }); } };
@@ -190,7 +198,7 @@ $('switch').onclick = async () => {
     me.stream.getTracks().forEach(t => t.stop());
     const s = await openCamera(next.deviceId);
     if (run !== me) { s.getTracks().forEach(t => t.stop()); return; }
-    me.stream = s; me.mirror = isFront(s); me.tracker.reset(); store.set('facing', me.mirror ? 'user' : 'environment');
+    me.stream = s; me.mirror = isFront(s); me.tracker.reset();
     $('stage').classList.toggle('mirror', me.mirror); $('video').srcObject = s; await $('video').play();
     flash('', next.label, '#f3d9c0');
   } catch (e) { console.warn(e); if (run === me) { finish(); show('menu'); notice('Diese Kamera ließ sich nicht öffnen. Tippe noch einmal auf „Kamera starten“.'); } }

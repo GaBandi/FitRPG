@@ -80,6 +80,21 @@ test('Kniebeuge: starkes Vorbeugen senkt die Haltung', () => {
   const bad = play('squat', [{ dip: 80, secs: 4, lean: 70 }]).tr.reps[0];
   assert.ok(bad.posture < 0.5, String(bad.posture));
 });
+test('Kniebeuge: zählt und misst auch ohne Füße im Bild', () => {
+  const run = hideFeet => {
+    const tr = new RepTracker('squat');
+    for (let i = 0; i < 700; i++) {
+      const phase = Math.max(0, i - 30) % 160, bend = 172 - 90 * (1 - Math.cos(2 * Math.PI * Math.min(phase, 130) / 130)) / 2;
+      const pose = poseAt('squat', bend);
+      if (hideFeet) for (const k of [27, 28]) pose.lm[k] = { x: 0.1, y: 1.2, z: 0, visibility: 0.1 };
+      tr.update(i * 33, pose, 9 / 16);
+    }
+    return tr.reps;
+  };
+  const whole = run(false), close = run(true);
+  assert.equal(whole.length, 4); assert.equal(close.length, 4);
+  assert.ok(Math.abs(whole[1].note - close[1].note) <= 8, `${whole[1].note} gegen ${close[1].note}`);
+});
 test('Kniebeuge zählt nicht im Liegestütz und umgekehrt', () => {
   const tr = new RepTracker('pushup');
   for (let i = 0; i < 300; i++) tr.update(i * 33, poseAt('squat', 172 - 90 * Math.abs(Math.sin(i / 30))), 9 / 16);
