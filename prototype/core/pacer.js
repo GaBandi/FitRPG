@@ -45,7 +45,7 @@ export class Pacer {
     if (repStart !== null && !this.#moving) {
       this.#moving = true; this.#turned = false; this.#deepest = 0;
       if (Math.abs(repStart - this.#goal) > SLACK_MS) this.#goal = repStart;
-      this.#cued = Math.max(this.#cued, 3);
+      this.#cued = Math.max(this.#cued, 2);
     } else if (repStart === null && this.#moving) {
       this.#moving = false;
       // Die Wiederholung zählt schon kurz vor dem Ende der Kurve als fertig.
@@ -58,7 +58,7 @@ export class Pacer {
       if (!this.#turned && depth < this.#deepest - 0.15) {
         this.#turned = true;
         if (t < this.#turn) this.#goal = t - HALF;
-        this.#cued = 6;
+        this.#cued = 4;
       }
     } else if (t > this.#goal + HALF) { this.#wait(t + LEAD_MS); this.start = this.#goal; } // niemand ist mitgegangen
     this.start += (this.#goal - this.start) * Math.min(1, dt / 150);
@@ -67,10 +67,10 @@ export class Pacer {
 
   #wait(start) { this.#goal = start; this.#turned = false; this.#cued = 0; }
 
-  /** Vor jedem Wechsel zwei Klicks, dann der Klang der Richtung. Nach einer Bildlücke zählt nur der letzte. */
+  /** Vor jedem Wechsel ein leiser Schlag, dann der Klang der Richtung. Nach einer Bildlücke zählt nur der letzte. */
   #cue() {
-    const due = [[this.#goal - SOON_MS, 'soon'], [this.#goal - SOON_MS / 2, 'soon'], [this.#goal, 'down']];
-    if (this.#moving) due.push([this.#turn - SOON_MS, 'soon'], [this.#turn - SOON_MS / 2, 'soon'], [this.#turn, 'up']);
+    const due = [[this.#goal - SOON_MS / 2, 'soon'], [this.#goal, 'down']];
+    if (this.#moving) due.push([this.#turn - SOON_MS / 2, 'soon'], [this.#turn, 'up']);
     const passed = due.filter(d => d[0] <= this.#now).length;
     if (passed <= this.#cued) return null;
     this.#cued = passed;
