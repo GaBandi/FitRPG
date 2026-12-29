@@ -198,9 +198,11 @@ class Fight {
     int level = 1,
     double? enemyLife,
     this.heroMode = false,
+    this.weakened = 0,
+    this.tempoSwitch = false,
   }) {
     maxLife = life = rules.maxLife(level, gear);
-    this.enemyLife = enemyLife ?? enemyMaxLife;
+    this.enemyLife = _startLife = enemyLife ?? enemyMaxLife;
     _comboSec = rules.effect(gear, 'comboStartSec');
     _forgive = rules.effect(gear, 'comboForgivePerFight').round();
   }
@@ -213,7 +215,14 @@ class Fight {
   final List<Item> gear;
   final bool heroMode;
 
+  /// So viele Phasen des Bosses sind durch Hinweise abgeschwächt, von vorn.
+  final int weakened;
+
+  /// Nur eine Übung: In der Wechselphase wechselt stattdessen das Tempo.
+  final bool tempoSwitch;
+
   late final double maxLife;
+  late final double _startLife;
   late double life;
   late double enemyLife;
 
@@ -228,6 +237,37 @@ class Fight {
   late int _forgive;
   double _gradeSum = 0;
   int reps = 0;
+  bool _wantsBrisk = false;
+
+  /// Saubere Wiederholungen in Folge im Endspurt.
+  int streak = 0;
+
+  /// Die letzte Wiederholung ist an der Regel der Phase abgeprallt.
+  bool bounced = false;
+
+  /// Phase der laufenden Runde, `null` bei normalen Gegnern.
+  BossPhase? get phase => phaseAt(round);
+  BossPhase? phaseAt(int round) =>
+      round < enemy.phases.length ? enemy.phases[round] : null;
+  bool isWeakened(int round) => round < weakened;
+
+  /// Verlangtes Tempo in der Wechselphase mit nur einer Übung, sonst `null`.
+  bool? get wantsBrisk =>
+      tempoSwitch && phase?.type == 'switch' ? _wantsBrisk : null;
+
+  /// Bis hierhin lässt sich das Leben des Bosses in dieser Phase senken. So
+  /// bekommt jeder alle Phasen zu sehen.
+  double get _phaseFloor => phase == null || enemyLife < _phaseEnd - 1e-6
+      ? double.negativeInfinity
+      : _phaseEnd;
+  double get _phaseEnd =>
+      _startLife * (1 - (round + 1) / enemy.phases.length);
+
+  /// Die Phase ist geschafft, die Runde endet vorzeitig.
+  bool get phaseBroken =>
+      state == FightState.running &&
+      phase != null &&
+      enemyLife <= _phaseFloor + 1e-6;
 
   Json _r(String key) => rules.content.rules[key] as Json;
   static double _d(Object? v) => (v! as num).toDouble();
@@ -276,6 +316,7 @@ class Fight {
       final blocked = blocking;
       final damage = enemy.attackDamage *
           (1 + rules.effect(gear, 'damageTakenPct') / 100) *
+          (phase?.attackFactor(isWeakened(round)) ?? 1) *
           (blocked ? _d(_r('block')['damageFactor']) : 1);
       life -= damage;
       attacks.add((damage: damage, blocked: blocked));
@@ -295,7 +336,10 @@ class Fight {
     required double grade,
   }) {
     if (state != FightState.running) return 0;
-    final dealt = rules.repDamage(
+    final clean = grade >= _d(_r('combo')['minGrade']);
+    final brisk = wantsBrisk;
+    final factor = _phaseFactor(seconds, clean);
+    var dealt = rules.repDamage(
       seconds: seconds,
       grade: grade,
       fitness: rules.fitnessFactor(shares[exercise]!),
@@ -303,10 +347,15 @@ class Fight {
       comboPct: comboPct,
       weakness: enemy.rounds[round].weakTo == exercise,
     );
+    if (phase case final p? when isWeakened(round)) {
+      dealt *= 1 + p.weakHitPct / 100;
+    }
+    dealt = min(dealt * factor, max(0, enemyLife - _phaseFloor));
     enemyLife -= dealt;
     reps++;
     _gradeSum += grade;
-    if (grade >= _d(_r('combo')['minGrade'])) {
+    // Wer wie verlangt zügig war, verliert dafür nicht die Kombo.
+    if (clean || (brisk == true && !bounced)) {
       _comboSec += min(seconds, _d(_r('damage')['maxCountedSec']));
       _lastGoodRep = _roundSec;
     } else {
@@ -315,8 +364,33 @@ class Fight {
     return dealt;
   }
 
+  /// Was die Regel der Phase aus dem Schaden macht.
+  double _phaseFactor(double seconds, bool clean) {
+    bounced = false;
+    final p = phase;
+    if (p == null) return 1;
+    final weak = isWeakened(round);
+    switch (p.type) {
+      case 'armor':
+        bounced = seconds < p.slowSec(weak);
+        return bounced ? p.bounceFactor : 1;
+      case 'switch':
+        final brisk = wantsBrisk;
+        if (brisk == null) return 1;
+        bounced = brisk ? seconds >= p.briskSec : seconds < p.slowSec(weak);
+        if (bounced) return p.wrongFactor;
+        _wantsBrisk = !brisk;
+        return brisk ? p.briskFactor : 1;
+      case 'finale':
+        streak = clean ? streak + 1 : 0;
+        return 1 + min(streak * p.streakPct(weak), p.maxPct) / 100;
+    }
+    throw FormatException('Unbekannte Phase ${p.type}');
+  }
+
   /// Zu flache oder unsaubere Wiederholung: Die Kombo halbiert sich.
   void miss() {
+    streak = 0;
     if (_forgive > 0) {
       _forgive--;
       return;
@@ -331,6 +405,8 @@ class Fight {
     round++;
     _roundSec = 0;
     _lastGoodRep = double.negativeInfinity;
+    streak = 0;
+    _wantsBrisk = false;
     if (state == FightState.running) {
       life = min(maxLife, life + rules.effect(gear, 'healBetweenRounds'));
     }

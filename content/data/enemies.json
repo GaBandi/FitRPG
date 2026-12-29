@@ -116,7 +116,7 @@
     {
       "id": "hohlkoenig",
       "level": 8,
-      "life": 590,
+      "life": 690,
       "rounds": [
         {"sec": 45, "restAfterSec": 60, "weakTo": "squat"},
         {"sec": 45, "restAfterSec": 60, "weakTo": "pushup"},
@@ -128,6 +128,11 @@
       "itemChancePct": 60,
       "itemWeights": {"siebenmeilenstiefel": 2, "hohlauge": 2, "trollhaut": 2},
       "boss": true,
+      "phases": [
+        {"type": "armor", "slowSec": 4, "weakSlowSec": 3, "weakHitPct": 20, "bounceFactor": 0.2},
+        {"type": "switch", "slowSec": 4, "briskSec": 3, "briskFactor": 2, "wrongFactor": 0.2, "weakDamageFactor": 0.5, "weakHitPct": 20},
+        {"type": "finale", "streakPct": 10, "weakStreakPct": 20, "maxPct": 60}
+      ],
       "firstWinItem": "koenigsklinge"
     }
   ]

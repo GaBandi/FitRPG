@@ -60,6 +60,8 @@ Alle Spielregeln für Reise, Beute, Level und Einstufung stehen ohne Oberfläche
 
 Jede Übung aus `exercises` gehört automatisch zum Abenteuer: Die App fragt den Test für sie nach, bietet sie vor jedem Kampf an und lässt Ausrüstung dafür als Beute zu.
 
+Ereignisse zeigt `stops.dart`, die Hinweise `clues.dart`, die Phasen des Bosses `boss_view.dart`. Der Testbereich mit Abkürzungen (`features/home/test_tools.dart`) erscheint nur in der Online-Testversion, der Testkampf dort ändert den Spielstand nicht.
+
 ## Der Kampf
 
 | Ordner in `lib/features/training/` | Aufgabe |

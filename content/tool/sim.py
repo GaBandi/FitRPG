@@ -61,27 +61,42 @@ def test(p,rng):
             s,_=rep(p,0,rng);secs.append(s);t+=s+.3;E-=s
         res[ex]=share_of(secs,40)
     return res
-def fight(p,shares,enemy,gear,level,rng,wound=None,only=None,hero=False,start=1.0):
+def pace(p,ph,only):
+    """wer die Anzeige liest, passt sein Tempo an die Phase an"""
+    need=ph.get('slowSec',0) if ph['type']=='armor' or only else 0
+    return dict(p,sec=max(p['sec'],need*1.15)) if p['sec']>=2.5 else p
+def fight(p,shares,enemy,gear,level,rng,wound=None,only=None,hero=False,start=1.0,weakened=0):
     e=EN[enemy];hm=R['heroMode'];maxhp=e['life']*(hm['enemyLifeFactor'] if hero else 1);hp=maxhp if wound is None else wound
     life=R['player']['baseLife']+LV['levels'][level-1]['lifeBonus']+eff(gear,'lifeFlat');full=life
     every=e['attack']['everySec']*(1+eff(gear,'enemyAttackDelayPct')/100);C=R['combo'];combo=eff(gear,'comboStartSec');forg=eff(gear,'comboForgivePerFight')
-    E=[c*start for c in p['E']];timer=0;grades=[];n=0
+    E=[c*start for c in p['E']];timer=0;grades=[];n=0;PH=e.get('phases',[]);begin=hp
     for ri,rd in enumerate(e['rounds']):
-        ex=only or rd['weakTo'];T=rd['sec']+(hm['extraRoundSec'] if hero else 0);ev=[(t,1,s,g) for t,s,g in do_round(p,E,ex,T,rng)]
+        ex=only or rd['weakTo'];T=rd['sec']+(hm['extraRoundSec'] if hero else 0);ev=[(t,1,s,g) for t,s,g in do_round(pace(p,PH[ri],only) if PH else p,E,ex,T,rng)]
+        ph=PH[ri] if PH else {};weak=ri<weakened;floor=begin*(1-(ri+1)/len(PH)) if PH else -math.inf;streak=0;brisk=False
+        aim=ph.get('weakDamageFactor',1) if weak else 1;hit=1+ph.get('weakHitPct',0)/100*weak
         t=every-timer
         while t<=T: ev.append((t,0,0,0));t+=every
-        timer=T-(t-every);last=-99
+        lastatk=-timer;timer=T-(t-every);last=-99
         for t,kind,s,g in sorted(ev):
             if kind:
-                n+=1;grades.append(g)
-                hp-=damage(s,g,shares[ex],equip_pct(gear,ex,g),min(combo*C['pctPerControlledSec'],C['maxPct']),ex==rd['weakTo'])
-                if g>=C['minGrade']: combo+=min(s,6);last=t
+                n+=1;f=hit;wanted=False
+                if ph.get('type')=='armor' and s<ph['weakSlowSec' if weak else 'slowSec']: f*=ph['bounceFactor']
+                if ph.get('type')=='switch' and only:
+                    if brisk: s=min(s,rng.uniform(2.2,2.9));g=grade(p['rom'],s,p['post']);f*=ph['briskFactor'];wanted=True;brisk=False
+                    elif s<ph['slowSec']: f*=ph['wrongFactor']
+                    else: brisk=True
+                if ph.get('type')=='finale':
+                    streak=streak+1 if g>=C['minGrade'] else 0;f=1+min(streak*ph['weakStreakPct' if weak else 'streakPct'],ph['maxPct'])/100
+                grades.append(g)
+                hp-=min(hp-floor,f*damage(s,g,shares[ex],equip_pct(gear,ex,g),min(combo*C['pctPerControlledSec'],C['maxPct']),ex==rd['weakTo']))
+                if g>=C['minGrade'] or wanted: combo+=min(s,6);last=t
                 elif forg: forg-=1
                 else: combo=min(combo,C['maxPct']/C['pctPerControlledSec'])*C['keepOnMistake']
                 if hp<=0: return dict(win=True,rounds=ri+1,life=life/full,reps=n,g=sum(grades)/n)
             else:
-                b=R['block'];life-=e['attack']['damage']*(1+eff(gear,'damageTakenPct')/100)*(b['damageFactor'] if t-last<=b['goodRepWithinSec'] else 1)
+                lastatk=t;b=R['block'];life-=aim*e['attack']['damage']*(1+eff(gear,'damageTakenPct')/100)*(b['damageFactor'] if t-last<=b['goodRepWithinSec'] else 1)
                 if life<=0: return dict(win=False,ko=True,hp=hp,rounds=ri+1,life=0,reps=n,g=sum(grades)/max(n,1))
+            if PH and hp<=floor+1e-6: timer=t-lastatk;break  # Phase geschafft, Runde endet
         rest(p,E,rd['restAfterSec']);life=min(full,life+(eff(gear,'healBetweenRounds') if ri<2 else 0))
     return dict(win=False,ko=False,hp=hp,rounds=3,life=life/full,reps=n,g=sum(grades)/max(n,1))
 
@@ -187,6 +202,15 @@ if __name__=='__main__':
     print('-- Ergebnis des Einstiegstests (Anteil der 40 s in Bewegung)')
     for n,p in PROFILES.items():
         t=[test(p,random.Random(i)) for i in range(200)];print(f"{n:22} Einstufung Kniebeuge {sum(x['squat'] for x in t)/200:.2f}  Liegestütz {sum(x['pushup'] for x in t)/200:.2f}")
+    print('-- Boss, erster Versuch mit typischer Ausrüstung, nach abgeschwächten Phasen 0/1/2/3 (beide Übungen | nur Kniebeugen)')
+    for n,p in PROFILES.items():
+        o=[]
+        for only in(None,'squat'):
+            for w in range(4):
+                wins=0
+                for i in range(N): rng=random.Random(i);q=person(p,rng);wins+=fight(q,test(q,rng),'hohlkoenig',['hammer_der_tiefe','plattenpanzer','metronom'],8,rng,only=only,weakened=w)['win']
+                o.append(f"{100*wins/N:4.0f}%")
+        print(f"{n:22}",' '.join(o[:4]),' | ',' '.join(o[4:]))
     print('-- Heldenmodus, erster Versuch, typische Ausrüstung')
     G={'moosling':(1,['knueppel']),'beinhard':(1,['knueppel']),'muskelkater':(2,['jagdspeer','lederwams']),'plankenstein':(3,['jagdspeer','lederwams']),'dornwolf':(3,['jagdspeer','lederwams']),'knochenwaechter':(5,['klinge_des_schwurs','kettenhemd']),'steintroll':(7,['hammer_der_tiefe','plattenpanzer','metronom']),'hohlkoenig':(8,['hammer_der_tiefe','plattenpanzer','metronom'])}
     for n in('Stark','Sehr stark'):

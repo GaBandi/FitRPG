@@ -5,6 +5,7 @@ import 'package:fitness_rpg/core/providers.dart';
 import 'package:fitness_rpg/core/save_store.dart';
 import 'package:fitness_rpg/features/steps/step_ledger.dart';
 import 'package:fitness_rpg/features/steps/step_providers.dart';
+import 'package:fitness_rpg/features/steps/test_steps.dart';
 import 'package:fitness_rpg/features/training/audio/coach_audio.dart';
 import 'package:fitness_rpg/features/training/camera/pose_source.dart';
 import 'package:fitness_rpg/features/world/world_controller.dart';
@@ -41,7 +42,11 @@ void main() {
     }
   }
 
-  Future<void> open(WidgetTester tester, {double scale = 1}) async {
+  Future<void> open(
+    WidgetTester tester, {
+    double scale = 1,
+    bool testTools = false,
+  }) async {
     tester.view.physicalSize = const Size(375 * 3, 667 * 3);
     tester.view.devicePixelRatio = 3;
     tester.platformDispatcher.textScaleFactorTestValue = scale;
@@ -59,6 +64,7 @@ void main() {
           clockProvider.overrideWithValue(() => now),
           poseSourceProvider.overrideWithValue(() => camera),
           coachAudioProvider.overrideWithValue(FakeAudio.new),
+          if (testTools) testStepsProvider.overrideWithValue((_) async {}),
         ],
         child: const FitnessRpgApp(),
       ),
@@ -78,6 +84,17 @@ void main() {
     await tester.pump();
     await tester.tap(finder.first);
     await settle(tester);
+  }
+
+  Future<void> toTop(WidgetTester tester) async {
+    // Der erste Sprung korrigiert nur geschätzte Höhen.
+    for (var i = 0; i < 3; i++) {
+      tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .jumpTo(0);
+      await settle(tester);
+    }
   }
 
   testWidgets('von den Schritten über den Test bis zur Beute', (tester) async {
@@ -272,6 +289,94 @@ void main() {
     await tap(tester, find.text('Kampf starten'));
     await camera.stand(tester, 36);
     expect(find.text('Langsam ist stark. Lass dir Zeit!'), findsOneWidget);
+  });
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('alle Ereignisse ausprobieren, Schrift $scale', (tester) async {
+      await open(tester, scale: scale, testTools: true);
+      await tap(tester, find.text('Alle Ereignisse herbeiholen'));
+      await tester.pump(const Duration(seconds: 5));
+      await settle(tester);
+
+      await toTop(tester);
+      await tap(tester, find.text('Weg durch den Sumpf'));
+      expect(find.text('Ein Hinweis auf den Boss'), findsOneWidget);
+      await tap(tester, find.text('Über den Knüppeldamm'));
+      await toTop(tester);
+      expect(find.textContaining('erst noch 600 Schritte'), findsOneWidget);
+
+      await toTop(tester);
+      await tap(tester, find.text('Die Furt am Fluss'));
+      await tap(tester, find.text('Durch die Furt'));
+      expect(find.text('Offene Kämpfe', skipOffstage: false), findsOneWidget);
+
+      await toTop(tester);
+      await tap(tester, find.text('Jemand am Wegrand'));
+      await tap(tester, find.text('Danke für den Tipp!'));
+      expect(find.text('Ein kleines Geschenk'), findsOneWidget);
+      await tap(tester, find.text('Einpacken'));
+      expect(find.text('Jemand am Wegrand'), findsNothing);
+
+      await toTop(tester);
+      await tap(tester, find.text('Ruhige Wiese'));
+      await tap(tester, find.text('Kurz auflockern'));
+      for (var i = 0; i < 46; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await settle(tester);
+      expect(find.text('Gut erholt'), findsOneWidget);
+      await tap(tester, find.text('Einpacken'));
+      expect(find.text('Ruhige Wiese'), findsNothing);
+    });
+
+    testWidgets('Boss testen mit Übungswechsel, Schrift $scale', (
+      tester,
+    ) async {
+      await open(tester, scale: scale, testTools: true);
+      await tap(tester, find.text('Bosskampf testen'));
+      await tap(tester, find.text('6'));
+      expect(
+        find.text('Runde 1: Panzer (geschwächt)', skipOffstage: false),
+        findsOneWidget,
+      );
+      await tap(tester, find.text('Testkampf starten'));
+      await camera.stand(tester, 5);
+      expect(find.text('Panzer: ab 3 s'), findsOneWidget);
+      expect(camera.degrees, 0);
+      await camera.squat(tester, 1.5);
+      expect(find.text('Abgeprallt'), findsOneWidget);
+      for (var i = 0; i < 12 && camera.degrees == 0; i++) {
+        await camera.squat(tester, 5);
+      }
+      // In der Pause dreht sich die Anzeige für die Liegestütze ins Querformat.
+      expect(camera.degrees, 90);
+      expect(find.textContaining('Handy quer'), findsOneWidget);
+      await camera.plank(tester, 62);
+      expect(find.text('Wechsel: Liegestütze'), findsOneWidget);
+      for (var i = 0; i < 14 && camera.degrees != 0; i++) {
+        await camera.pushup(tester, 5);
+      }
+      expect(camera.degrees, 0);
+      await camera.stand(tester, 62);
+      expect(find.text('Endspurt: Serie 0'), findsOneWidget);
+      for (var i = 0; i < 14 && find.text('Sieg!').evaluate().isEmpty; i++) {
+        await camera.squat(tester, 5);
+      }
+      await settle(tester);
+      expect(find.text('Sieg!'), findsOneWidget);
+      expect(
+        find.textContaining('Das war ein Testkampf', skipOffstage: false),
+        findsOne,
+      );
+      await tester.pump(const Duration(seconds: 2));
+    });
+  }
+
+  testWidgets('ohne Testversion gibt es keine Abkürzungen', (tester) async {
+    await open(tester);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -3000));
+    await tester.pump();
+    expect(find.text('Testbereich'), findsNothing);
   });
 
   testWidgets('alles passt auch bei großer Schrift', (tester) async {

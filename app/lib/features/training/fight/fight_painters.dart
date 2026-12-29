@@ -175,8 +175,8 @@ class PlankPainter extends CustomPainter {
 const targetRepMs = 5000.0;
 
 /// Zieltiefe [ms] nach Beginn der Wiederholung.
-double targetDepth(double ms) =>
-    ms < 0 || ms > targetRepMs ? 0 : (1 - cos(2 * pi * ms / targetRepMs)) / 2;
+double targetDepth(double ms, [double length = targetRepMs]) =>
+    ms < 0 || ms > length ? 0 : (1 - cos(2 * pi * ms / length)) / 2;
 
 typedef TracePoint = ({double ms, double? depth});
 typedef TraceMark = ({double ms, String label, Color color});
@@ -191,6 +191,7 @@ class TrackPainter extends CustomPainter {
     required this.repStartMs,
     required this.exercise,
     required this.showTarget,
+    this.repMs = targetRepMs,
   });
 
   static const _windowMs = 8000.0;
@@ -201,6 +202,9 @@ class TrackPainter extends CustomPainter {
   final double? repStartMs;
   final Exercise exercise;
   final bool showTarget;
+
+  /// So lange soll die Wiederholung dauern.
+  final double repMs;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -237,8 +241,8 @@ class TrackPainter extends CustomPainter {
       // Ohne laufende Wiederholung wartet die Bahn rechts von der Jetzt-Linie.
       final from = repStartMs ?? nowMs + 250;
       final path = Path()..moveTo(x(from), y(0));
-      for (var ms = 0.0; ms <= targetRepMs; ms += 80) {
-        path.lineTo(x(from + ms), y(targetDepth(ms)));
+      for (var ms = 0.0; ms <= repMs; ms += 80) {
+        path.lineTo(x(from + ms), y(targetDepth(ms, repMs)));
       }
       canvas.drawPath(
         path,
@@ -334,7 +338,7 @@ class DepthGaugePainter extends CustomPainter {
         .fold(0.0, (most, p) => max(most, p.depth ?? 0));
     final up =
         deepest >= 1 ||
-        track.nowMs - start > targetRepMs / 2 ||
+        track.nowMs - start > track.repMs / 2 ||
         (track.trace.lastOrNull?.depth ?? deepest) < deepest - .15;
     return up ? 'Hoch!' : 'Runter';
   }
@@ -391,7 +395,9 @@ class DepthGaugePainter extends CustomPainter {
     }
     if (track.showTarget) {
       final start = track.repStartMs;
-      final goal = start == null ? 0.0 : targetDepth(track.nowMs - start);
+      final goal = start == null
+          ? 0.0
+          : targetDepth(track.nowMs - start, track.repMs);
       canvas.drawCircle(
         Offset(middle, y(goal)),
         ball * 1.45,

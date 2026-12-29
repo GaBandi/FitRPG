@@ -44,6 +44,37 @@ void main() {
           expect(pool.$1, contains(pool.$2));
         }
       }
+      final routes = list('routes').map((r) => r['id']);
+      for (final e in list('encounters')) {
+        final id = e['id'] as String;
+        expect(c.name('encounters', id), isNotEmpty);
+        if (e['route'] != null) expect(routes, contains(e['route']));
+        if (e['type'] == 'chest') expect(chests.keys, contains(e['chest']));
+        for (final o in (e['options'] as List? ?? []).cast<Json>()) {
+          expect(((c.texts['encounters'] as Json)[id] as Json)[o['id']],
+              isNotEmpty);
+          if (o['enemy'] != null) {
+            expect(c.enemies.keys, contains(o['enemy']));
+          }
+          if (o['chest'] != null) expect(chests.keys, contains(o['chest']));
+        }
+      }
+      for (final clue in ((c.area['clues'] as Json)['all'] as List)) {
+        expect(c.label('clues', (clue as Json)['id'] as String), isNotEmpty);
+      }
+      for (final e in c.enemies.values.where((e) => e.boss)) {
+        expect(e.phases, hasLength(e.rounds.length));
+        for (final (p, weak, tempo) in [
+          for (final p in e.phases)
+            for (final weak in [false, true])
+              for (final tempo in [false, true]) (p, weak, tempo),
+        ]) {
+          expect(
+            c.phaseText(p, weakened: weak, tempo: tempo),
+            isNot(contains('{')),
+          );
+        }
+      }
       for (final s in shops.values) {
         expect(c.items.keys, containsAll(s as List));
       }
@@ -221,6 +252,72 @@ void main() {
       expect(f.life, 100);
       f.advance(.5);
       expect(f.life, 87);
+    });
+
+    Fight boss({int weakened = 0, bool tempo = false, double? life}) => Fight(
+          r,
+          c.enemies['hohlkoenig']!,
+          shares: {'squat': .75, 'pushup': .75},
+          weakened: weakened,
+          tempoSwitch: tempo,
+          enemyLife: life,
+        );
+
+    test('Panzer: schnelle Wiederholungen prallen ab', () {
+      final f = boss();
+      final fast = f.rep('squat', seconds: 3.5, grade: 90);
+      expect(f.bounced, isTrue);
+      final slow = f.rep('squat', seconds: 4, grade: 90);
+      expect(f.bounced, isFalse);
+      expect(slow, greaterThan(4 * fast));
+      final weak = boss(weakened: 1)..rep('squat', seconds: 3.5, grade: 90);
+      expect(weak.bounced, isFalse);
+    });
+
+    test('eine Phase endet spätestens bei einem Drittel des Lebens', () {
+      final f = boss(life: 300);
+      while (!f.phaseBroken) {
+        f.rep('squat', seconds: 5, grade: 95);
+      }
+      expect(f.enemyLife, closeTo(200, 1e-6));
+      expect(f.rep('squat', seconds: 5, grade: 95), closeTo(0, 1e-6));
+      f.endRound();
+      expect(f.phaseBroken, isFalse);
+      expect(f.state, FightState.running);
+    });
+
+    test('Wechsel mit nur einer Übung verlangt langsam und zügig', () {
+      final f = boss(tempo: true)..endRound();
+      expect(f.wantsBrisk, isFalse);
+      f.rep('squat', seconds: 5, grade: 90);
+      expect(f.wantsBrisk, isTrue);
+      f.rep('squat', seconds: 5, grade: 90);
+      expect(f.bounced, isTrue);
+      expect(f.wantsBrisk, isTrue);
+      final combo = f.comboPct;
+      f.rep('squat', seconds: 2.5, grade: 65);
+      expect(f.bounced, isFalse);
+      expect(f.comboPct, greaterThan(combo));
+      expect(f.wantsBrisk, isFalse);
+    });
+
+    test('Wechsel: der Hinweis halbiert seine Angriffe', () {
+      final a = boss()..endRound();
+      final b = boss(weakened: 2)..endRound();
+      expect(b.advance(13).single.damage, a.advance(13).single.damage / 2);
+    });
+
+    test('Endspurt: die Serie wächst und reißt', () {
+      final f = boss(life: 5000)
+        ..endRound()
+        ..endRound();
+      final hits = [
+        for (var i = 0; i < 3; i++) f.rep('squat', seconds: 5, grade: 90),
+      ];
+      expect(f.streak, 3);
+      expect(hits[2], greaterThan(hits[1]));
+      f.miss();
+      expect(f.streak, 0);
     });
 
     test('Kombo wächst mit Zeit, halbiert sich, Metronom verzeiht einmal', () {

@@ -49,39 +49,57 @@ class FightHud extends StatelessWidget {
   Widget build(BuildContext context) {
     final phase = session.phase;
     final setup = phase == FightPhase.setup || phase == FightPhase.countdown;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: FightColors.blood.withValues(alpha: heroHurt * .35),
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          stops: [0, .3, .82, 1],
-          colors: [
-            Color(0xE60D1A15),
-            Color(0x000D1A15),
-            Color(0x000D1A15),
-            Color(0xB30D1A15),
-          ],
-        ),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-          child: Column(
-            children: [
-              _EnemyBar(
-                session: session,
-                name: enemyName,
-                hurt: hurt,
-                attack: attack,
-                onClose: onClose,
-                onTurn: setup ? onTurn : null,
-                onSwitchCamera: setup ? onSwitchCamera : null,
-              ),
-              Expanded(child: _fitted()),
-              if (!setup) _HeroBar(session: session),
+    // Die Schrift ist schon für zwei bis drei Meter Abstand gemacht.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: FightColors.blood.withValues(alpha: heroHurt * .35),
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: [0, .3, .82, 1],
+            colors: [
+              Color(0xE60D1A15),
+              Color(0x000D1A15),
+              Color(0x000D1A15),
+              Color(0xB30D1A15),
             ],
+          ),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+            child: Column(
+              children: [
+                _EnemyBar(
+                  session: session,
+                  name: enemyName,
+                  hurt: hurt,
+                  attack: attack,
+                  onClose: onClose,
+                  onTurn: setup || session.switched ? onTurn : null,
+                  onSwitchCamera: setup ? onSwitchCamera : null,
+                ),
+                if (session.phaseCall case final call?
+                    when phase == FightPhase.round)
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      call,
+                      style: const TextStyle(
+                        color: FightColors.gold,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w900,
+                        shadows: _shadow,
+                      ),
+                    ),
+                  ),
+                Expanded(child: _fitted()),
+                if (!setup) _HeroBar(session: session),
+              ],
+            ),
           ),
         ),
       ),
@@ -115,7 +133,11 @@ class FightHud extends StatelessWidget {
       case FightPhase.setup:
         return _Card(title: 'Aufstellen', text: hint);
       case FightPhase.countdown:
-        return _BigNumber(session.phaseLeft.ceil(), 'Gleich geht es los');
+        final name = session.phaseName(0);
+        return _BigNumber(
+          session.phaseLeft.ceil(),
+          name == null ? 'Gleich geht es los' : 'Gleich kommt: $name',
+        );
       case FightPhase.rest:
         return Column(
           mainAxisSize: MainAxisSize.min,
@@ -125,6 +147,21 @@ class FightHud extends StatelessWidget {
               'Pause vor Runde ${session.roundNumber}',
             ),
             const SizedBox(height: 16),
+            if (session.phaseRule(session.fight.round) case final rule?) ...[
+              _Card(
+                title: session.phaseBroken
+                    ? '${session.phaseName(session.fight.round - 1)} geschafft! '
+                          'Jetzt: ${session.phaseName(session.fight.round)}'
+                    : 'Jetzt: ${session.phaseName(session.fight.round)}',
+                text: session.switched
+                    ? '${session.exercise.plural}: '
+                          '${session.exercise.landscape ? 'Handy quer auf den Boden' : 'Handy hochkant auf Hüfthöhe'}.\n'
+                          // Beim Wechsel sagt die neue Übung schon alles.
+                          '${session.exercise.id == session.switchTo?.exercise.id ? '' : rule}'
+                    : rule,
+              ),
+              const SizedBox(height: 16),
+            ],
             if (cheer case final cheer?) ...[cheer, const SizedBox(height: 16)],
             if (session.phaseLeft > 3)
               FilledButton(onPressed: onSkipRest, child: const Text('Weiter')),

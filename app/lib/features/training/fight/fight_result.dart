@@ -61,7 +61,12 @@ class FightResultView extends StatelessWidget {
             spacing: 12,
             runSpacing: 12,
             children: [
-              _Stat(session.exercise.plural, '${reps.length}'),
+              _Stat(
+                session.switchTo == null
+                    ? session.exercise.plural
+                    : 'Wiederholungen',
+                '${reps.length}',
+              ),
               _Stat('Note im Schnitt', '${fight.averageGrade.round()}'),
               _Stat('Schaden', '${session.damageDealt.round()}'),
               _Stat('Beste Kombo', '+${session.bestComboPct.round()} %'),

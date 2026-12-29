@@ -36,6 +36,13 @@ mixin PhoneTurn<T extends StatefulWidget> on State<T> {
     source.turn(_turn);
   }
 
+  /// Mitten im Kampf ist eine andere Übung dran: Lage neu vorgeben.
+  void turnForExercise() {
+    _wanted = exercise.landscape ? 90 : 0;
+    _auto = exercise.landscape;
+    _apply();
+  }
+
   /// Von Hand weiterdrehen: hochkant, quer, andersherum quer.
   void turnPhone() => setState(() {
     _auto = false;

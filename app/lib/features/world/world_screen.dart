@@ -10,7 +10,9 @@ import '../hero/shop_screen.dart';
 import '../steps/steps_card.dart';
 import '../training/fight/enemy_art.dart';
 import 'adventure_fight.dart';
+import 'clues.dart';
 import 'map_painter.dart';
+import 'stops.dart';
 import 'world_controller.dart';
 
 /// Die Karte und alles, was unterwegs wartet.
@@ -31,7 +33,12 @@ class WorldScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [_Here(value), WaitingList(value)],
+                children: [
+                  _Here(value),
+                  const SizedBox(height: 16),
+                  CluePanel(value),
+                  WaitingList(value),
+                ],
               ),
             ),
           ],
@@ -290,8 +297,13 @@ class _Here extends ConsumerWidget {
             if (gate != null) ...[
               const SizedBox(height: 8),
               Text(
-                '${content.name('enemies', gate)} versperrt den Weg zu neuen '
-                'Orten.',
+                gate != journey.boss.enemy
+                    ? '${content.name('enemies', gate)} versperrt den Weg zu '
+                          'neuen Orten.'
+                    : journey.cluesMissing > 0
+                    ? '${content.name('enemies', gate)} hält sich hier '
+                          'versteckt. Dir fehlen noch Hinweise.'
+                    : '${content.name('enemies', gate)} erwartet dich!',
                 style: const TextStyle(
                   color: ComicColors.red,
                   fontWeight: FontWeight.w900,
@@ -350,6 +362,7 @@ class TripStatus extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(content.name('places', journey.place), style: title),
+          DetourLine(journey),
           if (journey.bank >= 1)
             Text(
               '${formatSteps(journey.bank.floor())} Schritte im Vorrat',
@@ -366,6 +379,7 @@ class TripStatus extends StatelessWidget {
         ComicBar(value: journey.tripProgress, label: 'Weg geschafft'),
         const SizedBox(height: 4),
         Text('Noch ${formatSteps(journey.stepsToTarget)} Schritte'),
+        DetourLine(journey),
       ],
     );
   }
@@ -384,6 +398,15 @@ class WaitingList extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (journey.stops.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          Text('Unterwegs passiert', style: text.titleLarge),
+          for (final stop in journey.stops)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: StopPanel(journey, stop),
+            ),
+        ],
         if (journey.chests.isNotEmpty) ...[
           const SizedBox(height: 20),
           Text('Gefunden', style: text.titleLarge),
@@ -463,23 +486,11 @@ class WaitingList extends ConsumerWidget {
   ) async {
     final reward = await ref.read(worldProvider.notifier).openChest(key);
     if (!context.mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(journey.content.label('chests', chest)),
-        content: SizedBox(
-          width: 400,
-          child: SingleChildScrollView(
-            child: RewardPanel(content: journey.content, reward: reward),
-          ),
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Einpacken'),
-          ),
-        ],
-      ),
+    await showReward(
+      context,
+      journey.content,
+      journey.content.label('chests', chest),
+      reward,
     );
   }
 }

@@ -17,6 +17,7 @@ import '../training/fight/enemy_art.dart';
 import '../training/training_screen.dart';
 import '../world/world_controller.dart';
 import '../world/world_screen.dart';
+import 'test_tools.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -90,7 +91,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             const StepsCard(),
             if (addSteps != null) ...[
               const SizedBox(height: 16),
-              _TestSteps((steps) async {
+              TestTools((steps) async {
                 await addSteps(steps);
                 await _refresh();
               }),
@@ -204,36 +205,4 @@ class _GymPanel extends StatelessWidget {
       ),
     );
   }
-}
-
-class _TestSteps extends StatelessWidget {
-  const _TestSteps(this.onAdd);
-
-  final Future<void> Function(int steps) onAdd;
-
-  @override
-  Widget build(BuildContext context) => ComicPanel(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('Testschritte', style: Theme.of(context).textTheme.titleMedium),
-        const Text(
-          'Im Browser gibt es keinen Schrittzähler. Zum Ausprobieren kannst du '
-          'hier Schritte hinzufügen.',
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final steps in const [500, 2000, 5000])
-              OutlinedButton(
-                onPressed: () => onAdd(steps),
-                child: Text('+${formatSteps(steps)}'),
-              ),
-          ],
-        ),
-      ],
-    ),
-  );
 }

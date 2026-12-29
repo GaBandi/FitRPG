@@ -39,6 +39,11 @@ enum Cue {
   paused([(392, 0, .18), (294, .16, .3)]),
   blocked([(1568, 0, .08), (1175, .05, .2)]),
   hurt([(110, 0, .25), (82, .08, .4)]),
+  bounced([(2093, 0, .06), (1480, .04, .14)]),
+  phaseBroken([(392, 0, .15), (523, .1, .15), (784, .2, .15), (1047, .3, .6)]),
+  // Nach dem Klang der Wiederholung: Tempo der nächsten.
+  nowBrisk([(988, .55, .07), (988, .67, .07), (988, .79, .07)]),
+  nowSlow([(330, .55, .45)]),
   win([(523, 0, .3), (659, .15, .3), (784, .3, .3), (1047, .45, .8)]),
   lose([(392, 0, .4), (330, .25, .4), (262, .5, .8)]);
 
@@ -69,19 +74,28 @@ class FightCoach {
       case CountdownTick(:final seconds):
         audio.play(Cue.tick);
         audio.say('$seconds');
-      case RoundStarted(:final number):
+      case RoundStarted(:final number, :final rule):
         audio.play(Cue.go);
-        audio.say('Runde $number. Langsam runter, langsam hoch.');
+        audio.say('Runde $number. ${rule ?? 'Langsam runter, langsam hoch.'}');
       case RoundAlmostOver(:final seconds):
         audio.play(Cue.tick);
         audio.say('Noch $seconds Sekunden');
-      case RoundEnded(:final restSeconds):
-        audio.play(Cue.ready);
-        audio.say('Pause. $restSeconds Sekunden durchatmen.');
+      case RoundEnded(:final restSeconds, :final phaseBroken, :final next):
+        audio.play(phaseBroken ? Cue.phaseBroken : Cue.ready);
+        audio.say(
+          [
+            if (phaseBroken) 'Phase geschafft!',
+            'Pause. $restSeconds Sekunden durchatmen.',
+            if (next != null) 'Danach ${next.plural}. ${next.placeHint}',
+          ].join(' '),
+        );
       case DepthReached():
         audio.play(Cue.bottom);
       case HeroHit(:final rep):
-        audio.play(Cue.forTier(rep.tier));
+        audio.play(rep.bounced ? Cue.bounced : Cue.forTier(rep.tier));
+        if (rep.nextBrisk case final brisk?) {
+          audio.play(brisk ? Cue.nowBrisk : Cue.nowSlow);
+        }
       case HeroMissed():
         audio.play(Cue.miss);
         audio.say('Tiefer');
