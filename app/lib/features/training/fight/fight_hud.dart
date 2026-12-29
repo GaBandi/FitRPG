@@ -81,10 +81,10 @@ class FightHud extends StatelessWidget {
         end: Alignment.bottomCenter,
         stops: [0, .3, .82, 1],
         colors: [
-          Color(0xE60D1A15),
-          Color(0x000D1A15),
-          Color(0x000D1A15),
-          Color(0xB30D1A15),
+          Color(0xE60D0B12),
+          Color(0x000D0B12),
+          Color(0x000D0B12),
+          Color(0xB30D0B12),
         ],
       ),
     ),
@@ -161,18 +161,7 @@ class FightHud extends StatelessWidget {
       color: FightColors.blood.withValues(alpha: heroHurt * .35),
       child: Stack(
         children: [
-          Positioned.fromRect(
-            rect: enemy,
-            child: DecoratedBox(
-              decoration: const BoxDecoration(
-                gradient: RadialGradient(
-                  radius: .6,
-                  colors: [FightColors.line, Color(0x00000000)],
-                ),
-              ),
-              child: _art,
-            ),
-          ),
+          Positioned.fromRect(rect: enemy, child: _art),
           if (wide) ...[
             Positioned.fromRect(
               rect: Rect.fromLTRB(left, top, picture.left - edge, enemy.top),

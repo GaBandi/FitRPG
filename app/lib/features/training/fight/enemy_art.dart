@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -78,7 +79,8 @@ class EnemyArt extends ConsumerWidget {
                 )..multiply(
                   Matrix4.diagonal3Values(1 - .02 * air, 1 + .045 * air, 1),
                 ),
-            child: figure,
+            // Der helle Rand muss so nur bei neuem Aussehen neu entstehen.
+            child: RepaintBoundary(child: figure),
           ),
         ),
       ],
@@ -91,11 +93,13 @@ class EnemyArt extends ConsumerWidget {
     final hit = hurt > .15 ? images['${id}_treffer'] : null;
     final path = fallen ?? hit ?? images[id];
     if (path == null) {
-      return CustomPaint(
-        size: Size.infinite,
-        painter: id == 'moosling'
-            ? MooslingPainter(hurt: hurt, attack: attack, beaten: beaten)
-            : _StandInPainter(id, hurt: hurt, attack: attack, beaten: beaten),
+      return _RimLight(
+        CustomPaint(
+          size: Size.infinite,
+          painter: id == 'moosling'
+              ? MooslingPainter(hurt: hurt, attack: attack, beaten: beaten)
+              : _StandInPainter(id, hurt: hurt, attack: attack, beaten: beaten),
+        ),
       );
     }
     Widget image = Image.asset(
@@ -124,7 +128,7 @@ class EnemyArt extends ConsumerWidget {
           alignment: Alignment.bottomCenter,
           scaleX: 1 + .1 * hurt + .16 * attack,
           scaleY: 1 - .1 * hurt + .16 * attack,
-          child: image,
+          child: _RimLight(image),
         ),
       ),
     );
@@ -166,6 +170,59 @@ class _ImpactPainter extends CustomPainter {
   @override
   bool shouldRepaint(_ImpactPainter old) =>
       old.hurt != hurt || old.power != power;
+}
+
+/// Heller Rand und fahler Schein, damit schwarze Konturen und dunkle Kleidung
+/// auf dem dunklen Grund nicht untergehen.
+class _RimLight extends StatelessWidget {
+  const _RimLight(this.figure);
+
+  final Widget figure;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: const _HaloPainter(),
+    child: Stack(
+      children: [
+        ExcludeSemantics(
+          child: ImageFiltered(
+            imageFilter: ImageFilter.dilate(radiusX: 1.6, radiusY: 1.6),
+            child: ColorFiltered(
+              colorFilter: const ColorFilter.mode(
+                Color(0xFFE4DCEF),
+                BlendMode.srcIn,
+              ),
+              child: figure,
+            ),
+          ),
+        ),
+        figure,
+      ],
+    ),
+  );
+}
+
+class _HaloPainter extends CustomPainter {
+  const _HaloPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final area = Rect.fromCircle(
+      center: size.center(Offset.zero),
+      radius: size.shortestSide * .62,
+    );
+    canvas.drawOval(
+      area,
+      Paint()
+        ..shader = const RadialGradient(
+          stops: [.2, 1],
+          colors: [Color(0x8C9A8FB8), Color(0x009A8FB8)],
+        ).createShader(area),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_HaloPainter old) => false;
 }
 
 /// Einfacher Muskelprotz, bis es ein Bild gibt. Farbe und Kopfschmuck

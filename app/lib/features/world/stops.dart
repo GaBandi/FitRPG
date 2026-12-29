@@ -41,7 +41,7 @@ class StopPanel extends ConsumerWidget {
       _ => (Icons.waving_hand, 'Begegnung', _talk),
     };
     return ComicPanel(
-      color: const Color(0xFFD9F5DC),
+      color: ComicColors.moss,
       padding: const EdgeInsets.all(12),
       onTap: () => unawaited(action(context, ref)),
       child: Row(

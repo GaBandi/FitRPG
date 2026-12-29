@@ -7,6 +7,7 @@ import { createPose } from './pose.js';
 import { Recorder } from './recorder.js';
 import { figure, skeleton, track, holdRing, TIER_COLOR } from './draw.js';
 import { imageTurn, drawUpright, missingTurn, correctedTurn } from './view.js';
+import { SETS } from './core/tones.js';
 import * as sound from './sound.js';
 
 const $ = id => document.getElementById(id);
@@ -19,6 +20,8 @@ const store = {
 let exercise = store.get('exercise', 'squat'), muted = store.get('muted') === '1';
 const inClaude = !!window.claude?.use; // sonst läuft die Seite als normale Webseite
 const SAVE = inClaude ? 'Testdaten speichern' : 'Testdaten als Datei teilen';
+let tones = store.get('tones', 'trommel'); if (!(tones in SETS)) tones = 'trommel';
+sound.setSet(tones);
 let engine = null, engineKey = '', run = null, wake = null;
 
 // ---------- Menü ----------
@@ -206,7 +209,6 @@ function step() {
   const cue = run.pacer.update(t, { running: state !== 'searching', repStart: run.repStart, depth: p });
   if (cue) sound.play[cue]();
   track($('track'), { now: t, trace: run.trace, pacer: run.pacer, hits: run.hits, minDepth: EXERCISES[exercise].minDepth, large: $('stage').classList.contains('wide') });
-  sound.follow(p, state === 'moving' && visible);
   $('hint').textContent = hintFor(state, problem);
 
   // Wer nach dem Satz zum Handy geht, muss nichts mehr drücken.
@@ -283,7 +285,13 @@ function flash(big, small, color) {
 async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); } catch { /* dann eben nicht */ } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && run?.live) { keepAwake(); $('video').play().catch(() => {}); } });
 
-function showMute() { $('mute').textContent = muted ? 'Ton an' : 'Ton aus'; sound.setMuted(muted); }
+function showMute() { $('mute').textContent = muted ? 'Ton an' : 'Ton aus'; sound.setMuted(muted); $('tones').value = muted ? 'aus' : tones; $('listen').disabled = muted; }
+$('tones').onchange = () => {
+  const v = $('tones').value; muted = v === 'aus'; store.set('muted', muted ? '1' : '0');
+  if (!muted) { tones = v; store.set('tones', v); sound.setSet(v); }
+  showMute(); sound.unlock(); sound.preview();
+};
+$('listen').onclick = () => { sound.unlock(); sound.preview(); };
 $('mute').onclick = () => { muted = !muted; store.set('muted', muted ? '1' : '0'); showMute(); };
 showMute();
 $('stop').onclick = () => finish();

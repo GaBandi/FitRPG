@@ -196,7 +196,7 @@ class WorldMap extends ConsumerWidget {
                       : visited
                       ? ComicColors.yellow
                       : reachable
-                      ? Colors.white
+                      ? ComicColors.text
                       : ComicColors.grey,
                   border: Border.all(color: ComicColors.ink, width: 3),
                   boxShadow: const [
@@ -205,7 +205,9 @@ class WorldMap extends ConsumerWidget {
                 ),
                 child: Icon(
                   known ? _icon(place['kind'] as String) : Icons.question_mark,
-                  color: guarded ? Colors.white : ComicColors.ink,
+                  color: visited && !guarded || reachable && !guarded
+                      ? ComicColors.ink
+                      : ComicColors.text,
                   size: 25,
                 ),
               ),
@@ -215,7 +217,7 @@ class WorldMap extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   decoration: BoxDecoration(
                     color: ComicColors.card,
-                    border: Border.all(color: ComicColors.ink, width: 1.5),
+                    border: Border.all(color: ComicColors.line, width: 1.5),
                     borderRadius: BorderRadius.circular(5),
                   ),
                   child: Text(
@@ -224,6 +226,7 @@ class WorldMap extends ConsumerWidget {
                     textScaler: MediaQuery.textScalerOf(context)
                         .clamp(maxScaleFactor: 1.15),
                     style: const TextStyle(
+                      color: ComicColors.text,
                       fontSize: 11,
                       fontWeight: FontWeight.w900,
                     ),
@@ -414,7 +417,7 @@ class WaitingList extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: ComicPanel(
-                color: const Color(0xFFFFE9A8),
+                color: ComicColors.amber,
                 onTap: () => unawaited(_openChest(context, ref, key, chest)),
                 child: Row(
                   children: [

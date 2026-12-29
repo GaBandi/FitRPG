@@ -90,7 +90,7 @@ class _StretchScreenState extends State<StretchScreen> {
       button: true,
       selected: chosen,
       child: ComicPanel(
-        color: chosen ? ComicColors.yellow : ComicColors.card,
+        color: chosen ? ComicColors.lit : ComicColors.card,
         padding: const EdgeInsets.all(12),
         onTap: () => setState(() => _stretch = stretch),
         child: Column(
