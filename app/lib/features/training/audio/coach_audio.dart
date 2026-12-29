@@ -73,6 +73,7 @@ class FightCoach {
         audio.play(Cue.go);
         audio.say('Runde $number. Langsam runter, langsam hoch.');
       case RoundAlmostOver(:final seconds):
+        audio.play(Cue.tick);
         audio.say('Noch $seconds Sekunden');
       case RoundEnded(:final restSeconds):
         audio.play(Cue.ready);

@@ -46,38 +46,71 @@ async function open(kind, onFrame, onError) {
   await video.play();
   engine ??= await createPose({});
   if (me !== run) return;
-  let last = -1;
-  const step = () => {
-    if (me !== run) return;
-    try {
-      const now = performance.now();
-      if (video.readyState >= 2 && video.videoWidth && now > last) {
-        last = now;
-        const pose = engine.detect(video, now);
-        onFrame(now, video.videoWidth / video.videoHeight, pose ? pack(pose, mirror) : null);
-      }
-    } catch (e) { console.error(e); close(); onError(); return; }
+  let last = -1, loop = 0, alive = performance.now(), tries = 0, busy = false;
+  const fail = e => { console.error(e); close(); onError(); };
+  // Jeder Start bekommt eine Nummer, damit nach einem Neustart nie zwei Schleifen laufen.
+  const watch = () => {
+    const mine = ++loop;
+    const step = () => {
+      if (me !== run || mine !== loop) return;
+      try {
+        const now = performance.now();
+        if (video.readyState >= 2 && video.videoWidth && now > last) {
+          last = now;
+          const pose = engine.detect(video, now);
+          onFrame(now, video.videoWidth / video.videoHeight, pose ? pack(pose, mirror) : null);
+          alive = performance.now(); tries = 0;
+        }
+      } catch (e) { fail(e); return; }
+      next();
+    };
+    const next = () => (video.requestVideoFrameCallback ? video.requestVideoFrameCallback(step) : requestAnimationFrame(step));
     next();
   };
-  const next = () => (video.requestVideoFrameCallback ? video.requestVideoFrameCallback(step) : requestAnimationFrame(step));
-  next();
+  // Safari hält das Kamerabild manchmal an, ohne einen Fehler zu melden, etwa nach einem Anruf.
+  // Dann erst weiterspielen und, wenn das nicht reicht, die Kamera neu öffnen.
+  const guard = setInterval(async () => {
+    if (me !== run) { clearInterval(guard); return; }
+    const track = stream?.getVideoTracks()[0], dead = !track || track.muted || track.readyState === 'ended';
+    if (busy || document.hidden) { alive = performance.now(); return; }
+    if (performance.now() - alive < 1500 && !video.paused && !dead) return;
+    if (tries >= 4) { fail(new Error('Kamerabild steht')); return; }
+    busy = true;
+    console.warn('Kamerabild steht, Versuch', ++tries);
+    try {
+      if (dead || tries > 1) {
+        stopStream();
+        const fresh = await openStream(kind);
+        if (me !== run) { fresh.getTracks().forEach(t => t.stop()); return; }
+        stream = fresh; video.srcObject = fresh;
+      }
+      video.play().catch(() => {});
+      watch();
+    } catch (e) { console.warn(e); }
+    alive = performance.now(); busy = false;
+  }, 500);
+  watch();
 }
 function close() { run++; stopStream(); video.srcObject = null; }
 
 // ---------- Ton ----------
 let ctx, tone, toneGain, wake = null, active = false;
 
+// Auf dem iPhone hält jede Ansage die Kamera an und gibt sie nicht wieder frei (Fehler in iOS 27,
+// https://bugs.webkit.org/show_bug.cgi?id=218815). Deshalb führen dort nur Klänge und Anzeige durch den Kampf.
+const synth = /^Apple/.test(navigator.vendor) ? null : window.speechSynthesis;
+
 // Safari gibt Ton und Stimme nur direkt aus einem Tippen heraus frei.
 function unlock() {
   try {
     if (navigator.audioSession) navigator.audioSession.type = 'playback'; // iPhone: auch im Lautlos-Modus hörbar
     ctx ??= new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state !== 'running') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
     if (!tone) {
       tone = ctx.createOscillator(); toneGain = ctx.createGain();
       tone.type = 'triangle'; toneGain.gain.value = 0;
       tone.connect(toneGain).connect(ctx.destination); tone.start();
-      window.speechSynthesis?.speak(new SpeechSynthesisUtterance(''));
+      synth?.speak(new SpeechSynthesisUtterance(''));
     }
   } catch (e) { console.warn('Kein Ton', e); }
 }
@@ -99,14 +132,13 @@ function play(notes) {
   }
 }
 function say(text) {
-  const synth = window.speechSynthesis;
   if (!synth) return;
   synth.cancel();
   synth.speak(Object.assign(new SpeechSynthesisUtterance(text), { lang: 'de-DE' }));
 }
 async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); } catch { /* dann eben nicht */ } }
 function begin() { active = true; keepAwake(); }
-function end() { active = false; follow(0, false); window.speechSynthesis?.cancel(); wake?.release?.(); wake = null; }
+function end() { active = false; follow(0, false); synth?.cancel(); wake?.release?.(); wake = null; }
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && active) { keepAwake(); if (stream) video.play().catch(() => {}); }
 });
