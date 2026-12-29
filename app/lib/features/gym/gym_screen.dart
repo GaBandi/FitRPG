@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/art.dart';
 import '../../core/comic.dart';
+import '../fire/fire_view.dart';
 import '../training/fight/enemy_art.dart';
 import '../world/world_controller.dart';
 import 'partner_view.dart';
@@ -30,6 +31,8 @@ class GymScreen extends ConsumerWidget {
                 child: Art('scene_gym', fit: BoxFit.cover),
               ),
             ),
+            const SizedBox(height: 12),
+            FirePanel(value, ref.read(worldProvider.notifier).today),
             const SizedBox(height: 12),
             Text(
               'Jeder Sieg bringt einen Freundschaftspunkt, ein Sieg mit Note '

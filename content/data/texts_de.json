@@ -57,7 +57,16 @@
     "muehltruhe": "Truhe im Mühlenkeller",
     "kapellentruhe": "Opferkasten",
     "hoehlentruhe": "Truhe der Wächter",
-    "geldbeutel": "Verlorener Geldbeutel"
+    "geldbeutel": "Verlorener Geldbeutel",
+    "wochentruhe_2": "Wochentruhe",
+    "wochentruhe_3": "Gute Wochentruhe",
+    "wochentruhe_4": "Große Wochentruhe"
+  },
+  "fire": {
+    "spark": {"name": "Funke", "text": "Klein, aber er brennt."},
+    "flame": {"name": "Flamme", "text": "Fackel"},
+    "campfire": {"name": "Lagerfeuer", "text": "Feuerschale"},
+    "beacon": {"name": "Leuchtfeuer", "text": "Leuchtturm"}
   },
   "shops": {"dorfladen": "Dorfschmied", "wanderhaendler": "Fahrender Händler", "wachladen": "Rüstkammer"},
   "encounters": {

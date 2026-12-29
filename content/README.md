@@ -43,6 +43,7 @@ final rules = WorldRules(world);
 - **Einstufung:** wird je Übung und Variante gespeichert. Sie misst, wie lange jemand in Bewegung bleibt, nicht die Note. Sonst bekäme man für unsauberes Üben leichtere Gegner. Nach oben ändert sie sich nur durch einen neuen Test, den der Spieler freiwillig macht.
 - **Freundschaft:** Jeder Sieg bringt Punkte, ein sauberer doppelt so viele (`friendship` in `rules.json`). Danach zieht der Gegner ins Gym ein. Wer kein `partner` in `enemies.json` hat, zieht nicht ein, zurzeit der Boss.
 - **Trainingspartner:** Nur einer ist aktiv. Sein Bonus wirkt wie ein Ausrüstungsteil (`Journey.boosts`) und zählt damit in die Obergrenze für Schaden. Seine Stufe steigt mit gemeinsamen Kämpfen, auch verlorenen, aber nicht bei sofortigem Rückzug.
+- **Wochenziel und Feuer:** Eine Woche geht von Montag bis Sonntag (`weekFire` in `rules.json`, Logik in `week_fire.dart`). Ein Kampf oder 6.000 echte Schritte machen einen Tag aktiv, Dehnen an höchstens einem Tag pro Woche. Eine geschaffte Woche lässt das Feuer wachsen und bringt eine Truhe `wochentruhe_<Ziel>`. Eine verpasste kostet ein Holzscheit, ohne Holzscheit fällt das Feuer eine Stufe. `updateWeek` schließt vergangene Wochen ab und darf erst laufen, wenn die Schritte abgeglichen sind.
 - **Rückzug:** Der Gegner behält seinen Schaden (`enemyLifeNextTime`). Es geht nichts verloren.
 
 ## Prüfen

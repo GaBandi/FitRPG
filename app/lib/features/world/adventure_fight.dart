@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/comic.dart';
+import '../fire/fire_view.dart';
 import '../fitness_test/fitness_test_screen.dart';
 import '../gym/partner_view.dart';
 import '../hero/item_view.dart';
@@ -252,7 +253,13 @@ class _AdventureFightState extends ConsumerState<AdventureFightScreen> {
               return RewardPanel(
                 content: journey.content,
                 reward: reward,
-                friendNews: FriendNews(after, reward),
+                friendNews: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FriendNews(after, reward),
+                    WeekNews(journey, after, controller.today),
+                  ],
+                ),
                 note: won && enemy.boss ? bossVictory : null,
               );
             },

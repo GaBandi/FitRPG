@@ -241,6 +241,17 @@ class Item {
         price = 0,
         effects = [enemy.partnerEffect(partnerLevel)];
 
+  /// Auch das Feuer im Gym wirkt wie ein zusätzliches Teil.
+  Item.fire(int goldPct)
+      : id = 'fire',
+        slot = 'fire',
+        rarity = 'common',
+        minLevel = 1,
+        price = 0,
+        effects = [
+          {'type': 'goldPct', 'value': goldPct},
+        ];
+
   final String id;
   final String slot;
   final String rarity;
